@@ -1,0 +1,29 @@
+# Mantiene activos los dos proyectos gratuitos de Supabase (PROD y TEST):
+# sin uso durante 7 días se pausan solos. Llama a salud.ping() cada 2 días.
+# Las URL y claves van como secrets del repo (SUPABASE_PROD_URL, SUPABASE_PROD_KEY,
+# SUPABASE_TEST_URL, SUPABASE_TEST_KEY).
+# Ojo: GitHub apaga las tareas programadas si el repo pasa 60 días sin commits;
+# en ese caso se reactiva a mano en la pestaña Actions.
+name: Ping Supabase
+
+on:
+  schedule:
+    - cron: '0 12 */2 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        entorno: [PROD, TEST]
+    steps:
+      - name: Ping ${{ matrix.entorno }}
+        env:
+          URL: ${{ secrets[format('SUPABASE_{0}_URL', matrix.entorno)] }}
+          KEY: ${{ secrets[format('SUPABASE_{0}_KEY', matrix.entorno)] }}
+        run: |
+          curl -fsS -X POST "$URL/rest/v1/rpc/ping" \
+            -H "apikey: $KEY" -H "Content-Profile: salud" -H "Content-Type: application/json" -d '{}'
+          echo

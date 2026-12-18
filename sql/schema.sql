@@ -196,6 +196,15 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Ping: lo llama un GitHub Action cada 2 días para que el proyecto gratuito
+-- no se pause por falta de uso. Solo devuelve la hora, no lee ningún dato.
+-- ---------------------------------------------------------------------
+create or replace function salud.ping() returns timestamptz
+  language sql stable as $$ select now() $$;
+grant usage on schema salud to anon;
+grant execute on function salud.ping() to anon;
+
+-- ---------------------------------------------------------------------
 -- Storage: bucket privado para las fotos de comidas (máx. 1 MB, solo JPEG).
 -- Cada usuario solo ve y escribe en su carpeta: <user_id>/<fecha>/<archivo>.jpg
 -- ---------------------------------------------------------------------
