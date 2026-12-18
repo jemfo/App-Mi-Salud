@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Mi Salud</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* Aplica el tema guardado antes de pintar, para que no parpadee. */try{if(localStorage.getItem('tema')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<meta name="apple-mobile-web-app-title" content="Mi Salud">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<style>
+  /* Modo claro (por defecto): estilo app Salud del iPhone. */
+  :root {
+    color-scheme: light;
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --card-2: #E5E5EA;
+    --text: #000000;
+    --muted: #636366;
+    --border: #C6C6C8;
+    --bar: rgba(249,249,249,.94);
+    --bar-border: #C6C6C8;
+    --sheet: #F2F2F7;
+    --backdrop: rgba(0,0,0,.35);
+    --on-accent: #FFFFFF;
+
+    /* Un color por sección */
+    --c-resumen: #007AFF;
+    --c-nutri: #1E8E3E;
+    --c-gym: #C25E00;
+    --c-perfil: #8944AB;
+    --c-anal: #D70015;
+    --red: #D70015;
+
+    /* Un color por tipo de comida (tonos que se leen sobre blanco) */
+    --t-desayuno: #A05A00;
+    --t-almuerzo: #1E8E3E;
+    --t-merienda: #0071A4;
+    --t-cena: #D70015;
+    --t-colacion: #8944AB;
+
+    --accent: var(--c-resumen);
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+  }
+  /* Modo oscuro: base app Fitness/Actividad (fondo negro, colores neón). */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #1C1C1E;
+    --card-2: #2C2C2E;
+    --text: #FFFFFF;
+    --muted: #AEAEB2;
+    --border: #38383A;
+    --bar: rgba(18,18,20,.92);
+    --bar-border: #222;
+    --sheet: #111;
+    --backdrop: rgba(0,0,0,.6);
+    --on-accent: #000000;
+
+    --c-resumen: #0A84FF;
+    --c-nutri: #30D158;
+    --c-gym: #FF9F0A;
+    --c-perfil: #BF5AF2;
+    --c-anal: #FF453A;
+    --red: #FF453A;
+
+    --t-desayuno: #FFD60A;
+    --t-almuerzo: #B4FF39;
+    --t-merienda: #1EEAEF;
+    --t-cena: #FA114F;
+    --t-colacion: #BF5AF2;
+  }
+  /* El acento cambia según la pestaña abierta. */
+  #main[data-view="resumen"]    { --accent: var(--c-resumen); }
+  #main[data-view="nutricion"],
+  #main[data-view="hist"]       { --accent: var(--c-nutri); }
+  #main[data-view="gym"]        { --accent: var(--c-gym); }
+  #main[data-view="perfil"]     { --accent: var(--c-perfil); }
+  #main[data-view="analiticas"] { --accent: var(--c-anal); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  }
+  #app { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, textarea { font: inherit; color: var(--text); }
+
+  /* Banners "ENTORNO DE TEST": se activan solos cuando la app apunta a la base de TEST. */
+  .env-banner { display: none; }
+  body.env-test .env-banner {
+    display: flex; align-items: center; justify-content: center; position: fixed; left: 0; right: 0;
+    height: 22px; background: var(--text); color: var(--bg); font-size: 11px; font-weight: 800;
+    letter-spacing: .12em; z-index: 100;
+  }
+  body.env-test .env-banner.top { top: 0; }
+  body.env-test #app { padding-top: 22px; }
+
+  /* ---------- Login ---------- */
+  #login { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 32px 24px; gap: 14px; }
+  #login h1 { font-size: 34px; margin: 0 0 6px; }
+  #login p { color: var(--muted); margin: 0 0 12px; }
+  .field {
+    width: 100%; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--card); outline: none; font-size: 16px;
+  }
+  .field:focus { border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; padding: 15px; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent);
+    font-weight: 700; font-size: 17px;
+  }
+  .btn-primary:disabled { opacity: .5; }
+  .error { color: var(--red); font-size: 14px; min-height: 18px; }
+
+  /* ---------- Principal ---------- */
+  #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .scroll { flex: 1; overflow-y: auto; padding: 12px 16px 110px; -webkit-overflow-scrolling: touch; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; padding-top: env(safe-area-inset-top); }
+  .eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .title { font-size: 34px; font-weight: 800; margin: 2px 0 14px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center;
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* Tira semanal (como la app Actividad) */
+  .week { display: flex; align-items: center; gap: 4px; margin-bottom: 18px; }
+  .week .nav { width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); }
+  .week .nav svg { width: 18px; height: 18px; }
+  .days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); }
+  .day .dl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .day .dn { font-size: 15px; font-weight: 700; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+  .day.sel .dn { background: var(--accent); color: var(--on-accent); }
+  .day.hoy:not(.sel) .dn { color: var(--accent); }
+  .day.futuro { opacity: .35; pointer-events: none; }
+  .day .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+  .day.con-datos .dot { background: var(--accent); }
+
+  /* Tarjeta resumen con anillo */
+  .card { background: var(--card); border-radius: var(--radius-lg); padding: 16px; }
+  .summary { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+  .summary svg.ring { width: 118px; height: 118px; flex: none; }
+  .summary .stats { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .stat .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .stat .val { font-size: 28px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .val small { font-size: 15px; font-weight: 700; margin-left: 2px; }
+
+  .section-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 10px; }
+  .section-h h2 { font-size: 22px; margin: 0; }
+  .section-h span { color: var(--muted); font-size: 14px; }
+
+  /* Lista de comidas */
+  .meals { display: flex; flex-direction: column; gap: 10px; }
+  .meal { display: flex; align-items: center; gap: 14px; padding: 10px; text-align: left; width: 100%; }
+  .thumb {
+    width: 64px; height: 64px; border-radius: 12px; flex: none; background: var(--card-2) center/cover no-repeat;
+    display: grid; place-items: center; color: var(--muted);
+  }
+  .thumb svg { width: 24px; height: 24px; }
+  .meal .info { flex: 1; min-width: 0; }
+  .meal .tipo { font-size: 17px; font-weight: 700; }
+  .meal .nota { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .meal .right { text-align: right; flex: none; }
+  .meal .kcal { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .meal .kcal small { font-size: 12px; font-weight: 700; }
+  .meal .hora { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge { font-size: 12px; font-weight: 700; color: var(--muted); background: var(--card-2); padding: 4px 8px; border-radius: 999px; }
+  .empty { color: var(--muted); text-align: center; padding: 34px 12px; }
+  .empty svg { width: 34px; height: 34px; margin-bottom: 8px; }
+
+  .t-desayuno { color: var(--t-desayuno); }
+  .t-almuerzo { color: var(--t-almuerzo); }
+  .t-merienda { color: var(--t-merienda); }
+  .t-cena { color: var(--t-cena); }
+  .t-colacion { color: var(--t-colacion); }
+
+  /* Historial */
+  .hist-day { display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%; text-align: left; }
+  .hist-day .hd-date { flex: 1; }
+  .hist-day .hd-date b { display: block; font-size: 16px; }
+  .hist-day .hd-date span { color: var(--muted); font-size: 13px; }
+  .hist-day .chips { display: flex; gap: 4px; }
+  .hist-day .chip { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .hist-day .hd-kcal { font-weight: 800; font-size: 18px; color: var(--accent); min-width: 62px; text-align: right; }
+
+  /* Barra de pestañas: 5 pestañas, cada una con su color */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--bar); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--bar-border); padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbar .inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: var(--muted); font-weight: 600; min-height: 48px; justify-content: center; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.active { color: var(--tc); }
+  .tab[data-view="resumen"]    { --tc: var(--c-resumen); }
+  .tab[data-view="nutricion"]  { --tc: var(--c-nutri); }
+  .tab[data-view="gym"]        { --tc: var(--c-gym); }
+  .tab[data-view="perfil"]     { --tc: var(--c-perfil); }
+  .tab[data-view="analiticas"] { --tc: var(--c-anal); }
+
+  /* Botón flotante "nueva comida" (solo en Nutrición) */
+  .fab {
+    position: fixed; right: max(16px, calc(50% - 224px)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21;
+    width: 56px; height: 56px; border-radius: 50%; background: var(--c-nutri); color: var(--on-accent);
+    display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  }
+  .fab svg { width: 28px; height: 28px; stroke-width: 2.6; }
+  #main:not([data-view="nutricion"]) .fab { display: none; }
+
+  .top-actions { display: flex; gap: 8px; }
+  .placeholder { color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .placeholder b { color: var(--text); }
+  .back-btn { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 600; font-size: 17px; padding: 4px 0; }
+  .back-btn svg { width: 22px; height: 22px; }
+
+  /* ---------- Nutrición ---------- */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card-2); border-radius: 10px; padding: 2px; margin-bottom: 16px; }
+  .seg button { min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .seg button.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 2px 14px; line-height: 1.4; }
+  .hint b { color: var(--text); }
+
+  .ideas { padding: 0 16px; margin-bottom: 10px; }
+  .idea { display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--border); }
+  .idea:last-child { border-bottom: 0; }
+  .idea input[type=checkbox], .chk input[type=checkbox] { accent-color: var(--c-nutri); width: 22px; height: 22px; margin: 0; flex: none; cursor: pointer; }
+  .idea .it { flex: 1; min-width: 0; padding: 10px 0; }
+  .idea .it b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; }
+  .idea .it span { font-size: 15px; line-height: 1.3; }
+  .idea.hecha .it span { color: var(--muted); text-decoration: line-through; }
+  .idea .otra { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); margin-right: -10px; flex: none; }
+  .idea .otra svg { width: 18px; height: 18px; }
+
+  .btn-secondary {
+    width: 100%; min-height: 48px; border-radius: var(--radius-md); background: var(--card); color: var(--c-nutri);
+    font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 22px;
+  }
+  .btn-secondary svg { width: 20px; height: 20px; }
+
+  .nutri-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .plato-card, .agua-card { display: flex; flex-direction: column; gap: 8px; }
+  .plato { width: 84px; height: 84px; align-self: center; }
+  .plato-ref { list-style: none; margin: 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+  .plato-ref i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .agua-val { font-size: 24px; font-weight: 800; color: var(--t-merienda); font-variant-numeric: tabular-nums; }
+  .vasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .vaso { height: 44px; display: grid; place-items: center; color: var(--card-2); }
+  .vaso svg { width: 26px; height: 26px; }
+  .vaso.lleno { color: var(--t-merienda); }
+
+  .grupo { padding: 14px 16px 6px; margin-bottom: 12px; }
+  .grupo h3 { margin: 0; font-size: 18px; }
+  .grupo .regla { color: var(--muted); font-size: 13px; line-height: 1.35; margin: 4px 0 6px; }
+  .chk { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--border); font-size: 16px; cursor: pointer; }
+  .chk .tag { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .super-h { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin: 0 2px 8px; }
+
+  .prep-idea { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .prep-idea:last-child { border-bottom: 0; }
+  .prep-idea b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .prep-idea span { color: var(--muted); font-size: 13px; }
+  .eval { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: inline-block; }
+  .eval.bien { color: var(--c-nutri); background: color-mix(in srgb, var(--c-nutri) 15%, transparent); }
+  .eval.regular { color: var(--t-desayuno); background: color-mix(in srgb, var(--t-desayuno) 15%, transparent); }
+  .eval.mal { color: var(--red); background: color-mix(in srgb, var(--red) 15%, transparent); }
+
+  /* ---------- Resumen ---------- */
+  .res-dia { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px; }
+  .res-dia-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .res-dia-h b { font-size: 18px; }
+  .res-dia-h span { color: var(--muted); font-size: 13px; }
+  .res-fila { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; }
+  .res-fila svg { width: 18px; height: 18px; flex: none; }
+  .res-fila .v { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .res-barra { height: 6px; border-radius: 3px; background: var(--card-2); overflow: hidden; margin: 2px 0 6px 28px; }
+  .res-barra i { display: block; height: 100%; border-radius: 3px; }
+  .res-evals { display: inline-flex; gap: 4px; }
+  .res-entreno { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .res-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; }
+  .res-tile .big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .res-tile .big small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .res-tile .sub { color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+  /* ---------- Analíticas ---------- */
+  .ana-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .ana-res .card { padding: 12px; text-align: center; }
+  .ana-res b { display: block; font-size: 26px; font-weight: 800; }
+  .ana-res span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .ana-leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 2px 16px; }
+  .ana-leyenda i, .ana-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .ok { --st: var(--c-nutri); } .limite { --st: var(--t-desayuno); } .fuera { --st: var(--red); }
+  .ana-leyenda i, .ana-dot { background: var(--st); }
+  .ana-sec { padding: 4px 16px; margin-bottom: 12px; }
+  .ana-sec h3 { margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .ana-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .ana-row:first-of-type { border-top: 0; }
+  .ana-row .n { font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .ana-row .r { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ana-vals { display: flex; gap: 6px; }
+  .ana-v { min-width: 70px; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 8px; }
+  .ana-v small { font-size: 11px; font-weight: 600; opacity: .8; }
+  .ana-v.limite, .ana-v.fuera { color: var(--st); background: color-mix(in srgb, var(--st) 14%, transparent); }
+  .ana-v.vieja { opacity: .55; font-weight: 600; }
+  .ana-head { display: flex; justify-content: flex-end; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 700; padding: 8px 0 0; }
+  .ana-head span { min-width: 70px; text-align: right; padding: 0 8px; }
+
+  /* ---------- Gym ---------- */
+  .gym-plan { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .gym-plan-t { font-size: 20px; font-weight: 800; color: var(--accent); }
+  .gym-semana { display: grid; grid-template-columns: repeat(7, 22px); gap: 4px; }
+  .gs-d { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: var(--muted); }
+  .gs-d i { width: 20px; height: 20px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; }
+  .gs-d.gym i { background: var(--c-gym); }
+  .gs-d.hoy b { color: var(--accent); }
+  .gs-d .bici { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+  .gs-d .bici.on { background: var(--t-merienda); }
+
+  .ej-list { padding: 0 16px; margin-bottom: 10px; }
+  .ej-row { display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; text-align: left; border-bottom: 1px solid var(--border); }
+  .ej-row:last-child { border-bottom: 0; }
+  .ej-row .n { width: 26px; height: 26px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .ej-row .t { flex: 1; min-width: 0; padding: 8px 0; }
+  .ej-row .t b { display: block; font-size: 16px; font-weight: 600; }
+  .ej-row .t span { color: var(--muted); font-size: 13px; }
+  .ej-row .sug { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .ej-row > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .gym-nota { color: var(--accent); font-size: 14px; font-weight: 600; margin: 0 2px 12px; min-height: 1px; }
+  .gym-otro { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .gym-otro button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; }
+  .gym-otro button.sel { background: var(--accent); color: var(--on-accent); }
+  .bici-card { display: flex; flex-direction: column; gap: 12px; }
+  .bici-info { font-size: 15px; }
+  .btn-secondary.gym { color: var(--c-gym); background: var(--bg); margin: 0; }
+
+  /* Ficha */
+  .ficha-musc { display: flex; gap: 14px; align-items: center; }
+  .cuerpo { width: 120px; height: 130px; flex: none; }
+  .cuerpo .m { fill: var(--card-2); }
+  .cuerpo .m.on { fill: var(--c-gym); }
+  .cuerpo .base { fill: var(--card-2); opacity: .55; }
+  .ficha-musc p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .ficha-musc p b { color: var(--text); display: block; font-size: 15px; margin-bottom: 4px; }
+  .ficha-sec h4 { margin: 0 0 6px; font-size: 15px; }
+  .ficha-sec p, .ficha-sec li { font-size: 15px; line-height: 1.4; }
+  .ficha-sec ol, .ficha-sec ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .ficha-sec.errores li::marker { color: var(--red); }
+  .ficha-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip-btn { min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; color: var(--c-gym); text-decoration: none; }
+  .chip-btn svg { width: 16px; height: 16px; }
+  .voz-auto { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .voz-auto input { accent-color: var(--c-gym); width: 20px; height: 20px; }
+
+  /* Modo entrenando */
+  .sesion { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
+  .sesion .ses-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 16px 6px; max-width: 480px; width: 100%; margin: 0 auto; }
+  .sesion .back-btn { color: var(--c-gym); }
+  .ses-barra { height: 4px; background: var(--card-2); max-width: 448px; width: calc(100% - 32px); margin: 0 auto; border-radius: 2px; overflow: hidden; }
+  .ses-barra i { display: block; height: 100%; background: var(--c-gym); width: 0; }
+  .ses-cuerpo { flex: 1; overflow-y: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .ses-nombre { font-size: 30px; font-weight: 800; margin: 0; line-height: 1.1; }
+  .ses-sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .ses-hechas { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ses-hechas span { font-size: 13px; font-weight: 600; background: var(--card); border-radius: 999px; padding: 5px 10px; color: var(--c-nutri); }
+  .steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stepper { background: var(--card); border-radius: var(--radius-lg); padding: 12px 8px; text-align: center; min-width: 0; }
+  .stepper .lbl-s { margin-bottom: 4px; }
+  .stepper .sv { display: flex; align-items: center; justify-content: space-between; }
+  .stepper button { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--card-2); font-size: 24px; font-weight: 700; color: var(--c-gym); }
+  .stepper input { width: 100%; min-width: 0; flex: 1; color: var(--text); text-align: center; font-size: 30px; font-weight: 800; border: 0; background: transparent; outline: none; font-variant-numeric: tabular-nums; }
+  .btn-gym { width: 100%; min-height: 54px; border-radius: var(--radius-md); background: var(--c-gym); color: var(--on-accent); font-weight: 800; font-size: 18px; }
+  .descanso { text-align: center; padding: 20px 0; }
+  .descanso .reloj { font-size: 72px; font-weight: 800; color: var(--c-gym); font-variant-numeric: tabular-nums; line-height: 1; }
+  .descanso p { color: var(--muted); margin: 8px 0 16px; }
+  .sensaciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sensaciones button { min-height: 56px; border-radius: var(--radius-md); background: var(--card); font-weight: 700; font-size: 16px; border: 2px solid transparent; }
+  .sensaciones button.sel { border-color: var(--c-gym); color: var(--c-gym); }
+  .tecnica-det { background: var(--card); border-radius: var(--radius-lg); padding: 12px 16px; }
+  .tecnica-det summary { font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .tecnica-det ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+
+  /* ---------- Perfil ---------- */
+  .peso-card { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+  .peso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .peso-val { font-size: 34px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .peso-val small { font-size: 16px; margin-left: 3px; }
+  .peso-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .peso-mb { text-align: right; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .peso-mb b { display: block; color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .peso-graf { width: 100%; height: 80px; display: block; }
+  .peso-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .peso-form .field { background: var(--bg); }
+
+  .form-list { padding: 0 16px; }
+  .fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .fl-row:last-child { border-bottom: 0; }
+  .fl-row span { flex: none; }
+  .fl-row input, .fl-row select {
+    flex: 1; min-width: 0; text-align: right; background: transparent; border: 0; outline: none; color: var(--accent);
+    font: inherit; font-size: 16px; padding: 10px 0; appearance: none; -webkit-appearance: none;
+  }
+  .fl-row select { text-align-last: right; cursor: pointer; }
+  .fl-row input::placeholder { color: var(--muted); }
+  .fl-info b { font-weight: 600; color: var(--muted); }
+  #btnPerfil { margin-top: 4px; }
+
+  .pesos-list { padding: 0 16px; }
+  .peso-row { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--border); }
+  .peso-row:last-child { border-bottom: 0; }
+  .peso-row .pr-f { flex: 1; color: var(--muted); font-size: 15px; }
+  .peso-row .pr-kg { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .peso-row .pr-d { font-size: 13px; font-weight: 600; min-width: 52px; text-align: right; color: var(--muted); }
+  .peso-row button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); margin-right: -10px; }
+  .peso-row button svg { width: 18px; height: 18px; }
+
+  /* ---------- Hoja (alta / edición) ---------- */
+  .sheet-bg { position: fixed; inset: 0; background: var(--backdrop); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet {
+    width: 100%; max-width: 480px; max-height: 94dvh; overflow-y: auto; background: var(--sheet); border-radius: 22px 22px 0 0;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head h3 { margin: 0; font-size: 20px; }
+  .photo-pick {
+    height: 220px; border-radius: var(--radius-md); background: var(--card) center/cover no-repeat;
+    border: 1.5px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; color: var(--muted); font-weight: 600; position: relative;
+  }
+  .photo-pick.has { border-style: solid; border-color: transparent; }
+  .photo-pick.has .ph { display: none; }
+  .photo-pick svg { width: 34px; height: 34px; }
+  .photo-pick .size { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lbl-s { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
+  .tipos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tipo-chip { padding: 8px 14px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 14px; border: 1.5px solid transparent; }
+  .tipo-chip.sel { border-color: currentColor; background: var(--card-2); }
+  textarea.field { resize: none; min-height: 70px; }
+  .analisis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .analisis div { background: var(--card); border-radius: var(--radius-sm); padding: 8px; text-align: center; }
+  .analisis b { display: block; font-size: 18px; }
+  .analisis span { font-size: 11px; color: var(--muted); }
+  .btn-danger { color: var(--red); font-weight: 700; padding: 12px; }
+
+  /* Visor de foto */
+  .viewer { position: fixed; inset: 0; background: #000; z-index: 60; display: flex; align-items: center; justify-content: center; }
+  .viewer img { max-width: 100%; max-height: 100%; }
+  .viewer .icon-btn { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 80;
+    background: var(--card-2); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="env-banner top">ENTORNO DE TEST</div>
+
+<div id="app">
+  <!-- Login -->
+  <section id="login" class="hidden">
+    <h1>Mi Salud</h1>
+    <p>Nutrición, gym y analíticas</p>
+    <input id="loginEmail" class="field" type="email" placeholder="Mail" autocomplete="username">
+    <input id="loginPass" class="field" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div id="loginError" class="error"></div>
+    <button id="btnLogin" class="btn-primary">Entrar</button>
+  </section>
+
+  <!-- App -->
+  <section id="main" class="hidden" data-view="resumen">
+    <!-- Resumen -->
+    <div class="scroll" id="viewResumen">
+      <div class="top-row">
+        <div class="eyebrow" id="resumenEyebrow"></div>
+        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+      </div>
+      <div class="title">Resumen</div>
+      <div class="section-h"><h2>Nutrición</h2></div>
+      <div id="resNutri"></div>
+      <div class="section-h" style="margin-top:24px"><h2>Entrenamiento</h2><span>Esta semana</span></div>
+      <div id="resEntreno"></div>
+    </div>
+
+    <!-- Nutrición (incluye el registro de comidas con foto de la Fase 1) -->
+    <div class="scroll hidden" id="viewNutricion">
+      <div class="top-row">
+        <div class="eyebrow" id="hoyEyebrow"></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="btnHist" aria-label="Historial de comidas"><i data-lucide="history"></i></button>
+          <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+        </div>
+      </div>
+      <div class="title">Nutrición</div>
+
+      <div class="seg" role="tablist" aria-label="Secciones de nutrición">
+        <button role="tab" class="active" data-seg="hoy">Hoy</button>
+        <button role="tab" data-seg="alimentos">Mis alimentos</button>
+        <button role="tab" data-seg="super">Súper</button>
+      </div>
+
+      <!-- Hoy -->
+      <div id="segHoy">
+        <div class="week">
+          <button class="nav" id="weekPrev" aria-label="Semana anterior"><i data-lucide="chevron-left"></i></button>
+          <div class="days" id="weekDays"></div>
+          <button class="nav" id="weekNext" aria-label="Semana siguiente"><i data-lucide="chevron-right"></i></button>
+        </div>
+
+        <div class="section-h"><h2>Ideas del día</h2><span id="ideasNota"></span></div>
+        <div class="card ideas" id="ideasList"></div>
+        <button class="btn-secondary" id="btnPrep"><i data-lucide="chef-hat"></i>Preparate algo con lo que hay en casa</button>
+
+        <div class="nutri-row">
+          <div class="card plato-card">
+            <div class="lbl-s">Tu plato</div>
+            <svg viewBox="0 0 100 100" class="plato" role="img" aria-label="Plato: mitad vegetales, un cuarto proteína, un cuarto carbohidratos">
+              <circle cx="50" cy="50" r="46" style="fill:var(--card-2)"/>
+              <path d="M50 50 L50 6 A44 44 0 0 0 50 94 Z" style="fill:var(--c-nutri)"/>
+              <path d="M50 50 L50 6 A44 44 0 0 1 94 50 Z" style="fill:var(--t-cena)"/>
+              <path d="M50 50 L94 50 A44 44 0 0 1 50 94 Z" style="fill:var(--t-desayuno)"/>
+            </svg>
+            <ul class="plato-ref">
+              <li><i style="background:var(--c-nutri)"></i>½ vegetales</li>
+              <li><i style="background:var(--t-cena)"></i>¼ proteína</li>
+              <li><i style="background:var(--t-desayuno)"></i>¼ carbos</li>
+            </ul>
+          </div>
+          <div class="card agua-card">
+            <div class="lbl-s">Agua</div>
+            <div class="agua-val" id="aguaVal">0 / 2 L</div>
+            <div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 250 ml"></div>
+          </div>
+        </div>
+
+        <div class="section-h"><h2 id="hoyTitle">Comidas</h2><span id="statAnalizadas"></span></div>
+        <div class="meals" id="mealList"></div>
+      </div>
+
+      <!-- Mis alimentos -->
+      <div id="segAlimentos" class="hidden">
+        <p class="hint">Marcá lo que te gusta. Las ideas del día salen de acá.</p>
+        <div id="gruposList"></div>
+      </div>
+
+      <!-- Súper -->
+      <div id="segSuper" class="hidden">
+        <p class="hint">Sale de lo que te gusta. Al tildar algo comprado pasa a <b>En casa</b>, y eso usa "Preparate algo".</p>
+        <div id="superList"></div>
+      </div>
+    </div>
+
+    <!-- Historial de comidas (se abre desde Nutrición) -->
+    <div class="scroll hidden" id="viewHist">
+      <div class="top-row">
+        <button class="back-btn" id="histBack"><i data-lucide="chevron-left"></i>Nutrición</button>
+        <div class="eyebrow">Últimos 30 días</div>
+      </div>
+      <div class="title">Historial</div>
+      <div class="meals" id="histList"></div>
+    </div>
+
+    <!-- Gym -->
+    <div class="scroll hidden" id="viewGym">
+      <div class="top-row">
+        <div class="eyebrow">Entrenamiento</div>
+        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+      </div>
+      <div class="title">Gym</div>
+
+      <div class="card gym-plan">
+        <div>
+          <div class="lbl-s">Mi plan</div>
+          <div class="gym-plan-t" id="gymPlanT">3 días por semana</div>
+          <div class="peso-sub" id="gymPlanSub"></div>
+        </div>
+        <div class="gym-semana" id="gymSemana" aria-label="Esta semana"></div>
+      </div>
+
+      <div class="section-h"><h2 id="gymHoyT">Hoy toca</h2><span id="gymHoySub"></span></div>
+      <div class="card ej-list" id="gymLista"></div>
+      <div class="gym-nota" id="gymNota"></div>
+      <button class="btn-primary" id="btnEmpezar">Empezar sesión</button>
+      <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir otro día"></div>
+
+      <div class="section-h" style="margin-top:24px"><h2>Bici fija</h2><span id="biciSub"></span></div>
+      <div class="card bici-card">
+        <div class="bici-info" id="biciInfo">Sin registros esta semana</div>
+        <div class="peso-form">
+          <div><label class="lbl-s" for="bFecha">Fecha</label><input id="bFecha" class="field" type="date"></div>
+          <div><label class="lbl-s" for="bMin">Minutos</label><input id="bMin" class="field" type="text" inputmode="numeric" value="20"></div>
+        </div>
+        <div id="biciError" class="error"></div>
+        <button class="btn-secondary gym" id="btnBici"><i data-lucide="bike"></i>Registrar bici</button>
+      </div>
+    </div>
+
+    <!-- Perfil -->
+    <div class="scroll hidden" id="viewPerfil">
+      <div class="top-row">
+        <div class="eyebrow">Mis datos</div>
+        <div class="top-actions">
+          <button class="icon-btn" id="btnLogout" aria-label="Salir"><i data-lucide="log-out"></i></button>
+          <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+        </div>
+      </div>
+      <div class="title">Perfil</div>
+      <!-- Peso: último registro, evolución y alta rápida -->
+      <div class="card peso-card">
+        <div class="peso-head">
+          <div>
+            <div class="lbl-s">Peso actual</div>
+            <div class="peso-val" id="pesoActual">—</div>
+            <div class="peso-sub" id="pesoSub"></div>
+          </div>
+          <div class="peso-mb" id="pesoImc"></div>
+        </div>
+        <svg class="peso-graf" id="pesoGraf" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Evolución del peso"></svg>
+        <div class="peso-form">
+          <div><label class="lbl-s" for="pFecha">Fecha</label><input id="pFecha" class="field" type="date"></div>
+          <div><label class="lbl-s" for="pKg">Peso (kg)</label><input id="pKg" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 92,5"></div>
+        </div>
+        <div id="pesoError" class="error"></div>
+        <button class="btn-primary" id="btnPeso">Registrar peso</button>
+      </div>
+
+      <div class="section-h"><h2>Mis datos</h2><span id="perfilEstado"></span></div>
+      <div class="card form-list">
+        <label class="fl-row"><span>Nombre</span><input id="fNombre" type="text" autocomplete="given-name" placeholder="Tu nombre"></label>
+        <label class="fl-row"><span>Fecha de nacimiento</span><input id="fNac" type="date"></label>
+        <div class="fl-row fl-info"><span>Edad</span><b id="fEdad">—</b></div>
+        <label class="fl-row"><span>Sexo</span>
+          <select id="fSexo"><option value="">—</option><option value="masculino">Masculino</option><option value="femenino">Femenino</option></select>
+        </label>
+        <label class="fl-row"><span>Altura (cm)</span><input id="fAltura" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 178"></label>
+        <label class="fl-row"><span>Objetivo</span>
+          <select id="fObjetivo"><option value="">—</option><option>Bajar de peso</option><option>Mantener el peso</option><option>Ganar músculo</option><option>Mejorar hábitos</option></select>
+        </label>
+        <label class="fl-row"><span>Peso objetivo (kg)</span><input id="fPesoObj" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 85"></label>
+        <label class="fl-row"><span>Días de gym por semana</span>
+          <select id="fDiasGym"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+        </label>
+        <label class="fl-row"><span>Hora de la bici</span><input id="fHoraBici" type="time"></label>
+      </div>
+      <div id="perfilError" class="error"></div>
+      <button class="btn-primary" id="btnPerfil">Guardar datos</button>
+
+      <div class="section-h" style="margin-top:24px"><h2>Historial de peso</h2><span id="pesoCant"></span></div>
+      <div class="card pesos-list" id="pesosList"></div>
+    </div>
+
+    <!-- Analíticas (siempre la última) -->
+    <div class="scroll hidden" id="viewAnaliticas">
+      <div class="top-row">
+        <div class="eyebrow">Laboratorio</div>
+        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+      </div>
+      <div class="title">Analíticas</div>
+      <div id="anaResumen"></div>
+      <div id="anaTabla"></div>
+    </div>
+
+    <button class="fab" id="btnAdd" aria-label="Nueva comida"><i data-lucide="plus"></i></button>
+
+    <nav class="tabbar">
+      <div class="inner">
+        <button class="tab active" data-view="resumen"><i data-lucide="heart"></i>Resumen</button>
+        <button class="tab" data-view="nutricion"><i data-lucide="apple"></i>Nutrición</button>
+        <button class="tab" data-view="gym"><i data-lucide="dumbbell"></i>Gym</button>
+        <button class="tab" data-view="analiticas"><i data-lucide="flask-conical"></i>Analíticas</button>
+        <button class="tab" data-view="perfil"><i data-lucide="user"></i>Perfil</button>
+      </div>
+    </nav>
+  </section>
+</div>
+
+<!-- Hoja de alta / edición -->
+<div class="sheet-bg hidden" id="sheetBg">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 id="sheetTitle">Nueva comida</h3>
+      <button class="icon-btn" id="sheetClose"><i data-lucide="x"></i></button>
+    </div>
+    <button class="photo-pick" id="photoPick">
+      <span class="ph"><i data-lucide="camera"></i></span>
+      <span class="ph">Sacar o elegir foto</span>
+      <span class="size hidden" id="photoSize"></span>
+    </button>
+    <input type="file" id="photoInput" accept="image/*" class="hidden">
+    <div class="row2">
+      <div><label class="lbl-s" for="fFecha">Fecha</label><input id="fFecha" class="field" type="date"></div>
+      <div><label class="lbl-s" for="fHora">Hora</label><input id="fHora" class="field" type="time"></div>
+    </div>
+    <div>
+      <span class="lbl-s">Tipo</span>
+      <div class="tipos" id="fTipos"></div>
+    </div>
+    <div>
+      <label class="lbl-s" for="fNota">Nota de porción (opcional)</label>
+      <textarea id="fNota" class="field" placeholder="Ej: plato mediano, media porción de arroz"></textarea>
+    </div>
+    <div id="fAnalisis" class="hidden">
+      <span class="lbl-s" id="fAnalisisDesc"></span>
+      <div class="analisis">
+        <div><b class="t-cena" id="aKcal"></b><span>kcal</span></div>
+        <div><b class="t-almuerzo" id="aProt"></b><span>prot. g</span></div>
+        <div><b class="t-merienda" id="aCarb"></b><span>carb. g</span></div>
+        <div><b class="t-desayuno" id="aGras"></b><span>grasas g</span></div>
+      </div>
+    </div>
+    <div id="sheetError" class="error"></div>
+    <button class="btn-primary" id="btnGuardar">Guardar</button>
+    <button class="btn-danger hidden" id="btnEliminar">Eliminar comida</button>
+  </div>
+</div>
+
+<!-- Preparate algo: ideas del plan con lo que hay en casa -->
+<div class="sheet-bg hidden" id="prepBg">
+  <div class="sheet" role="dialog" aria-labelledby="prepTitulo">
+    <div class="sheet-head">
+      <h3 id="prepTitulo">Preparate algo</h3>
+      <button class="icon-btn" id="prepClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
+    </div>
+    <div class="tipos" id="prepMomentos">
+      <button class="tipo-chip" data-momento="desayuno">Desayuno / merienda</button>
+      <button class="tipo-chip" data-momento="almuerzo">Almuerzo / cena</button>
+      <button class="tipo-chip" data-momento="colacion">Colación</button>
+    </div>
+    <div id="prepList"></div>
+  </div>
+</div>
+
+<!-- Ficha de un ejercicio: técnica, músculos, voz y video -->
+<div class="sheet-bg hidden" id="fichaBg">
+  <div class="sheet" role="dialog" aria-labelledby="fichaNombre">
+    <div class="sheet-head">
+      <h3 id="fichaNombre"></h3>
+      <button class="icon-btn" id="fichaClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
+    </div>
+    <div id="fichaCuerpo"></div>
+  </div>
+</div>
+
+<!-- Modo entrenando: pantalla completa, ejercicio por ejercicio -->
+<div class="sesion hidden" id="sesion" role="dialog" aria-label="Sesión de gym">
+  <div class="ses-top">
+    <button class="back-btn" id="sesSalir"><i data-lucide="chevron-left"></i>Salir</button>
+    <span class="eyebrow" id="sesPaso"></span>
+  </div>
+  <div class="ses-barra"><i id="sesBarra"></i></div>
+  <div class="ses-cuerpo" id="sesCuerpo"></div>
+</div>
+
+<div class="viewer hidden" id="viewer">
+  <img id="viewerImg" alt="">
+  <button class="icon-btn" id="viewerClose"><i data-lucide="x"></i></button>
+</div>
+
+<script>
+// ---------- Configuración ----------
+// Supabase propio de App.Mi.Salud (proyecto TEST, cuenta personal, organización jemfo).
+// Project URL y clave publishable: Project Settings → API Keys. En PROD solo cambian estas 3 líneas.
+const SUPABASE_URL = 'https://ypmmcnvpdvfffwvjvdlh.supabase.co'; // App.Mi.Salud-PROD
+const SUPABASE_ANON_KEY = 'sb_publishable_sXM372S-6CC_SpA1CY6jUw_Ew0GJURe'; // clave publishable (pública, protegida por RLS)
+const ENTORNO = 'prod'; // 'test' muestra el banner ENTORNO DE TEST; en PROD va 'prod'
+
+const CONFIGURADA = SUPABASE_URL.startsWith('https://');
+// Todas las consultas van al esquema `salud`.
+const sb = window.supabase.createClient(CONFIGURADA ? SUPABASE_URL : 'https://sin-configurar.supabase.co', CONFIGURADA ? SUPABASE_ANON_KEY : 'x', { db: { schema: 'salud' } });
+const BUCKET = 'salud-fotos';
+
+if (ENTORNO === 'test') document.body.classList.add('env-test');
+
+const TIPOS = [
+  { id: 'desayuno', nombre: 'Desayuno', color: 'var(--t-desayuno)' },
+  { id: 'almuerzo', nombre: 'Almuerzo', color: 'var(--t-almuerzo)' },
+  { id: 'merienda', nombre: 'Merienda', color: 'var(--t-merienda)' },
+  { id: 'cena',     nombre: 'Cena',     color: 'var(--t-cena)' },
+  { id: 'colacion', nombre: 'Colación', color: 'var(--t-colacion)' },
+];
+const TIPO = Object.fromEntries(TIPOS.map(t => [t.id, t]));
+const FOTO_MAX_BYTES = 200 * 1024;
+const DIAS_RETENCION_FOTOS = 30;
+
+const $ = id => document.getElementById(id);
+const state = {
+  user: null,
+  fechaSel: hoyISO(),
+  comidasDia: [],
+  diasConDatos: new Set(),
+  urls: new Map(),         // foto_path -> signed URL
+  editando: null,          // comida en edición (null = alta)
+  fotoBlob: null,          // foto nueva ya comprimida
+  tipoSel: null,
+};
+
+// ---------- Fechas (siempre en hora local) ----------
+function isoDe(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function hoyISO() { return isoDe(new Date()); }
+function deISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function sumarDias(s, n) { const d = deISO(s); d.setDate(d.getDate() + n); return isoDe(d); }
+function horaAhora() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const DIAS_CORTOS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+function fechaLarga(s) {
+  return deISO(s).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+function tipoPorHora(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number); const t = h * 60 + m;
+  if (t >= 300 && t < 660) return 'desayuno';
+  if (t >= 660 && t < 930) return 'almuerzo';
+  if (t >= 930 && t < 1170) return 'merienda';
+  if (t >= 1170 && t < 1380) return 'cena';
+  return 'colacion';
+}
+function fmtNum(n) { return Math.round(Number(n)).toLocaleString('es-AR'); }
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ---------- Sesión ----------
+async function iniciar() {
+  if (!CONFIGURADA) { mostrarLogin(); $('loginError').textContent = 'Falta configurar Supabase (URL y clave en index.html).'; $('btnLogin').disabled = true; return; }
+  const { data } = await sb.auth.getSession();
+  if (data.session) entrar(data.session.user); else mostrarLogin();
+}
+function mostrarLogin() { $('main').classList.add('hidden'); $('login').classList.remove('hidden'); }
+async function entrar(user) {
+  state.user = user;
+  $('login').classList.add('hidden'); $('main').classList.remove('hidden');
+  await cargarCatalogo();
+  await cargarDia();
+  if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) cargarResumen();
+  limpiarFotosViejas(); // en segundo plano
+}
+$('btnLogin').onclick = async () => {
+  const email = $('loginEmail').value.trim(), password = $('loginPass').value;
+  $('loginError').textContent = '';
+  if (!email || !password) { $('loginError').textContent = 'Completá mail y contraseña.'; return; }
+  $('btnLogin').disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  $('btnLogin').disabled = false;
+  if (error) { $('loginError').textContent = 'No se pudo entrar: ' + error.message; return; }
+  entrar(data.user);
+};
+$('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+$('btnLogout').onclick = async () => { await sb.auth.signOut(); state.user = null; mostrarLogin(); };
+
+// ---------- Vista Hoy ----------
+async function cargarDia() {
+  const f = state.fechaSel;
+  const lunes = inicioSemana(f), domingo = sumarDias(lunes, 6);
+  const [dia, semana, plan, agua] = await Promise.all([
+    sb.from('comidas').select('*').eq('fecha', f).order('hora'),
+    sb.from('comidas').select('fecha').gte('fecha', lunes).lte('fecha', domingo),
+    sb.from('plan_dia').select('tipo,idea,hecha').eq('fecha', f),
+    sb.from('agua').select('vasos').eq('fecha', f).maybeSingle(),
+  ]);
+  if (dia.error) { toast('Error al cargar: ' + dia.error.message); return; }
+  state.comidasDia = dia.data;
+  nutri.planDia = Object.fromEntries((plan.data || []).map(r => [r.tipo, r]));
+  nutri.vasos = agua.data ? agua.data.vasos : 0;
+  state.diasConDatos = new Set((semana.data || []).map(r => r.fecha));
+  await firmarUrls(state.comidasDia);
+  renderHoy();
+}
+function inicioSemana(s) { const d = deISO(s); const dow = (d.getDay() + 6) % 7; return sumarDias(s, -dow); }
+
+function renderHoy() {
+  const f = state.fechaSel, hoy = hoyISO();
+  $('hoyEyebrow').textContent = fechaLarga(f);
+  $('hoyTitle').textContent = 'Comidas · ' + (f === hoy ? 'hoy' : f === sumarDias(hoy, -1) ? 'ayer' : deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }));
+
+  // Semana
+  const lunes = inicioSemana(f);
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = sumarDias(lunes, i);
+    const cls = ['day', d === f && 'sel', d === hoy && 'hoy', d > hoy && 'futuro', state.diasConDatos.has(d) && 'con-datos'].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-fecha="${d}"><span class="dl">${DIAS_CORTOS[deISO(d).getDay()]}</span><span class="dn">${deISO(d).getDate()}</span><span class="dot"></span></button>`;
+  }
+  $('weekDays').innerHTML = html;
+  $('weekNext').style.visibility = sumarDias(lunes, 7) > hoy ? 'hidden' : 'visible';
+
+  // Resumen
+  const cs = state.comidasDia;
+  const analizadas = cs.filter(c => c.analizada_en);
+  $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
+  renderIdeas();
+  renderAgua();
+
+  // Lista
+  if (!cs.length) {
+    $('mealList').innerHTML = `<div class="empty"><i data-lucide="camera"></i><div>Sin fotos de comidas.<br>Tocá <b>+</b> para sacar una.</div></div>`;
+  } else {
+    $('mealList').innerHTML = cs.map(c => {
+      const t = TIPO[c.tipo], url = c.foto_path && state.urls.get(c.foto_path);
+      const thumb = url ? `<div class="thumb" style="background-image:url('${url}')" data-ver="${esc(url)}"></div>`
+                        : `<div class="thumb"><i data-lucide="${c.foto_borrada_en ? 'image-off' : 'utensils'}"></i></div>`;
+      const EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' };
+      const right = !c.analizada_en ? `<span class="badge">Sin analizar</span>`
+        : (c.evaluacion ? `<span class="eval ${c.evaluacion}">${EVAL[c.evaluacion]}</span>` : '')
+          + (c.kcal != null ? `<div class="kcal t-${c.tipo}">${fmtNum(c.kcal)}<small>KCAL</small></div>` : '');
+      return `<div class="card meal" data-id="${c.id}">${thumb}
+        <div class="info"><div class="tipo t-${c.tipo}">${t.nombre}</div><div class="nota">${esc(c.descripcion || c.nota || '')}</div></div>
+        <div class="right">${right}<div class="hora">${c.hora.slice(0, 5)}</div></div></div>`;
+    }).join('');
+  }
+  lucide.createIcons();
+}
+
+// ---------- Nutrición: ideas del día, agua, Mis alimentos, Súper y Preparate algo ----------
+// Grupos, alimentos e ideas salen del plan de la nutricionista cargado en Supabase (no viven en el código).
+const nutri = { grupos: [], alimentos: [], ideas: [], planDia: {}, vasos: 0, seg: 'hoy', prepMomento: 'almuerzo' };
+const VASOS_META = 8; // 8 vasos de 250 ml = 2 litros
+const TIPOS_DIA = [
+  { id: 'desayuno', nombre: 'Desayuno', momento: 'desayuno' },
+  { id: 'almuerzo', nombre: 'Almuerzo', momento: 'almuerzo' },
+  { id: 'merienda', nombre: 'Merienda', momento: 'desayuno' },
+  { id: 'cena',     nombre: 'Cena',     momento: 'almuerzo' },
+];
+const SECTORES = { verduleria: 'Verdulería', carniceria: 'Carnicería', lacteos: 'Lácteos', almacen: 'Almacén' };
+
+async function cargarCatalogo() {
+  const [g, a, i] = await Promise.all([
+    sb.from('grupos').select('*').order('orden'),
+    sb.from('alimentos').select('alimento,nombre,grupo,orden,le_gusta,en_casa').order('orden'),
+    sb.from('ideas').select('id,momento,texto,ingredientes,orden').order('orden'),
+  ]);
+  const err = g.error || a.error || i.error;
+  if (err) { toast('Error al cargar el plan: ' + err.message); return; }
+  nutri.grupos = g.data;
+  nutri.alimentos = a.data.filter(x => x.nombre);
+  nutri.ideas = i.data;
+}
+const alimentoPorId = id => nutri.alimentos.find(a => a.alimento === id);
+
+// Un ingrediente se cumple si ese alimento tiene el campo en true.
+// 'g:grupo' se cumple con cualquier alimento de ese grupo (ej.: "ensalada a gusto").
+function cumple(ing, campo) {
+  if (ing.startsWith('g:')) return nutri.alimentos.some(a => a.grupo === ing.slice(2) && a[campo]);
+  const a = alimentoPorId(ing); return !!(a && a[campo]);
+}
+function faltantes(idea, campo) { return idea.ingredientes.filter(ing => !cumple(ing, campo)); }
+function nombreIng(ing) {
+  if (ing.startsWith('g:')) { const g = nutri.grupos.find(x => x.id === ing.slice(2)); return g ? g.nombre.toLowerCase() : ing.slice(2); }
+  const a = alimentoPorId(ing); return a ? a.nombre.toLowerCase() : ing;
+}
+
+// Ideas posibles para un momento. Si ya marcó lo que le gusta, solo las armadas con eso.
+function candidatas(momento) {
+  const todas = nutri.ideas.filter(i => i.momento === momento);
+  if (!nutri.alimentos.some(a => a.le_gusta)) return { lista: todas, filtrado: false };
+  const ok = todas.filter(i => faltantes(i, 'le_gusta').length === 0);
+  return ok.length ? { lista: ok, filtrado: true } : { lista: todas, filtrado: false };
+}
+// Número fijo por fecha y comida: la sugerencia no cambia cada vez que se abre la app.
+function semilla(txt) { let h = 0; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+
+function ideaSugerida(t) {
+  if (nutri.planDia[t.id]) return nutri.planDia[t.id].idea;
+  const { lista } = candidatas(t.momento);
+  if (!lista.length) return null;
+  let i = semilla(state.fechaSel + t.id) % lista.length;
+  // Que la cena no repita el almuerzo ni la merienda el desayuno.
+  const par = t.id === 'cena' ? 'almuerzo' : t.id === 'merienda' ? 'desayuno' : null;
+  if (par && lista.length > 1 && lista[i].texto === ideaSugerida(TIPOS_DIA.find(x => x.id === par))) i = (i + 1) % lista.length;
+  return lista[i].texto;
+}
+
+function renderIdeas() {
+  if (!nutri.ideas.length) { $('ideasList').innerHTML = `<div class="empty">No hay ideas cargadas del plan.</div>`; $('ideasNota').textContent = ''; return; }
+  const filtrado = candidatas('almuerzo').filtrado || candidatas('desayuno').filtrado;
+  $('ideasNota').textContent = filtrado ? 'Con lo que te gusta' : 'Del plan';
+  $('ideasList').innerHTML = TIPOS_DIA.map(t => {
+    const texto = ideaSugerida(t), hecha = !!(nutri.planDia[t.id] && nutri.planDia[t.id].hecha);
+    return `<div class="idea ${hecha ? 'hecha' : ''}">
+      <input type="checkbox" id="idea-${t.id}" data-tipo="${t.id}" ${hecha ? 'checked' : ''}>
+      <label class="it" for="idea-${t.id}"><b class="t-${t.id}">${t.nombre}</b><span>${esc(texto || '—')}</span></label>
+      <button class="otra" data-otra="${t.id}" aria-label="Otra idea para ${t.nombre.toLowerCase()}"><i data-lucide="refresh-cw"></i></button></div>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+async function guardarPlan(tipo, idea, hecha) {
+  const fila = { fecha: state.fechaSel, tipo, idea, hecha };
+  nutri.planDia[tipo] = fila;
+  renderIdeas();
+  const { error } = await sb.from('plan_dia').upsert(fila, { onConflict: 'user_id,fecha,tipo' });
+  if (error) toast('Error al guardar: ' + error.message);
+}
+$('ideasList').addEventListener('change', e => {
+  const c = e.target.closest('input[data-tipo]'); if (!c) return;
+  const t = TIPOS_DIA.find(x => x.id === c.dataset.tipo);
+  guardarPlan(t.id, ideaSugerida(t), c.checked);
+});
+$('ideasList').addEventListener('click', e => {
+  const b = e.target.closest('[data-otra]'); if (!b) return;
+  const t = TIPOS_DIA.find(x => x.id === b.dataset.otra);
+  const { lista } = candidatas(t.momento); if (!lista.length) return;
+  const i = lista.findIndex(x => x.texto === ideaSugerida(t));
+  guardarPlan(t.id, lista[(i + 1) % lista.length].texto, false);
+});
+
+// Agua: 8 vasos. Tocar un vaso llena hasta ahí; tocar el último lleno lo vacía.
+function renderAgua() {
+  const v = nutri.vasos;
+  $('aguaVal').textContent = `${(v * 0.25).toLocaleString('es-AR')} / 2 L`;
+  $('vasos').innerHTML = Array.from({ length: VASOS_META }, (_, i) =>
+    `<button class="vaso ${i < v ? 'lleno' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'}" aria-pressed="${i < v}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg></button>`).join('');
+}
+$('vasos').onclick = async e => {
+  const b = e.target.closest('[data-vaso]'); if (!b) return;
+  const n = Number(b.dataset.vaso);
+  nutri.vasos = nutri.vasos === n ? n - 1 : n;
+  renderAgua();
+  const { error } = await sb.from('agua').upsert({ fecha: state.fechaSel, vasos: nutri.vasos }, { onConflict: 'user_id,fecha' });
+  if (error) toast('Error al guardar el agua: ' + error.message);
+};
+
+// Secciones Hoy / Mis alimentos / Súper
+function cambiarSeg(seg) {
+  nutri.seg = seg;
+  document.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('active', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });
+  $('segHoy').classList.toggle('hidden', seg !== 'hoy');
+  $('segAlimentos').classList.toggle('hidden', seg !== 'alimentos');
+  $('segSuper').classList.toggle('hidden', seg !== 'super');
+  $('btnAdd').classList.toggle('hidden', seg !== 'hoy');
+  if (seg === 'hoy') renderIdeas();
+  if (seg === 'alimentos') renderAlimentos();
+  if (seg === 'super') renderSuper();
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => cambiarSeg(b.dataset.seg));
+
+async function marcarAlimento(id, campo, valor) {
+  const a = alimentoPorId(id); if (!a) return;
+  a[campo] = valor;
+  const { error } = await sb.from('alimentos').update({ [campo]: valor }).eq('alimento', id);
+  if (error) { a[campo] = !valor; toast('Error al guardar: ' + error.message); }
+}
+
+// Mis alimentos: todos los del plan, por grupo, con su regla de porciones.
+function renderAlimentos() {
+  if (!nutri.grupos.length) { $('gruposList').innerHTML = `<div class="empty">No hay alimentos cargados del plan.</div>`; return; }
+  $('gruposList').innerHTML = nutri.grupos.map(g => {
+    const items = nutri.alimentos.filter(a => a.grupo === g.id);
+    const n = items.filter(a => a.le_gusta).length;
+    return `<div class="card grupo"><h3>${esc(g.nombre)}</h3><p class="regla">${esc(g.regla || '')}</p>
+      ${items.map(a => `<label class="chk"><input type="checkbox" data-gusta="${a.alimento}" ${a.le_gusta ? 'checked' : ''}>${esc(a.nombre)}</label>`).join('')}
+      <p class="regla">${n} de ${items.length} marcados</p></div>`;
+  }).join('');
+}
+$('gruposList').addEventListener('change', async e => {
+  const c = e.target.closest('[data-gusta]'); if (!c) return;
+  await marcarAlimento(c.dataset.gusta, 'le_gusta', c.checked);
+  renderAlimentos();
+});
+
+// Súper: lo que te gusta y no está en casa, por sector. Al tildarlo pasa a "En casa".
+function renderSuper() {
+  const gusta = nutri.alimentos.filter(a => a.le_gusta);
+  if (!gusta.length) { $('superList').innerHTML = `<div class="empty">Primero marcá en <b>Mis alimentos</b> lo que te gusta.</div>`; return; }
+  const sectorDe = a => (nutri.grupos.find(g => g.id === a.grupo) || {}).sector || 'almacen';
+  const fila = a => `<label class="chk"><input type="checkbox" data-casa="${a.alimento}" ${a.en_casa ? 'checked' : ''}>${esc(a.nombre)}</label>`;
+  const comprar = gusta.filter(a => !a.en_casa), enCasa = nutri.alimentos.filter(a => a.en_casa);
+  let html = '';
+  if (comprar.length) {
+    html += `<div class="super-h">Para comprar · ${comprar.length}</div>`;
+    for (const [sec, nombre] of Object.entries(SECTORES)) {
+      const items = comprar.filter(a => sectorDe(a) === sec);
+      if (items.length) html += `<div class="card grupo"><h3>${nombre}</h3>${items.map(fila).join('')}</div>`;
+    }
+  } else html += `<div class="card grupo"><h3>No te falta nada</h3><p class="regla">Todo lo que te gusta está en casa.</p></div>`;
+  if (enCasa.length) html += `<div class="super-h">En casa · destildá lo que se termine</div><div class="card grupo">${enCasa.map(fila).join('')}</div>`;
+  $('superList').innerHTML = html;
+}
+$('superList').addEventListener('change', async e => {
+  const c = e.target.closest('[data-casa]'); if (!c) return;
+  await marcarAlimento(c.dataset.casa, 'en_casa', c.checked);
+  renderSuper();
+});
+
+// Preparate algo: ideas del plan que salen con lo que hay en casa, y las que casi salen.
+function momentoPorHora() { const h = new Date().getHours(); return h < 11 ? 'desayuno' : h < 15 ? 'almuerzo' : h < 19 ? 'desayuno' : 'almuerzo'; }
+function renderPrep() {
+  document.querySelectorAll('#prepMomentos .tipo-chip').forEach(b => b.classList.toggle('sel', b.dataset.momento === nutri.prepMomento));
+  if (!nutri.alimentos.some(a => a.en_casa)) {
+    $('prepList').innerHTML = `<p class="hint">Todavía no hay nada marcado <b>en casa</b>. Tildalo en Súper cuando compres.</p>`;
+    return;
+  }
+  const ideas = nutri.ideas.filter(i => i.momento === nutri.prepMomento).map(i => ({ i, falta: faltantes(i, 'en_casa') }));
+  const listas = ideas.filter(x => !x.falta.length), casi = ideas.filter(x => x.falta.length === 1);
+  let html = listas.length
+    ? `<div class="super-h">Podés hacer ahora</div><div class="card grupo">${listas.map(x => `<div class="prep-idea"><b>${esc(x.i.texto)}</b></div>`).join('')}</div>`
+    : `<p class="hint">Con lo que hay en casa no sale ninguna idea completa para este momento.</p>`;
+  if (casi.length) html += `<div class="super-h">Te falta una sola cosa</div><div class="card grupo">${casi.map(x => `<div class="prep-idea"><b>${esc(x.i.texto)}</b><span>Falta: ${esc(nombreIng(x.falta[0]))}</span></div>`).join('')}</div>`;
+  $('prepList').innerHTML = html;
+}
+$('btnPrep').onclick = () => { nutri.prepMomento = momentoPorHora(); renderPrep(); $('prepBg').classList.remove('hidden'); };
+$('prepClose').onclick = () => $('prepBg').classList.add('hidden');
+$('prepBg').onclick = e => { if (e.target === $('prepBg')) $('prepBg').classList.add('hidden'); };
+$('prepMomentos').onclick = e => { const b = e.target.closest('[data-momento]'); if (b) { nutri.prepMomento = b.dataset.momento; renderPrep(); } };
+
+$('weekDays').onclick = e => { const b = e.target.closest('.day'); if (b) { state.fechaSel = b.dataset.fecha; cargarDia(); } };
+$('weekPrev').onclick = () => { state.fechaSel = sumarDias(state.fechaSel, -7); cargarDia(); };
+$('weekNext').onclick = () => { const n = sumarDias(state.fechaSel, 7); state.fechaSel = n > hoyISO() ? hoyISO() : n; cargarDia(); };
+$('mealList').onclick = e => {
+  const ver = e.target.closest('[data-ver]');
+  if (ver) { abrirVisor(ver.dataset.ver); return; }
+  const m = e.target.closest('.meal'); if (m) abrirHoja(state.comidasDia.find(c => c.id === m.dataset.id));
+};
+
+// ---------- Historial ----------
+async function cargarHistorial() {
+  const desde = sumarDias(hoyISO(), -29);
+  const { data, error } = await sb.from('comidas').select('fecha,tipo,kcal,analizada_en').gte('fecha', desde).order('fecha', { ascending: false });
+  if (error) { toast('Error: ' + error.message); return; }
+  const porDia = new Map();
+  data.forEach(r => { if (!porDia.has(r.fecha)) porDia.set(r.fecha, []); porDia.get(r.fecha).push(r); });
+  if (!porDia.size) { $('histList').innerHTML = `<div class="empty"><i data-lucide="calendar"></i><div>Todavía no hay comidas.</div></div>`; lucide.createIcons(); return; }
+  $('histList').innerHTML = [...porDia].map(([f, rs]) => {
+    const an = rs.filter(r => r.analizada_en), kcal = an.reduce((a, r) => a + Number(r.kcal || 0), 0);
+    const chips = TIPOS.filter(t => rs.some(r => r.tipo === t.id)).map(t => `<span class="chip t-${t.id}"></span>`).join('');
+    return `<button class="card hist-day" data-fecha="${f}">
+      <div class="hd-date"><b>${fechaLarga(f)}</b><span>${rs.length} comida${rs.length > 1 ? 's' : ''} · ${an.length} analizada${an.length === 1 ? '' : 's'}</span></div>
+      <div class="chips">${chips}</div><div class="hd-kcal">${an.length ? fmtNum(kcal) : '—'}</div></button>`;
+  }).join('');
+}
+$('histList').onclick = e => { const b = e.target.closest('.hist-day'); if (b) { state.fechaSel = b.dataset.fecha; cambiarVista('nutricion'); cargarDia(); } };
+
+// ---------- Pestañas ----------
+// Orden fijo: Resumen, Nutrición, Gym, Analíticas y Perfil a la derecha del todo. Historial es una subvista de Nutrición.
+const VISTAS = { resumen: 'viewResumen', nutricion: 'viewNutricion', hist: 'viewHist', gym: 'viewGym', perfil: 'viewPerfil', analiticas: 'viewAnaliticas' };
+function cambiarVista(v) {
+  const tab = v === 'hist' ? 'nutricion' : v;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === tab));
+  Object.entries(VISTAS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== v));
+  $('main').dataset.view = v;
+  $(VISTAS[v]).scrollTop = 0;
+  if (v === 'hist') cargarHistorial();
+  if (v === 'perfil') cargarPerfil();
+  if (v === 'gym') cargarGym();
+  if (v === 'resumen') cargarResumen();
+  if (v === 'analiticas') cargarAnaliticas();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => cambiarVista(t.dataset.view));
+$('btnHist').onclick = () => cambiarVista('hist');
+$('histBack').onclick = () => cambiarVista('nutricion');
+
+// ---------- Gym: plan de 3 días, fichas, modo entrenando, progresión y bici ----------
+// Las fichas son propias (no las de la app del gimnasio, que tienen errores) y genéricas: van en el código.
+// Lo que hace el usuario (sesiones y series) se guarda en Supabase.
+
+// equipo: define cuánto sube el peso por paso. tipo: reps, seg (segundos) o min (minutos).
+const EJ = {
+  calentamiento: { nombre: 'Calentamiento: movilidad', musc: ['gluteos', 'hombros'], tipo: 'min', equipo: 'corporal',
+    prep: 'En un lugar libre, sin peso. 5 minutos seguidos, a ritmo tranquilo.',
+    claves: ['10 círculos de cadera para cada lado, manos en la cintura', '10 balanceos de pierna adelante y atrás, y 10 al costado, con cada pierna', '10 círculos de hombros adelante y 10 atrás, brazos estirados', '10 gato-camello en cuatro apoyos: redondeá y arqueá la espalda despacio'],
+    errores: ['Hacerlo rápido o con rebotes', 'Saltearlo: prepara cadera y hombros para la rutina'] },
+  goblet: { nombre: 'Sentadilla goblet', musc: ['cuadriceps', 'gluteos', 'abdomen'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Tomá una mancuerna vertical contra el pecho, por debajo del mentón, con los codos flexionados apuntando al piso. Pies al ancho de hombros, puntas apenas abiertas.',
+    claves: ['Bajá como si te sentaras atrás, con el pecho alto', 'Las rodillas siguen la línea de los pies', 'Bajá hasta que los muslos queden paralelos al piso, o hasta donde la espalda siga recta', 'Subí empujando el piso con todo el pie'],
+    errores: ['Rodillas que se van hacia adentro', 'Talones que se despegan del piso', 'Espalda redondeada al bajar'] },
+  press_pecho: { nombre: 'Press de pecho con mancuernas', musc: ['pecho', 'triceps', 'hombros'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Banco plano. Sentate con las mancuernas sobre los muslos y acostate llevándolas al pecho. Pies firmes en el piso.',
+    claves: ['Juntá los omóplatos y llevalos hacia abajo antes de empezar', 'Bajá controlado hasta la altura del pecho, con los codos a unos 45° del cuerpo', 'Empujá hacia arriba sin chocar las mancuernas', 'Soltá el aire al subir'],
+    errores: ['Codos abiertos a 90°, en línea con los hombros', 'Rebotar abajo', 'Despegar la cadera del banco'] },
+  remo_polea: { nombre: 'Remo sentado en polea baja', musc: ['dorsales', 'espalda_alta', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Polea baja con agarre en V (triángulo). Sentado, pies en los apoyos y rodillas apenas flexionadas.',
+    claves: ['Espalda recta y pecho alto todo el tiempo', 'Llevá el agarre hacia el ombligo juntando los omóplatos', 'Codos pegados al cuerpo', 'Volvé estirando los brazos sin encorvarte'],
+    errores: ['Balancear el torso para tirar', 'Subir los hombros hacia las orejas', 'Redondear la espalda al volver'] },
+  vuelos: { nombre: 'Vuelos laterales', musc: ['hombros'], tipo: 'reps', equipo: 'mancuerna', paso: 1,
+    prep: 'De pie, una mancuerna liviana en cada mano al costado del cuerpo, rodillas apenas flexionadas.',
+    claves: ['Codos apenas flexionados y fijos', 'Subí hacia los costados hasta la altura de los hombros', 'Bajá lento, en 2 o 3 segundos', 'Hombros lejos de las orejas'],
+    errores: ['Balancear el cuerpo para subir', 'Subir por encima de los hombros', 'Usar demasiado peso'] },
+  plancha: { nombre: 'Plancha', musc: ['abdomen', 'oblicuos'], tipo: 'seg', equipo: 'corporal',
+    prep: 'En el piso o una colchoneta, apoyado en antebrazos y puntas de pie.',
+    claves: ['Codos justo debajo de los hombros', 'Cuerpo en línea recta de la cabeza a los talones', 'Apretá abdomen y glúteos', 'Respirá normal, sin contener el aire'],
+    errores: ['Cadera caída hacia el piso', 'Cola muy arriba', 'Levantar la cabeza para mirar al frente'] },
+  rumano: { nombre: 'Peso muerto rumano con mancuernas', musc: ['isquios', 'gluteos', 'lumbares'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'De pie, pies al ancho de cadera, una mancuerna en cada mano delante de los muslos.',
+    claves: ['Rodillas apenas flexionadas y quietas durante todo el movimiento', 'Llevá la cadera hacia atrás y bajá las mancuernas pegadas a las piernas', 'Bajá hasta la mitad de la tibia o hasta sentir el estiramiento atrás del muslo, con la espalda recta', 'Subí empujando la cadera hacia adelante y apretando glúteos'],
+    errores: ['Redondear la espalda', 'Flexionar mucho las rodillas: se vuelve una sentadilla', 'Bajar hasta el piso: no hace falta'] },
+  jalon: { nombre: 'Jalón al pecho', musc: ['dorsales', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Ajustá el apoyo de muslos para quedar firme. Agarrá la barra un poco más ancho que los hombros, palmas hacia adelante.',
+    claves: ['Pecho alto, torso apenas inclinado hacia atrás', 'Bajá la barra hasta arriba del pecho llevando los codos hacia abajo', 'Juntá los omóplatos abajo', 'Subí controlado hasta estirar los brazos'],
+    errores: ['Bajar la barra por detrás de la nuca', 'Balancearse para bajarla', 'Subir los hombros'] },
+  press_hombros: { nombre: 'Press de hombros con mancuernas', musc: ['hombros', 'triceps'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Sentado en un banco con respaldo vertical. Mancuernas a la altura de las orejas, palmas hacia adelante.',
+    claves: ['Espalda apoyada y abdomen firme', 'Empujá hacia arriba sin bloquear los codos de golpe', 'Bajá controlado hasta la altura de las orejas', 'Soltá el aire al subir'],
+    errores: ['Arquear la zona lumbar', 'Bajar muy poco', 'Chocar las mancuernas arriba'] },
+  hip_thrust: { nombre: 'Hip thrust', musc: ['gluteos', 'isquios'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Espalda alta apoyada en el borde de un banco, una mancuerna sobre la cadera (con una toalla abajo) y pies apoyados al ancho de cadera.',
+    claves: ['Subí la cadera hasta que el cuerpo quede recto de hombros a rodillas', 'Apretá los glúteos 1 segundo arriba', 'Mentón hacia el pecho, mirando adelante', 'Arriba, las tibias quedan verticales'],
+    errores: ['Arquear la zona lumbar en vez de subir con la cadera', 'Empujar con la punta de los pies', 'Pies muy lejos o muy cerca del banco'] },
+  face_pull: { nombre: 'Face pull en polea', musc: ['espalda_alta', 'hombros'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Polea a la altura de la cara con la soga. Tomala con las palmas hacia abajo y da un paso atrás para tensar.',
+    claves: ['Tirá la soga hacia la cara separando las manos', 'Codos altos, a la altura de los hombros', 'Juntá los omóplatos al final', 'Volvé lento'],
+    errores: ['Codos bajos: se vuelve un remo', 'Tirar con el cuerpo hacia atrás', 'Usar demasiado peso'] },
+  dead_bug: { nombre: 'Dead bug', musc: ['abdomen'], tipo: 'reps', equipo: 'corporal', lado: true,
+    prep: 'Acostado boca arriba, brazos estirados hacia el techo y rodillas dobladas a 90°, arriba de la cadera.',
+    claves: ['Espalda baja pegada al piso todo el tiempo', 'Estirá un brazo hacia atrás y la pierna contraria hacia adelante', 'Volvé al centro y cambiá de lado', 'Movete lento, soltando el aire al estirar'],
+    errores: ['Arquear la zona lumbar', 'Hacerlo rápido', 'Contener la respiración'] },
+  zancadas: { nombre: 'Zancadas con mancuernas', musc: ['cuadriceps', 'gluteos'], tipo: 'reps', equipo: 'mancuerna', paso: 2, lado: true,
+    prep: 'De pie, una mancuerna en cada mano a los costados. Empezá sin peso si es la primera vez.',
+    claves: ['Paso largo hacia adelante', 'Bajá la rodilla de atrás hacia el piso, sin tocarlo', 'La rodilla de adelante queda sobre el pie, no hacia adentro', 'Volvé empujando con el talón de adelante'],
+    errores: ['Paso corto: la rodilla se va muy adelante', 'Inclinar el torso', 'Rodilla de adelante hacia adentro'] },
+  press_inclinado: { nombre: 'Press inclinado con mancuernas', musc: ['pecho', 'hombros', 'triceps'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Banco inclinado a unos 30°. Mancuernas a la altura del pecho alto, pies firmes en el piso.',
+    claves: ['Omóplatos juntos y hacia abajo', 'Bajá controlado hasta el pecho alto, codos a 45°', 'Empujá arriba y un poco hacia adentro', 'Soltá el aire al subir'],
+    errores: ['Banco muy inclinado: trabaja más el hombro', 'Codos abiertos a 90°', 'Rebotar abajo'] },
+  remo_mancuerna: { nombre: 'Remo con mancuerna a una mano', musc: ['dorsales', 'espalda_alta', 'biceps'], tipo: 'reps', equipo: 'mancuerna', paso: 2, lado: true,
+    prep: 'Rodilla y mano del mismo lado apoyadas en un banco plano, espalda recta paralela al piso. Mancuerna en la otra mano, brazo estirado.',
+    claves: ['Llevá la mancuerna hacia la cadera, no hacia el hombro', 'Codo pegado al cuerpo', 'Bajá estirando el brazo por completo', 'Espalda quieta, sin girar el torso'],
+    errores: ['Girar el torso para subir', 'Tirar con el brazo en vez de la espalda', 'Redondear la espalda'] },
+  curl: { nombre: 'Curl de bíceps con mancuernas', musc: ['biceps'], tipo: 'reps', equipo: 'mancuerna', paso: 1,
+    prep: 'De pie, una mancuerna en cada mano, palmas hacia adelante, codos al costado del cuerpo.',
+    claves: ['Codos quietos pegados al cuerpo', 'Subí hasta la altura de los hombros', 'Bajá lento hasta estirar el brazo', 'Sin balancear el cuerpo'],
+    errores: ['Balancearse para subir', 'Adelantar los codos', 'Bajar a medias'] },
+  triceps_polea: { nombre: 'Extensión de tríceps en polea', musc: ['triceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Polea alta con soga o barra recta. De pie, frente a la máquina, torso apenas inclinado.',
+    claves: ['Codos pegados al cuerpo y quietos', 'Empujá hacia abajo hasta estirar los brazos', 'Volvé hasta que los antebrazos queden paralelos al piso', 'Hombros abajo'],
+    errores: ['Mover los codos hacia adelante', 'Usar el peso del cuerpo', 'Subir de más'] },
+  plancha_lateral: { nombre: 'Plancha lateral', musc: ['oblicuos', 'abdomen'], tipo: 'seg', equipo: 'corporal', lado: true,
+    prep: 'De costado, apoyado en un antebrazo (codo debajo del hombro) y en el borde del pie. Para empezar, podés apoyar las rodillas.',
+    claves: ['Cuerpo en línea recta de la cabeza a los pies', 'Cadera arriba, sin que caiga', 'Apretá abdomen', 'Respirá normal'],
+    errores: ['Cadera caída', 'Codo lejos del hombro', 'Girar el torso hacia el piso'] },
+  cardio: { nombre: 'Cardio: cinta inclinada o bici', musc: ['cuadriceps', 'pantorrillas'], tipo: 'min', equipo: 'maquina',
+    prep: 'Cinta con inclinación de 5 a 10 % a paso firme, o bicicleta con resistencia media.',
+    claves: ['Ritmo en el que puedas hablar con frases cortas', 'En la cinta, no te agarres de las barandas', 'Mantené el ritmo todo el tiempo', 'Tomá agua al terminar'],
+    errores: ['Ir tan rápido que no puedas hablar', 'Agarrarse de la cinta con inclinación', 'Cortarlo antes de tiempo'] },
+};
+
+const MUSC_NOMBRE = { pecho: 'Pecho', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', abdomen: 'Abdomen', oblicuos: 'Oblicuos',
+  cuadriceps: 'Cuádriceps', gluteos: 'Glúteos', isquios: 'Isquiotibiales', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', lumbares: 'Zona lumbar', pantorrillas: 'Pantorrillas' };
+
+// Rutina: 3 días que rotan A → B → C. principal: 3 series las 2 primeras semanas, después 4.
+const RUTINA = {
+  A: { nombre: 'Día A', foco: 'Piernas, pecho y espalda', items: [
+    { ej: 'calentamiento', min: 5 }, { ej: 'goblet', principal: true }, { ej: 'press_pecho', principal: true }, { ej: 'remo_polea', principal: true },
+    { ej: 'vuelos' }, { ej: 'plancha', seg: 30 }, { ej: 'cardio', min: 20 } ] },
+  B: { nombre: 'Día B', foco: 'Cadera, espalda y hombros', items: [
+    { ej: 'calentamiento', min: 5 }, { ej: 'rumano', principal: true }, { ej: 'jalon', principal: true }, { ej: 'press_hombros', principal: true },
+    { ej: 'hip_thrust' }, { ej: 'face_pull' }, { ej: 'dead_bug', reps: [8, 10] } ] },
+  C: { nombre: 'Día C', foco: 'Piernas, pecho y brazos', items: [
+    { ej: 'calentamiento', min: 5 }, { ej: 'zancadas', principal: true }, { ej: 'press_inclinado', principal: true }, { ej: 'remo_mancuerna', principal: true },
+    { ej: 'curl' }, { ej: 'triceps_polea' }, { ej: 'plancha_lateral', seg: 20 }, { ej: 'cardio', min: 20 } ] },
+};
+const ORDEN_DIAS = ['A', 'B', 'C'];
+
+const gym = { sesiones: [], series: [], semana: 1, dia: 'A', diaElegido: null, perfil: null };
+
+// Dosis de un ítem según la semana: series, rango de reps (o segundos/minutos) y descanso.
+function dosis(item) {
+  const e = EJ[item.ej];
+  if (e.tipo === 'min') return { series: 1, min: item.min, max: item.min, descanso: 0, unidad: 'min' };
+  if (e.tipo === 'seg') return { series: 3, min: item.seg, max: item.seg + 15, descanso: 45, unidad: 'seg' };
+  const rango = item.reps || (item.principal ? [8, 12] : [10, 12]);
+  const series = item.principal && gym.semana > 2 ? 4 : 3;
+  return { series, min: rango[0], max: rango[1], descanso: item.principal ? 90 : 60, unidad: 'reps' };
+}
+function textoDosis(item) {
+  const d = dosis(item), e = EJ[item.ej];
+  if (d.unidad === 'min') return `${d.min} min`;
+  const lado = e.lado ? ' por lado' : '';
+  return d.unidad === 'seg' ? `${d.series} × ${d.min} s${lado}` : `${d.series} × ${d.min}-${d.max}${lado}`;
+}
+
+// Progresión: mira la última sesión en que hizo el ejercicio.
+// Llegó al tope en todas las series (o le resultó fácil) → sube. Le costó y no llegó al mínimo → baja.
+function sugerencia(item) {
+  const e = EJ[item.ej], d = dosis(item);
+  if (e.tipo === 'min') return null;
+  const previas = gym.series.filter(s => s.ejercicio === item.ej);
+  if (!previas.length) return { peso: null, primera: true, texto: e.equipo === 'corporal' ? '' : 'Primera vez: elegí un peso con el que llegues justo a ' + d.max };
+  const ultimaSes = previas[0].sesion_id;
+  const ss = previas.filter(s => s.sesion_id === ultimaSes);
+  const ses = gym.sesiones.find(x => x.id === ultimaSes) || {};
+  const peso = Math.max(...ss.map(s => Number(s.peso_kg || 0)));
+  const minReps = Math.min(...ss.map(s => Number(s.reps || 0)));
+  const completo = ss.length >= d.series && minReps >= d.max;
+  if (e.tipo === 'seg') {
+    return completo || ses.sensacion === 'facil' ? { peso: null, objetivo: minReps + 5, texto: `Subí a ${minReps + 5} s` } : { peso: null, objetivo: Math.max(minReps, d.min), texto: '' };
+  }
+  if (e.equipo === 'corporal') return { peso: null, texto: completo ? 'Hacelo más lento y controlado' : '' };
+  if (completo || (ses.sensacion === 'facil' && minReps >= d.min)) return { peso: peso + e.paso, texto: `Subí a ${fmtPeso(peso + e.paso)} kg` };
+  if (ses.sensacion === 'dificil' && minReps < d.min && peso > e.paso) return { peso: peso - e.paso, texto: `Bajá a ${fmtPeso(peso - e.paso)} kg` };
+  return { peso, texto: `${fmtPeso(peso)} kg · buscá más repeticiones` };
+}
+function fmtPeso(n) { return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 }); }
+
+async function cargarGym() {
+  const desde = sumarDias(hoyISO(), -120);
+  const [s, r, p] = await Promise.all([
+    sb.from('sesiones').select('*').gte('fecha', desde).order('fecha', { ascending: false }).order('creado_en', { ascending: false }),
+    sb.from('series').select('sesion_id,ejercicio,serie,reps,peso_kg,creado_en').order('creado_en', { ascending: false }).limit(400),
+    sb.from('perfil').select('dias_gym,objetivo').maybeSingle(),
+  ]);
+  const err = s.error || r.error;
+  if (err) { toast('Error al cargar gym: ' + err.message); return; }
+  gym.sesiones = s.data; gym.series = r.data; gym.perfil = p.data;
+  // Semana del plan: desde la primera sesión de gym registrada.
+  const gymHechas = gym.sesiones.filter(x => x.tipo === 'gym' && x.terminada);
+  const primera = gymHechas.length ? gymHechas[gymHechas.length - 1].fecha : null;
+  gym.semana = primera ? Math.floor((deISO(hoyISO()) - deISO(primera)) / 864e5 / 7) + 1 : 1;
+  // Día que toca: el siguiente al último terminado.
+  const ult = gymHechas[0];
+  gym.dia = ult && ORDEN_DIAS.includes(ult.rutina_dia) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(ult.rutina_dia) + 1) % 3] : 'A';
+  renderGym();
+}
+
+function renderGym() {
+  const dias = (gym.perfil && gym.perfil.dias_gym) || 3;
+  const hoy = hoyISO(), lunes = inicioSemana(hoy);
+  const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
+  const nGym = semana.filter(x => x.tipo === 'gym').length;
+  $('gymPlanT').textContent = `${nGym} de ${dias} días`;
+  $('gymPlanSub').textContent = `Semana ${gym.semana} del plan` + (gym.semana <= 2 ? ' · 3 series para arrancar' : '');
+  const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  $('gymSemana').innerHTML = LETRAS.map((l, i) => {
+    const f = sumarDias(lunes, i);
+    const g = semana.some(x => x.fecha === f && x.tipo === 'gym'), b = semana.some(x => x.fecha === f && x.tipo === 'bici');
+    return `<div class="gs-d ${g ? 'gym' : ''} ${f === hoy ? 'hoy' : ''}"><b>${l}</b><i></i><span class="bici ${b ? 'on' : ''}"></span></div>`;
+  }).join('');
+  $('gymSemana').setAttribute('aria-label', `Esta semana: ${nGym} días de gym y ${semana.filter(x => x.tipo === 'bici').length} de bici`);
+
+  const dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
+  $('gymHoyT').textContent = (gym.diaElegido && gym.diaElegido !== gym.dia ? '' : 'Hoy toca: ') + r.nombre;
+  $('gymHoySub').textContent = r.foco;
+  $('gymLista').innerHTML = r.items.map((it, i) => {
+    const s = sugerencia(it);
+    return `<button class="ej-row" data-ficha="${it.ej}"><span class="n">${i + 1}</span>
+      <span class="t"><b>${EJ[it.ej].nombre}</b><span>${textoDosis(it)}</span>${s && s.texto && !s.primera ? `<span class="sug"> · ${esc(s.texto)}</span>` : ''}</span>
+      <i data-lucide="chevron-right"></i></button>`;
+  }).join('');
+  const hechoHoy = gym.sesiones.some(x => x.fecha === hoy && x.tipo === 'gym' && x.terminada);
+  $('gymNota').textContent = hechoHoy ? 'Hoy ya entrenaste. Si querés, podés hacer otra sesión.' : '';
+  $('gymOtroDia').innerHTML = ORDEN_DIAS.map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}">${RUTINA[d].nombre}</button>`).join('');
+
+  // Bici de esta semana
+  const bici = semana.filter(x => x.tipo === 'bici');
+  const minutos = bici.reduce((a, x) => a + Number(x.duracion_min || 0), 0);
+  $('biciInfo').textContent = bici.length ? `${bici.length} ${bici.length === 1 ? 'vez' : 'veces'} esta semana · ${minutos} min en total` : 'Sin registros esta semana';
+  if (!$('bFecha').value) $('bFecha').value = hoy;
+  $('bFecha').max = hoy;
+  lucide.createIcons();
+}
+$('gymLista').onclick = e => { const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha); };
+$('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym.diaElegido = b.dataset.dia; renderGym(); } };
+
+$('btnBici').onclick = async () => {
+  const fecha = $('bFecha').value, min = Number(String($('bMin').value).trim());
+  $('biciError').textContent = '';
+  if (!fecha || fecha > hoyISO()) { $('biciError').textContent = 'Elegí una fecha válida (no futura).'; return; }
+  if (!Number.isInteger(min) || min < 1 || min > 300) { $('biciError').textContent = 'Escribí los minutos (de 1 a 300).'; return; }
+  $('btnBici').disabled = true;
+  const { error } = await sb.from('sesiones').insert({ fecha, tipo: 'bici', duracion_min: min, terminada: true });
+  $('btnBici').disabled = false;
+  if (error) { $('biciError').textContent = 'Error: ' + error.message; return; }
+  toast('Bici registrada');
+  await cargarGym();
+};
+
+// ---------- Ficha del ejercicio ----------
+// Mapa de músculos simple: frente (izquierda) y espalda (derecha).
+function svgCuerpo(musc) {
+  const on = m => musc.includes(m) ? 'm on' : 'm';
+  const par = (m, x1, x2, y, rx, ry) => `<ellipse class="${on(m)}" cx="${x1}" cy="${y}" rx="${rx}" ry="${ry}"/><ellipse class="${on(m)}" cx="${x2}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+  const base = cx => `<circle class="base" cx="${cx}" cy="10" r="7"/>` +
+    `<ellipse class="base" cx="${cx - 17}" cy="54" rx="2.5" ry="7"/><ellipse class="base" cx="${cx + 17}" cy="54" rx="2.5" ry="7"/>`;
+  return `<svg class="cuerpo" viewBox="0 0 120 130" role="img" aria-label="Músculos que trabaja: ${musc.map(m => MUSC_NOMBRE[m]).join(', ')}">
+    ${base(30)}${base(90)}
+    ${par('hombros', 19, 41, 26, 5, 4)}<ellipse class="${on('pecho')}" cx="30" cy="31" rx="10" ry="5.5"/>
+    ${par('biceps', 15, 45, 39, 3, 7)}<rect class="${on('abdomen')}" x="25" y="38" width="10" height="19" rx="3"/>
+    ${par('oblicuos', 21.5, 38.5, 47, 2.5, 7)}${par('cuadriceps', 25, 35, 74, 5, 13)}${par('pantorrillas', 25, 35, 102, 3.5, 9)}
+    <ellipse class="${on('espalda_alta')}" cx="90" cy="24" rx="10" ry="4.5"/>${par('hombros', 79, 101, 26, 5, 4)}
+    ${par('dorsales', 84, 96, 38, 6, 9)}${par('triceps', 75, 105, 39, 3, 7)}<rect class="${on('lumbares')}" x="86" y="47" width="8" height="8" rx="2"/>
+    ${par('gluteos', 85, 95, 62, 5.5, 5.5)}${par('isquios', 85, 95, 80, 4.5, 11)}${par('pantorrillas', 85, 95, 103, 3.5, 9)}
+    <text x="30" y="126" text-anchor="middle" font-size="8" style="fill:var(--muted)">Frente</text>
+    <text x="90" y="126" text-anchor="middle" font-size="8" style="fill:var(--muted)">Espalda</text></svg>`;
+}
+
+// Voz: lee la preparación y las claves. El usuario elige por ejercicio si se lee sola al empezarlo.
+function vozAuto(id) { try { return localStorage.getItem('voz:' + id) === '1'; } catch (e) { return false; } }
+function leerTecnica(id) {
+  if (!('speechSynthesis' in window)) { toast('Este navegador no puede leer en voz alta'); return; }
+  const e = EJ[id];
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${e.nombre}. ${e.prep} ${e.claves.join('. ')}.`);
+  u.lang = 'es-AR'; u.rate = 1;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('es'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+function htmlTecnica(id) {
+  const e = EJ[id];
+  return `<div class="ficha-sec"><h4>Preparación</h4><p>${esc(e.prep)}</p></div>
+    <div class="ficha-sec"><h4>Claves</h4><ol>${e.claves.map(c => `<li>${esc(c)}</li>`).join('')}</ol></div>
+    <div class="ficha-sec errores"><h4>Errores comunes</h4><ul>${e.errores.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`;
+}
+function abrirFicha(id) {
+  const e = EJ[id];
+  $('fichaNombre').textContent = e.nombre;
+  const video = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.nombre.replace(/^.*?: /, '') + ' técnica correcta');
+  $('fichaCuerpo').innerHTML = `
+    <div class="ficha-musc">${svgCuerpo(e.musc)}<p><b>Trabaja</b>${e.musc.map(m => MUSC_NOMBRE[m]).join(', ')}</p></div>
+    ${htmlTecnica(id)}
+    <div class="ficha-acc">
+      <button class="chip-btn" data-leer="${id}"><i data-lucide="volume-2"></i>Escuchar técnica</button>
+      <a class="chip-btn" href="${video}" target="_blank" rel="noopener"><i data-lucide="play-circle"></i>Ver videos</a>
+    </div>
+    <label class="voz-auto"><input type="checkbox" data-vozauto="${id}" ${vozAuto(id) ? 'checked' : ''}>Leerla en voz al empezar este ejercicio</label>`;
+  $('fichaBg').classList.remove('hidden');
+  lucide.createIcons();
+}
+$('fichaCuerpo').addEventListener('click', e => { const b = e.target.closest('[data-leer]'); if (b) leerTecnica(b.dataset.leer); });
+$('fichaCuerpo').addEventListener('change', e => {
+  const c = e.target.closest('[data-vozauto]'); if (!c) return;
+  try { localStorage.setItem('voz:' + c.dataset.vozauto, c.checked ? '1' : '0'); } catch (err) {}
+});
+function cerrarFicha() { $('fichaBg').classList.add('hidden'); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+$('fichaClose').onclick = cerrarFicha;
+$('fichaBg').onclick = e => { if (e.target === $('fichaBg')) cerrarFicha(); };
+
+// ---------- Modo entrenando ----------
+const ses = { id: null, dia: 'A', items: [], idx: 0, serie: 1, hechas: [], inicio: 0, timer: null, fin: 0, sensacion: 'justo', reps: 10, peso: 0 };
+
+$('btnEmpezar').onclick = async () => {
+  const dia = gym.diaElegido || gym.dia;
+  $('btnEmpezar').disabled = true;
+  const { data, error } = await sb.from('sesiones').insert({ fecha: hoyISO(), tipo: 'gym', rutina_dia: dia, terminada: false }).select().single();
+  $('btnEmpezar').disabled = false;
+  if (error) { toast('No se pudo empezar: ' + error.message); return; }
+  Object.assign(ses, { id: data.id, dia, items: RUTINA[dia].items, idx: 0, serie: 1, hechas: [], inicio: Date.now(), sensacion: 'justo' });
+  $('sesion').classList.remove('hidden');
+  entrarEjercicio();
+};
+
+function entrarEjercicio() {
+  const it = ses.items[ses.idx], d = dosis(it), s = sugerencia(it);
+  ses.serie = 1; ses.hechas = [];
+  ses.reps = d.unidad === 'seg' ? (s && s.objetivo) || d.min : d.max;
+  ses.peso = s && s.peso != null ? s.peso : 0;
+  renderEjercicio();
+  if (vozAuto(it.ej)) leerTecnica(it.ej);
+}
+
+function renderEjercicio() {
+  pararTimer();
+  const it = ses.items[ses.idx], e = EJ[it.ej], d = dosis(it), s = sugerencia(it);
+  $('sesPaso').textContent = `Ejercicio ${ses.idx + 1} de ${ses.items.length}`;
+  $('sesBarra').style.width = (ses.idx / ses.items.length * 100) + '%';
+  const cab = `<div><h2 class="ses-nombre">${e.nombre}</h2><div class="ses-sub">${e.musc.map(m => MUSC_NOMBRE[m]).join(' · ')} · ${textoDosis(it)}</div></div>
+    <div class="ficha-acc"><button class="chip-btn" data-leer="${it.ej}"><i data-lucide="volume-2"></i>Escuchar técnica</button>
+      <button class="chip-btn" data-ficha="${it.ej}"><i data-lucide="info"></i>Ficha</button></div>`;
+  let cuerpo;
+  if (d.unidad === 'min') {
+    cuerpo = `<div class="descanso"><div class="reloj" id="sesReloj">${d.min}:00</div><p>${it.ej === 'cardio' ? 'Cardio al final de la sesión' : 'Movilidad antes de empezar'}</p>
+      <button class="btn-secondary gym" id="sesCrono"><i data-lucide="timer"></i>Iniciar ${d.min} min</button></div>
+      <button class="btn-gym" id="sesHecho">Hecho ✓</button>`;
+  } else {
+    const conPeso = e.equipo !== 'corporal';
+    cuerpo = `<div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">Serie ${ses.serie} de ${d.series}${e.lado ? ' · por lado' : ''}</div>
+      ${ses.hechas.length ? `<div class="ses-hechas">${ses.hechas.map((h, i) => `<span>Serie ${i + 1}: ${h.reps} ${d.unidad === 'seg' ? 's' : 'reps'}${h.peso ? ' · ' + fmtPeso(h.peso) + ' kg' : ''} ✓</span>`).join('')}</div>` : ''}
+      ${s && s.texto ? `<div class="gym-nota" style="margin:0">${esc(s.texto)}</div>` : ''}
+      <div class="steppers" style="${conPeso ? '' : 'grid-template-columns:1fr'}">
+        <div class="stepper"><div class="lbl-s">${d.unidad === 'seg' ? 'Segundos' : 'Repeticiones'}</div>
+          <div class="sv"><button data-paso="reps:-1" aria-label="Menos">−</button><input id="sesReps" inputmode="numeric" value="${ses.reps}" aria-label="${d.unidad === 'seg' ? 'Segundos' : 'Repeticiones'}"><button data-paso="reps:1" aria-label="Más">+</button></div></div>
+        ${conPeso ? `<div class="stepper"><div class="lbl-s">Peso (kg)${e.equipo === 'mancuerna' ? ' c/u' : ''}</div>
+          <div class="sv"><button data-paso="peso:-1" aria-label="Menos peso">−</button><input id="sesPeso" inputmode="decimal" value="${ses.peso ? fmtPeso(ses.peso) : ''}" placeholder="—" aria-label="Peso en kilos"><button data-paso="peso:1" aria-label="Más peso">+</button></div></div>` : ''}
+      </div>
+      <button class="btn-gym" id="sesSerie">Serie hecha ✓</button>`;
+  }
+  $('sesCuerpo').innerHTML = cab + cuerpo + `<details class="tecnica-det"><summary>Técnica</summary><ol>${e.claves.map(c => `<li>${esc(c)}</li>`).join('')}</ol></details>`;
+  lucide.createIcons();
+}
+
+function leerSteppers() {
+  const r = $('sesReps'), p = $('sesPeso');
+  if (r) ses.reps = Math.max(0, Math.round(Number(String(r.value).replace(',', '.')) || 0));
+  if (p) ses.peso = Math.max(0, Number(String(p.value).replace(',', '.')) || 0);
+}
+
+$('sesCuerpo').addEventListener('click', async e => {
+  const it = ses.items[ses.idx], ej = EJ[it.ej], d = dosis(it);
+  const leer = e.target.closest('[data-leer]'); if (leer) { leerTecnica(leer.dataset.leer); return; }
+  const fic = e.target.closest('[data-ficha]'); if (fic) { abrirFicha(fic.dataset.ficha); return; }
+  const paso = e.target.closest('[data-paso]');
+  if (paso) {
+    leerSteppers();
+    const [campo, dir] = paso.dataset.paso.split(':');
+    if (campo === 'reps') ses.reps = Math.max(0, ses.reps + Number(dir) * (d.unidad === 'seg' ? 5 : 1));
+    else ses.peso = Math.max(0, Math.round((ses.peso + Number(dir) * (ej.paso || 1)) * 10) / 10);
+    $('sesReps').value = ses.reps;
+    if ($('sesPeso')) $('sesPeso').value = ses.peso ? fmtPeso(ses.peso) : '';
+    return;
+  }
+  if (e.target.closest('#sesCrono')) { iniciarTimer(d.min * 60, 'sesReloj', () => sonar()); return; }
+  if (e.target.closest('#sesHecho')) {
+    if (it.ej === 'cardio') await guardarSerie(it.ej, 1, d.min, null);
+    siguienteEjercicio();
+    return;
+  }
+  if (e.target.closest('#sesSerie')) {
+    leerSteppers();
+    if (!ses.reps) { toast('Anotá las repeticiones'); return; }
+    const ok = await guardarSerie(it.ej, ses.serie, ses.reps, ej.equipo === 'corporal' ? null : (ses.peso || null));
+    if (!ok) return;
+    ses.hechas.push({ reps: ses.reps, peso: ses.peso });
+    if (ses.serie >= d.series) { siguienteEjercicio(); return; }
+    ses.serie++;
+    mostrarDescanso(d.descanso);
+    return;
+  }
+  if (e.target.closest('#sesSaltar')) { renderEjercicio(); return; }
+  const sens = e.target.closest('[data-sens]');
+  if (sens) { ses.sensacion = sens.dataset.sens; document.querySelectorAll('.sensaciones button').forEach(b => b.classList.toggle('sel', b === sens)); return; }
+  if (e.target.closest('#sesTerminar')) terminarSesion();
+});
+
+async function guardarSerie(ejercicio, serie, reps, peso) {
+  const { data, error } = await sb.from('series').insert({ sesion_id: ses.id, ejercicio, serie, reps, peso_kg: peso }).select().single();
+  if (error) { toast('No se guardó la serie: ' + error.message); return false; }
+  gym.series.unshift(data);
+  return true;
+}
+
+function mostrarDescanso(segundos) {
+  $('sesCuerpo').innerHTML = `<div class="descanso"><div class="lbl-s">Descanso</div><div class="reloj" id="sesReloj"></div>
+    <p>Después: serie ${ses.serie} de ${dosis(ses.items[ses.idx]).series}</p>
+    <button class="btn-secondary gym" id="sesSaltar">Saltar descanso</button></div>`;
+  iniciarTimer(segundos, 'sesReloj', () => { sonar(); renderEjercicio(); });
+}
+
+function iniciarTimer(segundos, idReloj, alTerminar) {
+  pararTimer();
+  ses.fin = Date.now() + segundos * 1000;
+  const tick = () => {
+    const resta = Math.max(0, Math.round((ses.fin - Date.now()) / 1000));
+    const el = $(idReloj); if (el) el.textContent = Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0');
+    if (resta <= 0) { pararTimer(); alTerminar(); }
+  };
+  tick();
+  ses.timer = setInterval(tick, 250);
+}
+function pararTimer() { if (ses.timer) { clearInterval(ses.timer); ses.timer = null; } }
+
+// Pitido corto al terminar un descanso o un tiempo.
+function sonar() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
+    });
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (e) {}
+}
+
+function siguienteEjercicio() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (ses.idx < ses.items.length - 1) { ses.idx++; entrarEjercicio(); return; }
+  pararTimer();
+  $('sesPaso').textContent = 'Sesión completa';
+  $('sesBarra').style.width = '100%';
+  const min = Math.round((Date.now() - ses.inicio) / 60000);
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">¡Bien ahí!</h2><div class="ses-sub">${RUTINA[ses.dia].nombre} terminado en ${min} min</div></div>
+    <div><div class="lbl-s">¿Cómo te resultó?</div>
+    <div class="sensaciones"><button data-sens="facil">Fácil</button><button data-sens="justo" class="sel">Justo</button><button data-sens="dificil">Difícil</button></div>
+    <p class="hint" style="margin-top:8px">La próxima sesión se ajusta según tu respuesta.</p></div>
+    <button class="btn-gym" id="sesTerminar">Terminar sesión</button>`;
+  ses.sensacion = 'justo';
+}
+
+async function terminarSesion() {
+  const min = Math.max(1, Math.round((Date.now() - ses.inicio) / 60000));
+  const { error } = await sb.from('sesiones').update({ terminada: true, sensacion: ses.sensacion, duracion_min: min }).eq('id', ses.id);
+  if (error) { toast('Error al guardar: ' + error.message); return; }
+  $('sesion').classList.add('hidden');
+  gym.diaElegido = null;
+  toast('Sesión guardada');
+  await cargarGym();
+}
+
+$('sesSalir').onclick = async () => {
+  const terminado = $('sesPaso').textContent === 'Sesión completa';
+  if (!terminado && !confirm('¿Salir de la sesión? Las series hechas quedan guardadas, pero la sesión queda sin terminar.')) return;
+  pararTimer();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  $('sesion').classList.add('hidden');
+  await cargarGym();
+};
+
+// ---------- Resumen: primero nutrición (hoy y ayer), después entrenamiento ----------
+async function cargarResumen() {
+  const hoy = hoyISO(), ayer = sumarDias(hoy, -1);
+  $('resumenEyebrow').textContent = fechaLarga(hoy);
+  const [c, p, a] = await Promise.all([
+    sb.from('comidas').select('fecha,evaluacion,kcal,analizada_en').in('fecha', [ayer, hoy]),
+    sb.from('plan_dia').select('fecha,hecha').in('fecha', [ayer, hoy]),
+    sb.from('agua').select('fecha,vasos').in('fecha', [ayer, hoy]),
+    cargarGym(),
+  ]);
+  const err = c.error || p.error || a.error;
+  if (err) { toast('Error al cargar el resumen: ' + err.message); return; }
+  $('resNutri').innerHTML = [hoy, ayer].map(f => resumenDia(f, f === hoy ? 'Hoy' : 'Ayer',
+    c.data.filter(x => x.fecha === f), p.data.filter(x => x.fecha === f), (a.data.find(x => x.fecha === f) || {}).vasos || 0)).join('');
+  renderResumenEntreno();
+  lucide.createIcons();
+}
+
+function resumenDia(f, nombre, comidas, plan, vasos) {
+  const hechas = plan.filter(x => x.hecha).length;
+  const analizadas = comidas.filter(x => x.analizada_en);
+  const kcal = analizadas.reduce((s, x) => s + Number(x.kcal || 0), 0);
+  const ev = { bien: 0, regular: 0, mal: 0 };
+  analizadas.forEach(x => { if (ev[x.evaluacion] != null) ev[x.evaluacion]++; });
+  const evals = Object.entries(ev).filter(([, n]) => n).map(([k, n]) => `<span class="eval ${k}">${n} ${k}</span>`).join('');
+  const comidasTxt = !comidas.length ? 'Sin fotos'
+    : analizadas.length ? (evals ? `<span class="res-evals">${evals}</span>` : `${analizadas.length} analizadas`)
+    : `${comidas.length} sin analizar`;
+  const pct = (n, t) => Math.min(100, Math.round(n / t * 100));
+  return `<button class="card res-dia" data-irfecha="${f}">
+    <div class="res-dia-h"><b>${nombre}</b><span>${fechaLarga(f)}</span></div>
+    <div class="res-fila"><i data-lucide="list-checks" style="color:var(--c-nutri)"></i>Plan del día<span class="v">${hechas} de ${TIPOS_DIA.length}</span></div>
+    <div class="res-barra"><i style="width:${pct(hechas, TIPOS_DIA.length)}%;background:var(--c-nutri)"></i></div>
+    <div class="res-fila"><i data-lucide="glass-water" style="color:var(--t-merienda)"></i>Agua<span class="v">${(vasos * 0.25).toLocaleString('es-AR')} / 2 L</span></div>
+    <div class="res-barra"><i style="width:${pct(vasos, VASOS_META)}%;background:var(--t-merienda)"></i></div>
+    <div class="res-fila"><i data-lucide="camera" style="color:var(--t-cena)"></i>Comidas${comidas.length ? ` · ${comidas.length}` : ''}<span class="v">${comidasTxt}</span></div>
+    ${kcal ? `<div class="res-fila"><i data-lucide="flame" style="color:var(--t-desayuno)"></i>Calorías analizadas<span class="v">${fmtNum(kcal)} kcal</span></div>` : ''}
+  </button>`;
+}
+
+function renderResumenEntreno() {
+  const hoy = hoyISO(), lunes = inicioSemana(hoy);
+  const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
+  const gs = semana.filter(x => x.tipo === 'gym'), bs = semana.filter(x => x.tipo === 'bici');
+  const dias = (gym.perfil && gym.perfil.dias_gym) || 3;
+  const ult = gym.sesiones.find(x => x.tipo === 'gym' && x.terminada);
+  const SENS = { facil: 'fácil', justo: 'justo', dificil: 'difícil' };
+  const ultTxt = ult ? `Última: ${RUTINA[ult.rutina_dia] ? RUTINA[ult.rutina_dia].nombre : 'sesión'}, ${deISO(ult.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' })}${ult.sensacion ? ' · ' + SENS[ult.sensacion] : ''}` : 'Todavía sin sesiones';
+  const hechoHoy = gs.some(x => x.fecha === hoy);
+  const minBici = bs.reduce((s, x) => s + Number(x.duracion_min || 0), 0);
+  $('resEntreno').innerHTML = `<div class="res-entreno">
+    <button class="card res-tile" data-irvista="gym"><div class="lbl-s" style="color:var(--c-gym)">Gym</div>
+      <div class="big">${gs.length}<small> de ${dias}</small></div>
+      <div class="sub">${hechoHoy ? 'Hoy ya entrenaste' : 'Toca: ' + RUTINA[gym.dia].nombre}<br>${esc(ultTxt)}</div></button>
+    <button class="card res-tile" data-irvista="gym"><div class="lbl-s" style="color:var(--t-merienda)">Bici a la mañana</div>
+      <div class="big">${bs.length}<small> ${bs.length === 1 ? 'vez' : 'veces'}</small></div>
+      <div class="sub">${minBici ? minBici + ' min en total' : 'Sin registros'}${bs.some(x => x.fecha === hoy) ? '<br>Hoy ya pedaleaste' : ''}</div></button>
+  </div>`;
+}
+$('resNutri').onclick = async e => {
+  const b = e.target.closest('[data-irfecha]'); if (!b) return;
+  state.fechaSel = b.dataset.irfecha;
+  cambiarVista('nutricion'); cambiarSeg('hoy');
+  await cargarDia();
+};
+$('resEntreno').onclick = e => { if (e.target.closest('[data-irvista]')) cambiarVista('gym'); };
+
+// ---------- Analíticas: una fila por indicador, una columna por fecha (la más nueva primero) ----------
+// Los valores se cargan en Supabase (no en el código). El estado lo fija la carga: ok, limite o fuera.
+const ANA_COLS = 3;
+async function cargarAnaliticas() {
+  const { data, error } = await sb.from('analiticas')
+    .select('id,fecha,laboratorio,analitica_valores(seccion,indicador,valor,valor_texto,unidad,rango_texto,estado,orden)')
+    .order('fecha', { ascending: false }).limit(ANA_COLS);
+  if (error) { toast('Error al cargar analíticas: ' + error.message); return; }
+  renderAnaliticas(data);
+}
+function fmtValor(v) {
+  if (v.valor == null) return esc(v.valor_texto || '—');
+  const n = Number(v.valor);
+  return n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) + (v.unidad ? ` <small>${esc(v.unidad)}</small>` : '');
+}
+function renderAnaliticas(estudios) {
+  if (!estudios.length) {
+    $('anaResumen').innerHTML = '';
+    $('anaTabla').innerHTML = `<div class="empty"><i data-lucide="flask-conical"></i><div>Todavía no hay analíticas cargadas.</div></div>`;
+    lucide.createIcons(); return;
+  }
+  const ult = estudios[0], vals = ult.analitica_valores;
+  const n = e => vals.filter(v => v.estado === e).length;
+  $('anaResumen').innerHTML = `<p class="hint">Último estudio: <b>${deISO(ult.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}</b>${ult.laboratorio ? ' · ' + esc(ult.laboratorio) : ''}</p>
+    <div class="ana-res"><div class="card ok"><b style="color:var(--st)">${n('ok')}</b><span>En rango</span></div>
+    <div class="card limite"><b style="color:var(--st)">${n('limite')}</b><span>En el límite</span></div>
+    <div class="card fuera"><b style="color:var(--st)">${n('fuera')}</b><span>Fuera de rango</span></div></div>`;
+
+  // Indicadores en el orden del último estudio; los que solo están en estudios viejos van al final.
+  const filas = new Map();
+  estudios.forEach((e, col) => [...e.analitica_valores].sort((a, b) => (a.orden || 0) - (b.orden || 0)).forEach(v => {
+    if (!filas.has(v.indicador)) filas.set(v.indicador, { seccion: v.seccion || 'Otros', rango: v.rango_texto, cols: [] });
+    filas.get(v.indicador).cols[col] = v;
+  }));
+  const head = estudios.length > 1 ? `<div class="ana-head">${estudios.map(e => `<span>${deISO(e.fecha).toLocaleDateString('es-AR', { month: 'short', year: '2-digit' })}</span>`).join('')}</div>` : '';
+  const fila = (nombre, f) => `<div class="ana-row"><div><div class="n">${esc(nombre)}</div>${f.rango ? `<div class="r">${esc(f.rango)}</div>` : ''}</div>
+    <div class="ana-vals">${estudios.map((e, i) => { const v = f.cols[i]; return `<span class="ana-v ${v ? v.estado || '' : ''} ${i ? 'vieja' : ''}"${v && v.estado !== 'ok' ? ` aria-label="${v.estado === 'fuera' ? 'fuera de rango' : 'en el límite'}"` : ''}>${v ? fmtValor(v) : '—'}</span>`; }).join('')}</div></div>`;
+
+  // Primero lo que conviene mirar (fuera o en el límite en el último estudio), después todo por sección.
+  const mirar = [...filas].filter(([, f]) => f.cols[0] && f.cols[0].estado !== 'ok')
+    .sort(([, a], [, b]) => (a.cols[0].estado === 'fuera' ? 0 : 1) - (b.cols[0].estado === 'fuera' ? 0 : 1));
+  const secciones = [...new Set([...filas.values()].map(f => f.seccion))];
+  $('anaTabla').innerHTML =
+    (mirar.length ? `<div class="card ana-sec"><h3>Para mirar</h3>${head}${mirar.map(([k, f]) => fila(k, f)).join('')}</div>` : '') +
+    secciones.map(sec => `<div class="card ana-sec"><h3>${esc(sec)}</h3>${head}${[...filas].filter(([, f]) => f.seccion === sec).map(([k, f]) => fila(k, f)).join('')}</div>`).join('');
+}
+
+// ---------- Perfil ----------
+// Una fila en salud.perfil por usuario; el peso va en salud.pesos, uno por fecha.
+const perfilState = { perfil: null, pesos: [] };
+
+// Acepta "92,5" o "92.5". Devuelve null si está vacío o no es número.
+function num(v) {
+  const s = String(v ?? '').trim().replace(',', '.');
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+function fmtKg(n) { return Number(n).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function edadDe(nac) {
+  if (!nac) return null;
+  const n = deISO(nac), h = new Date();
+  let e = h.getFullYear() - n.getFullYear();
+  if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--;
+  return e;
+}
+
+async function cargarPerfil() {
+  const [p, w] = await Promise.all([
+    sb.from('perfil').select('*').maybeSingle(),
+    sb.from('pesos').select('id,fecha,peso_kg').order('fecha', { ascending: false }).limit(120),
+  ]);
+  if (p.error || w.error) { toast('Error al cargar el perfil: ' + (p.error || w.error).message); return; }
+  perfilState.perfil = p.data;
+  perfilState.pesos = w.data;
+  pintarFormPerfil();
+  renderPesos();
+}
+
+function pintarFormPerfil() {
+  const p = perfilState.perfil || {};
+  $('fNombre').value = p.nombre || '';
+  $('fNac').value = p.fecha_nacimiento || '';
+  $('fSexo').value = p.sexo || '';
+  $('fAltura').value = p.altura_cm != null ? String(Number(p.altura_cm)).replace('.', ',') : '';
+  $('fObjetivo').value = p.objetivo || '';
+  $('fPesoObj').value = p.peso_objetivo_kg != null ? String(Number(p.peso_objetivo_kg)).replace('.', ',') : '';
+  $('fDiasGym').value = String(p.dias_gym || 3);
+  $('fHoraBici').value = p.hora_bici ? p.hora_bici.slice(0, 5) : '';
+  $('fNac').max = hoyISO();
+  pintarEdad();
+  $('perfilEstado').textContent = p.actualizado_en ? 'Actualizado ' + new Date(p.actualizado_en).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '';
+}
+function pintarEdad() { const e = edadDe($('fNac').value); $('fEdad').textContent = e != null && e >= 0 ? e + ' años' : '—'; }
+$('fNac').addEventListener('change', pintarEdad);
+
+function renderPesos() {
+  const ws = perfilState.pesos, p = perfilState.perfil || {};
+  if (!$('pFecha').value) $('pFecha').value = hoyISO();
+  $('pFecha').max = hoyISO();
+
+  if (!ws.length) {
+    $('pesoActual').textContent = '—';
+    $('pesoSub').textContent = 'Todavía no registraste tu peso';
+    $('pesoImc').innerHTML = '';
+    $('pesoGraf').innerHTML = '';
+    $('pesosList').innerHTML = `<div class="empty">Sin registros de peso.</div>`;
+    $('pesoCant').textContent = '';
+    return;
+  }
+
+  const ult = ws[0], primero = ws[ws.length - 1];
+  $('pesoActual').innerHTML = `${fmtKg(ult.peso_kg)}<small>kg</small>`;
+  const dif = Number(ult.peso_kg) - Number(primero.peso_kg);
+  let sub = fechaLarga(ult.fecha);
+  if (ws.length > 1) sub += ` · ${dif > 0 ? '+' : ''}${fmtKg(dif)} kg desde el ${deISO(primero.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`;
+  if (p.peso_objetivo_kg) {
+    const falta = Number(ult.peso_kg) - Number(p.peso_objetivo_kg);
+    if (Math.abs(falta) >= 0.05) sub += ` · faltan ${fmtKg(Math.abs(falta))} kg`;
+  }
+  $('pesoSub').textContent = sub;
+
+  // Metabolismo basal (fórmula Mifflin-St Jeor): calorías que el cuerpo gasta en reposo.
+  // Hombre: 10×peso + 6,25×altura − 5×edad + 5. Mujer: igual pero − 161.
+  const edad = edadDe(p.fecha_nacimiento);
+  if (p.altura_cm && p.sexo && edad != null) {
+    const mb = 10 * Number(ult.peso_kg) + 6.25 * Number(p.altura_cm) - 5 * edad + (p.sexo === 'femenino' ? -161 : 5);
+    $('pesoImc').innerHTML = `Metabolismo basal<b>${fmtNum(mb)}</b>kcal por día`;
+  } else {
+    $('pesoImc').innerHTML = `Metabolismo basal<b>—</b>completá sexo, altura<br>y nacimiento`;
+  }
+
+  // Gráfico de línea con los registros, de más viejo a más nuevo.
+  const pts = ws.slice().reverse();
+  if (pts.length > 1) {
+    const vals = pts.map(x => Number(x.peso_kg));
+    const obj = p.peso_objetivo_kg ? Number(p.peso_objetivo_kg) : null;
+    const min = Math.min(...vals, obj ?? Infinity) - 0.5, max = Math.max(...vals, obj ?? -Infinity) + 0.5;
+    const x = i => 6 + i * (288 / (pts.length - 1));
+    const y = v => 74 - ((v - min) / (max - min)) * 68;
+    const linea = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    let svg = '';
+    if (obj != null) svg += `<line x1="0" x2="300" y1="${y(obj).toFixed(1)}" y2="${y(obj).toFixed(1)}" style="stroke:var(--muted)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+    svg += `<polyline points="${linea}" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    $('pesoGraf').innerHTML = svg;
+  } else $('pesoGraf').innerHTML = '';
+
+  // Historial: cada registro con la diferencia contra el anterior.
+  $('pesoCant').textContent = ws.length + (ws.length === 1 ? ' registro' : ' registros');
+  $('pesosList').innerHTML = ws.map((w, i) => {
+    const prev = ws[i + 1];
+    const d = prev ? Number(w.peso_kg) - Number(prev.peso_kg) : null;
+    const dTxt = d == null ? '' : (Math.abs(d) < 0.05 ? '=' : (d > 0 ? '+' : '−') + fmtKg(Math.abs(d)));
+    return `<div class="peso-row"><span class="pr-f">${fechaLarga(w.fecha)}</span><span class="pr-kg">${fmtKg(w.peso_kg)} kg</span>
+      <span class="pr-d">${dTxt}</span><button data-borrar="${w.id}" aria-label="Borrar peso del ${fechaLarga(w.fecha)}"><i data-lucide="trash-2"></i></button></div>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+$('btnPeso').onclick = async () => {
+  const fecha = $('pFecha').value, kg = num($('pKg').value);
+  $('pesoError').textContent = '';
+  if (!fecha || fecha > hoyISO()) { $('pesoError').textContent = 'Elegí una fecha válida (no futura).'; return; }
+  if (kg == null || Number.isNaN(kg) || kg < 30 || kg > 300) { $('pesoError').textContent = 'Escribí un peso entre 30 y 300 kg.'; return; }
+  $('btnPeso').disabled = true;
+  // Un peso por día: si ya hay uno en esa fecha, se reemplaza.
+  const { error } = await sb.from('pesos').upsert({ fecha, peso_kg: Math.round(kg * 10) / 10 }, { onConflict: 'user_id,fecha' });
+  $('btnPeso').disabled = false;
+  if (error) { $('pesoError').textContent = 'Error: ' + error.message; return; }
+  $('pKg').value = '';
+  toast('Peso guardado');
+  await cargarPerfil();
+};
+
+$('pesosList').onclick = async e => {
+  const b = e.target.closest('[data-borrar]'); if (!b) return;
+  if (!confirm('¿Borrar este registro de peso?')) return;
+  const { error } = await sb.from('pesos').delete().eq('id', b.dataset.borrar);
+  if (error) { toast('Error: ' + error.message); return; }
+  toast('Registro borrado');
+  await cargarPerfil();
+};
+
+$('btnPerfil').onclick = async () => {
+  $('perfilError').textContent = '';
+  const altura = num($('fAltura').value), pesoObj = num($('fPesoObj').value);
+  if (Number.isNaN(altura) || (altura != null && (altura < 100 || altura > 250))) { $('perfilError').textContent = 'La altura va en centímetros, entre 100 y 250.'; return; }
+  if (Number.isNaN(pesoObj) || (pesoObj != null && (pesoObj < 30 || pesoObj > 300))) { $('perfilError').textContent = 'El peso objetivo va entre 30 y 300 kg.'; return; }
+  if ($('fNac').value && $('fNac').value > hoyISO()) { $('perfilError').textContent = 'La fecha de nacimiento no puede ser futura.'; return; }
+  const fila = {
+    user_id: state.user.id,
+    nombre: $('fNombre').value.trim() || null,
+    fecha_nacimiento: $('fNac').value || null,
+    sexo: $('fSexo').value || null,
+    altura_cm: altura,
+    objetivo: $('fObjetivo').value || null,
+    peso_objetivo_kg: pesoObj,
+    dias_gym: Number($('fDiasGym').value),
+    hora_bici: $('fHoraBici').value || null,
+    actualizado_en: new Date().toISOString(),
+  };
+  $('btnPerfil').disabled = true;
+  const { error } = await sb.from('perfil').upsert(fila, { onConflict: 'user_id' });
+  $('btnPerfil').disabled = false;
+  if (error) { $('perfilError').textContent = 'Error: ' + error.message; return; }
+  toast('Datos guardados');
+  await cargarPerfil();
+};
+
+// ---------- Modo claro / oscuro ----------
+// Claro por defecto (estilo Salud). La elección queda guardada en este dispositivo.
+function aplicarTema(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#000000' : '#F2F2F7';
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}"></i>`;
+    b.setAttribute('aria-label', t === 'dark' ? 'Pasar a modo claro' : 'Pasar a modo oscuro');
+  });
+  if (window.lucide) lucide.createIcons();
+}
+document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('tema', t); } catch (e) {}
+  aplicarTema(t);
+});
+
+// ---------- Fotos ----------
+async function firmarUrls(comidas) {
+  const paths = comidas.map(c => c.foto_path).filter(p => p && !state.urls.has(p));
+  if (!paths.length) return;
+  const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
+  (data || []).forEach(d => { if (d.signedUrl) state.urls.set(d.path, d.signedUrl); });
+}
+
+// Reduce la foto hasta que pese <= 200 KB: baja la calidad JPEG y, si no alcanza, el tamaño.
+async function comprimir(file) {
+  const img = await cargarImagen(file);
+  let lado = 1600;
+  for (let intento = 0; intento < 6; intento++) {
+    const factor = Math.min(1, lado / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * factor); cv.height = Math.round(img.height * factor);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    for (const q of [0.82, 0.72, 0.62, 0.52]) {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+      if (blob.size <= FOTO_MAX_BYTES) return blob;
+    }
+    lado = Math.round(lado * 0.8);
+  }
+  throw new Error('No se pudo achicar la foto');
+}
+function cargarImagen(file) {
+  if (window.createImageBitmap) {
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => cargarConImg(file));
+  }
+  return cargarConImg(file);
+}
+function cargarConImg(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('Formato de imagen no soportado'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// Borra del Storage las fotos con más de 30 días que ya fueron analizadas.
+// La estimación queda guardada; solo se pierde la imagen.
+async function limpiarFotosViejas() {
+  const limite = sumarDias(hoyISO(), -DIAS_RETENCION_FOTOS);
+  const { data, error } = await sb.from('comidas').select('id,foto_path')
+    .not('foto_path', 'is', null).not('analizada_en', 'is', null).lt('fecha', limite);
+  if (error || !data.length) return;
+  const { error: errSt } = await sb.storage.from(BUCKET).remove(data.map(r => r.foto_path));
+  if (errSt) return;
+  await sb.from('comidas').update({ foto_path: null, foto_borrada_en: new Date().toISOString() }).in('id', data.map(r => r.id));
+}
+
+function abrirVisor(url) { $('viewerImg').src = url; $('viewer').classList.remove('hidden'); }
+$('viewerClose').onclick = () => $('viewer').classList.add('hidden');
+
+// ---------- Hoja alta / edición ----------
+$('fTipos').innerHTML = TIPOS.map(t => `<button class="tipo-chip t-${t.id}" data-tipo="${t.id}">${t.nombre}</button>`).join('');
+$('fTipos').onclick = e => { const b = e.target.closest('.tipo-chip'); if (b) elegirTipo(b.dataset.tipo); };
+function elegirTipo(id) {
+  state.tipoSel = id;
+  document.querySelectorAll('.tipo-chip').forEach(b => b.classList.toggle('sel', b.dataset.tipo === id));
+}
+// Mientras no se haya tocado el tipo a mano, la hora lo sugiere.
+let tipoManual = false;
+$('fTipos').addEventListener('click', () => { tipoManual = true; });
+$('fHora').addEventListener('change', () => { if (!tipoManual && !state.editando) elegirTipo(tipoPorHora($('fHora').value)); });
+
+function abrirHoja(comida) {
+  state.editando = comida || null; state.fotoBlob = null; tipoManual = false;
+  $('sheetError').textContent = '';
+  $('sheetTitle').textContent = comida ? 'Editar comida' : 'Nueva comida';
+  $('btnEliminar').classList.toggle('hidden', !comida);
+  $('fFecha').value = comida ? comida.fecha : state.fechaSel;
+  $('fFecha').max = hoyISO();
+  $('fHora').value = comida ? comida.hora.slice(0, 5) : horaAhora();
+  $('fNota').value = comida ? (comida.nota || '') : '';
+  elegirTipo(comida ? comida.tipo : tipoPorHora($('fHora').value));
+  const url = comida && comida.foto_path && state.urls.get(comida.foto_path);
+  pintarFoto(url || null, null);
+  const an = comida && comida.analizada_en;
+  $('fAnalisis').classList.toggle('hidden', !an);
+  if (an) {
+    $('fAnalisisDesc').textContent = comida.descripcion || 'Estimación';
+    $('aKcal').textContent = fmtNum(comida.kcal);
+    $('aProt').textContent = fmtNum(comida.proteinas_g);
+    $('aCarb').textContent = fmtNum(comida.carbohidratos_g);
+    $('aGras').textContent = fmtNum(comida.grasas_g);
+  }
+  $('sheetBg').classList.remove('hidden');
+}
+function cerrarHoja() { $('sheetBg').classList.add('hidden'); }
+function pintarFoto(url, bytes) {
+  $('photoPick').style.backgroundImage = url ? `url('${url}')` : '';
+  $('photoPick').classList.toggle('has', !!url);
+  $('photoSize').classList.toggle('hidden', !bytes);
+  if (bytes) $('photoSize').textContent = Math.round(bytes / 1024) + ' KB';
+}
+$('btnAdd').onclick = () => abrirHoja(null);
+$('sheetClose').onclick = cerrarHoja;
+$('sheetBg').onclick = e => { if (e.target === $('sheetBg')) cerrarHoja(); };
+$('photoPick').onclick = () => $('photoInput').click();
+$('photoInput').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  $('sheetError').textContent = 'Procesando foto…';
+  try {
+    state.fotoBlob = await comprimir(file);
+    pintarFoto(URL.createObjectURL(state.fotoBlob), state.fotoBlob.size);
+    $('sheetError').textContent = '';
+  } catch (err) { state.fotoBlob = null; $('sheetError').textContent = err.message; }
+};
+
+$('btnGuardar').onclick = async () => {
+  const ed = state.editando;
+  const fecha = $('fFecha').value, hora = $('fHora').value, nota = $('fNota').value.trim() || null;
+  if (!fecha || !hora) { $('sheetError').textContent = 'Falta fecha u hora.'; return; }
+  if (fecha > hoyISO()) { $('sheetError').textContent = 'La fecha no puede ser futura.'; return; }
+  if (!ed && !state.fotoBlob) { $('sheetError').textContent = 'Sacá o elegí una foto.'; return; }
+  $('btnGuardar').disabled = true; $('sheetError').textContent = 'Guardando…';
+  try {
+    let foto_path = ed ? ed.foto_path : null;
+    if (state.fotoBlob) {
+      foto_path = `${state.user.id}/${fecha}/${crypto.randomUUID()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(foto_path, state.fotoBlob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+    }
+    const fila = { fecha, hora, tipo: state.tipoSel, nota, foto_path, actualizado_en: new Date().toISOString() };
+    if (state.fotoBlob && ed) fila.foto_borrada_en = null;
+    const res = ed ? await sb.from('comidas').update(fila).eq('id', ed.id)
+                   : await sb.from('comidas').insert(fila);
+    if (res.error) {
+      if (state.fotoBlob) await sb.storage.from(BUCKET).remove([foto_path]);
+      throw res.error;
+    }
+    // Si se reemplazó la foto, borrar la anterior.
+    if (ed && state.fotoBlob && ed.foto_path) await sb.storage.from(BUCKET).remove([ed.foto_path]);
+    cerrarHoja();
+    state.fechaSel = fecha;
+    await cargarDia();
+    toast(ed ? 'Comida actualizada' : 'Comida guardada');
+  } catch (err) {
+    $('sheetError').textContent = 'Error: ' + (err.message || err);
+  } finally { $('btnGuardar').disabled = false; }
+};
+
+$('btnEliminar').onclick = async () => {
+  const ed = state.editando; if (!ed) return;
+  if (!confirm('¿Eliminar esta comida?')) return;
+  const { error } = await sb.from('comidas').delete().eq('id', ed.id);
+  if (error) { $('sheetError').textContent = 'Error: ' + error.message; return; }
+  if (ed.foto_path) await sb.storage.from(BUCKET).remove([ed.foto_path]);
+  cerrarHoja(); await cargarDia(); toast('Comida eliminada');
+};
+
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
+let temaGuardado = null; try { temaGuardado = localStorage.getItem('tema'); } catch (e) {}
+aplicarTema(temaGuardado === 'dark' ? 'dark' : 'light');
+$('resumenEyebrow').textContent = fechaLarga(hoyISO());
+iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+-- =====================================================================
+-- App.Mi.Salud — esquema completo en Supabase propio
+-- Cuenta: la de Juan exclusiva para esta app. Dos proyectos: TEST y PROD.
+-- Correr primero en TEST y, cuando esté validado, en PROD.
+-- Regla: siempre escribir el esquema delante de la tabla (salud.xxx).
+-- Se puede correr más de una vez: no borra datos.
+-- =====================================================================
+
+create schema if not exists salud;
+grant usage on schema salud to authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- Perfil: una sola fila por usuario.
+-- La edad se calcula desde la fecha de nacimiento; el peso va aparte, con fecha.
+-- ---------------------------------------------------------------------
+create table if not exists salud.perfil (
+  user_id           uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  nombre            text,
+  fecha_nacimiento  date,
+  sexo              text check (sexo in ('masculino','femenino')),
+  altura_cm         numeric(5,1) check (altura_cm between 100 and 250),
+  objetivo          text,                        -- ej.: bajar de peso
+  peso_objetivo_kg  numeric(5,1),
+  dias_gym          smallint default 3 check (dias_gym between 0 and 7),
+  hora_bici         time,                        -- bici fija a la mañana
+  actualizado_en    timestamptz not null default now()
+);
+
+-- Peso con fecha, para ver la evolución. Uno por día.
+create table if not exists salud.pesos (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha      date not null,
+  peso_kg    numeric(5,1) not null check (peso_kg between 30 and 300),
+  nota       text,
+  creado_en  timestamptz not null default now(),
+  unique (user_id, fecha)
+);
+
+-- ---------------------------------------------------------------------
+-- Nutrición
+-- ---------------------------------------------------------------------
+-- Una fila por comida registrada. La foto va en Storage (bucket salud-fotos).
+-- La estimación (kcal, macros, descripción, evaluación contra el plan) queda para siempre;
+-- la foto se borra a los 30 días si ya fue analizada.
+create table if not exists salud.comidas (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha            date not null,
+  hora             time not null,
+  tipo             text not null check (tipo in ('desayuno','almuerzo','merienda','cena','colacion')),
+  nota             text,
+  foto_path        text,
+  foto_borrada_en  timestamptz,
+  kcal             numeric(7,1),
+  proteinas_g      numeric(6,1),
+  carbohidratos_g  numeric(6,1),
+  grasas_g         numeric(6,1),
+  descripcion      text,
+  evaluacion       text check (evaluacion in ('bien','regular','mal')),  -- contra el plan de la nutricionista
+  comentario       text,                                                 -- qué faltó o sobró del plato
+  analizada_en     timestamptz,
+  creado_en        timestamptz not null default now(),
+  actualizado_en   timestamptz not null default now()
+);
+create index if not exists comidas_user_fecha_idx on salud.comidas (user_id, fecha);
+
+-- Agua: vasos de 250 ml por día (2 L = 8 vasos).
+create table if not exists salud.agua (
+  user_id  uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha    date not null,
+  vasos    smallint not null default 0 check (vasos between 0 and 30),
+  primary key (user_id, fecha)
+);
+
+-- Grupos de alimentos del plan de la nutricionista (vegetales, proteínas, etc.)
+-- con su regla de porciones y el sector del súper donde se compran.
+-- Los datos del plan se cargan aparte (Mis datos), nunca van al repo.
+create table if not exists salud.grupos (
+  user_id  uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id       text not null,                       -- ej.: vegetales
+  nombre   text not null,
+  regla    text,                                -- porciones según el plan
+  sector   text not null,                       -- verduleria, carniceria, almacen, lacteos
+  orden    smallint not null default 0,
+  primary key (user_id, id)
+);
+
+-- Mis alimentos: catálogo del plan + qué le gusta a Juan y qué tiene en casa.
+-- en_casa lo marca la lista de Súper al comprar y lo usa "Preparate algo".
+create table if not exists salud.alimentos (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  alimento   text not null,                    -- id corto, ej.: pollo
+  le_gusta   boolean not null default false,
+  en_casa    boolean not null default false,
+  primary key (user_id, alimento)
+);
+alter table salud.alimentos add column if not exists nombre text;
+alter table salud.alimentos add column if not exists grupo text;
+alter table salud.alimentos add column if not exists orden smallint not null default 0;
+
+-- Ideas de comidas del plan. momento: desayuno (sirve también de merienda),
+-- almuerzo (sirve también de cena) o colacion.
+-- ingredientes: ids de alimentos; 'g:<grupo>' = cualquier alimento de ese grupo.
+create table if not exists salud.ideas (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  momento      text not null check (momento in ('desayuno','almuerzo','colacion')),
+  texto        text not null,
+  ingredientes text[] not null default '{}',
+  orden        smallint not null default 0
+);
+
+-- Ideas del día tildadas como comidas (checkbox de "Ideas para hoy").
+create table if not exists salud.plan_dia (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha      date not null,
+  tipo       text not null check (tipo in ('desayuno','almuerzo','merienda','cena','colacion')),
+  idea       text not null,
+  hecha      boolean not null default false,
+  primary key (user_id, fecha, tipo)
+);
+
+-- ---------------------------------------------------------------------
+-- Gym y bici
+-- ---------------------------------------------------------------------
+-- Una fila por sesión: gym (rutina de 3 días) o bici fija.
+create table if not exists salud.sesiones (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha         date not null,
+  tipo          text not null check (tipo in ('gym','bici')),
+  rutina_dia    text,                          -- ej.: 'A', 'B', 'C' (solo gym)
+  duracion_min  smallint check (duracion_min between 0 and 600),
+  sensacion     text check (sensacion in ('facil','justo','dificil')),  -- ajusta la sesión siguiente
+  nota          text,
+  terminada     boolean not null default false,
+  creado_en     timestamptz not null default now()
+);
+create index if not exists sesiones_user_fecha_idx on salud.sesiones (user_id, fecha);
+
+-- Cada serie hecha: base de la progresión automática (8 a 12 reps; si completa todo, sube peso).
+create table if not exists salud.series (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  sesion_id   uuid not null references salud.sesiones(id) on delete cascade,
+  ejercicio   text not null,                   -- id del ejercicio en el catálogo de la app
+  serie       smallint not null check (serie between 1 and 10),
+  reps        smallint check (reps between 0 and 100),
+  peso_kg     numeric(5,1) check (peso_kg between 0 and 500),
+  creado_en   timestamptz not null default now()
+);
+create index if not exists series_user_ejercicio_idx on salud.series (user_id, ejercicio, creado_en);
+
+-- ---------------------------------------------------------------------
+-- Analíticas: una fila por estudio y una por cada valor medido.
+-- ---------------------------------------------------------------------
+create table if not exists salud.analiticas (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  fecha        date not null,
+  laboratorio  text,
+  nota         text,
+  creado_en    timestamptz not null default now(),
+  unique (user_id, fecha)
+);
+
+create table if not exists salud.analitica_valores (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  analitica_id  uuid not null references salud.analiticas(id) on delete cascade,
+  seccion       text,                          -- ej.: Lípidos, Tiroides, Hemograma
+  indicador     text not null,                 -- ej.: Colesterol LDL
+  valor         numeric(10,3),
+  valor_texto   text,                          -- para resultados no numéricos (ej.: Negativo)
+  unidad        text,
+  rango_texto   text,                          -- tal como lo informa el laboratorio
+  estado        text check (estado in ('ok','limite','fuera')),
+  orden         smallint,
+  unique (analitica_id, indicador)
+);
+
+-- ---------------------------------------------------------------------
+-- Seguridad: cada tabla con RLS y cada usuario solo ve y escribe sus filas.
+-- ---------------------------------------------------------------------
+do $$
+declare t text;
+begin
+  foreach t in array array['perfil','pesos','comidas','agua','grupos','alimentos','ideas','plan_dia','sesiones','series','analiticas','analitica_valores'] loop
+    execute format('alter table salud.%I enable row level security', t);
+    execute format('drop policy if exists %I on salud.%I', t || '_propias', t);
+    execute format('create policy %I on salud.%I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t || '_propias', t);
+    execute format('grant select, insert, update, delete on salud.%I to authenticated', t);
+    execute format('grant all on salud.%I to service_role', t);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Storage: bucket privado para las fotos de comidas (máx. 1 MB, solo JPEG).
+-- Cada usuario solo ve y escribe en su carpeta: <user_id>/<fecha>/<archivo>.jpg
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('salud-fotos', 'salud-fotos', false, 1048576, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "salud_fotos_propias" on storage.objects;
+create policy "salud_fotos_propias" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------
+-- PASOS MANUALES después de correr este SQL (una vez por proyecto):
+-- 1. Project Settings → Data API → Exposed schemas → agregar `salud` → Save.
+-- 2. Authentication → Users → Add user → crear el usuario de Juan (mail y contraseña).
+-- 3. Authentication → Sign In / Providers → desactivar "Allow new users to sign up"
+--    (la app es de uso personal: nadie más puede registrarse).
+-- 4. Project Settings → API: copiar Project URL y la clave anon/publishable
+--    para pegarlas en index.html.
+-- ---------------------------------------------------------------------
