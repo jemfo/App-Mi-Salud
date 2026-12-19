@@ -304,17 +304,22 @@
   .ana-leyenda i, .ana-dot { background: var(--st); }
   .ana-sec { padding: 4px 16px; margin-bottom: 12px; }
   .ana-sec h3 { margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
-  .ana-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--border); }
+  /* Si los valores no entran al lado del nombre (pantalla angosta, números largos), bajan a una segunda línea a la derecha. */
+  .ana-row { display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 4px; align-items: center; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .ana-row > div:first-child { flex: 1 1 84px; min-width: 84px; }
+  .ana-row .ana-vals { margin-left: auto; }
   .ana-row:first-of-type { border-top: 0; }
-  .ana-row .n { font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .ana-row .n { font-size: 15px; font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; }
   .ana-row .r { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .ana-vals { display: flex; gap: 6px; }
-  .ana-v { min-width: 70px; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 8px; }
-  .ana-v small { font-size: 11px; font-weight: 600; opacity: .8; }
+  /* 3 columnas de ancho fijo, alineadas con las fechas; la unidad va debajo del número. */
+  .ana-v { flex: none; width: 68px; box-sizing: border-box; white-space: nowrap; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 8px; line-height: 1.2; }
+  .ana-v small { display: block; font-size: 10px; font-weight: 600; opacity: .8; }
+  .ana-v .t { display: block; white-space: normal; font-size: 12px; font-weight: 600; }
   .ana-v.limite, .ana-v.fuera { color: var(--st); background: color-mix(in srgb, var(--st) 14%, transparent); }
   .ana-v.vieja { opacity: .55; font-weight: 600; }
   .ana-head { display: flex; justify-content: flex-end; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 700; padding: 8px 0 0; }
-  .ana-head span { min-width: 70px; text-align: right; padding: 0 8px; }
+  .ana-head span { flex: none; width: 68px; box-sizing: border-box; text-align: right; padding: 0 8px; }
 
   /* ---------- Gym ---------- */
   .gym-plan { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
@@ -1687,10 +1692,18 @@ async function cargarAnaliticas() {
   if (error) { toast('Error al cargar analíticas: ' + error.message); return; }
   renderAnaliticas(data);
 }
+// Números grandes (glóbulos rojos, plaquetas) en millones o miles para que la fila no se deforme.
+function numCorto(n) {
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 2 }) + ' M';
+  if (Math.abs(n) >= 1e5) return (n / 1e3).toLocaleString('es-AR', { maximumFractionDigits: 0 }) + ' mil';
+  return n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+}
+function rangoCorto(t) {
+  return t.replace(/\d{1,3}(?:\.\d{3})+/g, s => numCorto(Number(s.replace(/\./g, ''))));
+}
 function fmtValor(v) {
-  if (v.valor == null) return esc(v.valor_texto || '—');
-  const n = Number(v.valor);
-  return n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) + (v.unidad ? ` <small>${esc(v.unidad)}</small>` : '');
+  if (v.valor == null) return v.valor_texto ? `<span class="t">${esc(v.valor_texto)}</span>` : '—';
+  return numCorto(Number(v.valor)) + (v.unidad ? ` <small>${esc(v.unidad)}</small>` : '');
 }
 function renderAnaliticas(estudios) {
   if (!estudios.length) {
@@ -1711,9 +1724,11 @@ function renderAnaliticas(estudios) {
     if (!filas.has(v.indicador)) filas.set(v.indicador, { seccion: v.seccion || 'Otros', rango: v.rango_texto, cols: [] });
     filas.get(v.indicador).cols[col] = v;
   }));
-  const head = estudios.length > 1 ? `<div class="ana-head">${estudios.map(e => `<span>${deISO(e.fecha).toLocaleDateString('es-AR', { month: 'short', year: '2-digit' })}</span>`).join('')}</div>` : '';
-  const fila = (nombre, f) => `<div class="ana-row"><div><div class="n">${esc(nombre)}</div>${f.rango ? `<div class="r">${esc(f.rango)}</div>` : ''}</div>
-    <div class="ana-vals">${estudios.map((e, i) => { const v = f.cols[i]; return `<span class="ana-v ${v ? v.estado || '' : ''} ${i ? 'vieja' : ''}"${v && v.estado !== 'ok' ? ` aria-label="${v.estado === 'fuera' ? 'fuera de rango' : 'en el límite'}"` : ''}>${v ? fmtValor(v) : '—'}</span>`; }).join('')}</div></div>`;
+  // Columnas de la más vieja (izquierda) a la más nueva (derecha); el índice 0 sigue siendo el estudio más nuevo.
+  const orden = estudios.map((e, i) => i).reverse();
+  const head = estudios.length > 1 ? `<div class="ana-head">${orden.map(i => `<span>${deISO(estudios[i].fecha).toLocaleDateString('es-AR', { month: 'short', year: '2-digit' })}</span>`).join('')}</div>` : '';
+  const fila = (nombre, f) => `<div class="ana-row"><div><div class="n">${esc(nombre)}</div>${f.rango ? `<div class="r">${esc(rangoCorto(f.rango))}</div>` : ''}</div>
+    <div class="ana-vals">${orden.map(i => { const v = f.cols[i]; return `<span class="ana-v ${v ? v.estado || '' : ''} ${i ? 'vieja' : ''}"${v && v.estado !== 'ok' ? ` aria-label="${v.estado === 'fuera' ? 'fuera de rango' : 'en el límite'}"` : ''}>${v ? fmtValor(v) : '—'}</span>`; }).join('')}</div></div>`;
 
   // Primero lo que conviene mirar (fuera o en el límite en el último estudio), después todo por sección.
   const mirar = [...filas].filter(([, f]) => f.cols[0] && f.cols[0].estado !== 'ok')
