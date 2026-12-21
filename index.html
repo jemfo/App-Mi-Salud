@@ -320,6 +320,18 @@
   .res-barra { height: 6px; border-radius: 3px; background: var(--card-2); overflow: hidden; margin: 2px 0 6px 28px; }
   .res-barra i { display: block; height: 100%; border-radius: 3px; }
   .res-evals { display: inline-flex; gap: 4px; }
+
+  /* Porciones del día contra el plan (hoy vs plan) */
+  .porc-fila { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; }
+  .porc-fila .n { color: var(--muted); font-weight: 600; }
+  .porc-barra { position: relative; height: 8px; border-radius: 4px; background: var(--card-2); }
+  .porc-barra .zona { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--c-nutri) 22%, transparent); }
+  .porc-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--st); }
+  .porc-fila .v { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--st); text-align: right; min-width: 56px; }
+  .porc-fila.pend { --st: var(--muted); }
+  .porc-frase { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+  .porc-frase small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .res-porc { margin: 6px 0 2px 28px; }
   .res-entreno { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .res-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; }
   .res-tile .big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -580,6 +592,11 @@
             <div class="agua-val" id="aguaVal">0 / 2 L</div>
             <div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 250 ml"></div>
           </div>
+        </div>
+
+        <div id="porcWrap" class="hidden">
+          <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
+          <div class="card" id="porcCard"></div>
         </div>
 
         <div class="section-h"><h2 id="hoyTitle">Comidas</h2><span id="statAnalizadas"></span></div>
@@ -946,6 +963,9 @@ function renderHoy() {
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
   renderIdeas();
   renderAgua();
+  const porc = porcionesDia(cs, f === hoy);
+  $('porcWrap').classList.toggle('hidden', !porc);
+  $('porcCard').innerHTML = porc;
 
   // Lista
   if (!cs.length) {
@@ -1774,20 +1794,21 @@ async function cargarResumen() {
   const hoy = hoyISO(), ayer = sumarDias(hoy, -1);
   $('resumenEyebrow').textContent = fechaLarga(hoy);
   const [c, p, a] = await Promise.all([
-    sb.from('comidas').select('fecha,evaluacion,kcal,analizada_en').in('fecha', [ayer, hoy]),
+    sb.from('comidas').select('fecha,evaluacion,kcal,analizada_en,porciones').in('fecha', [ayer, hoy]),
     sb.from('plan_dia').select('fecha,hecha').in('fecha', [ayer, hoy]),
     sb.from('agua').select('fecha,vasos').in('fecha', [ayer, hoy]),
     cargarGym(),
   ]);
   const err = c.error || p.error || a.error;
   if (err) { toast('Error al cargar el resumen: ' + err.message); return; }
-  $('resNutri').innerHTML = [hoy, ayer].map(f => resumenDia(f, f === hoy ? 'Hoy' : 'Ayer',
+  $('resNutri').innerHTML = [hoy, ayer].map(f => resumenDia(f, f === hoy ? 'Hoy' : 'Ayer', f === hoy,
     c.data.filter(x => x.fecha === f), p.data.filter(x => x.fecha === f), (a.data.find(x => x.fecha === f) || {}).vasos || 0)).join('');
   renderResumenEntreno();
   lucide.createIcons();
 }
 
-function resumenDia(f, nombre, comidas, plan, vasos) {
+function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
+  const porc = porcionesDia(comidas, enCurso);
   const hechas = plan.filter(x => x.hecha).length;
   const analizadas = comidas.filter(x => x.analizada_en);
   const kcal = analizadas.reduce((s, x) => s + Number(x.kcal || 0), 0);
@@ -1806,7 +1827,44 @@ function resumenDia(f, nombre, comidas, plan, vasos) {
     <div class="res-barra"><i style="width:${pct(vasos, VASOS_META)}%;background:var(--t-merienda)"></i></div>
     <div class="res-fila"><i data-lucide="camera" style="color:var(--t-cena)"></i>Comidas${comidas.length ? ` · ${comidas.length}` : ''}<span class="v">${comidasTxt}</span></div>
     ${kcal ? `<div class="res-fila"><i data-lucide="flame" style="color:var(--t-desayuno)"></i>Calorías analizadas<span class="v">${fmtNum(kcal)} kcal</span></div>` : ''}
+    ${porc ? `<div class="res-fila"><i data-lucide="pie-chart" style="color:var(--c-nutri)"></i>Porciones vs plan</div><div class="res-porc">${porc}</div>` : ''}
   </button>`;
+}
+
+// ---------- Porciones del día contra la meta de cada grupo del plan ----------
+// Cada comida analizada trae porciones por grupo (las carga Claude al analizar la foto)
+// y cada grupo tiene su meta diaria (meta_min a meta_max). Si el día está en curso,
+// lo que falta se muestra en gris: todavía hay tiempo de completarlo.
+const NOMBRE_CORTO = { lacteos: 'Lácteos', grasas: 'Grasas' };
+const fmtPorc = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+function porcionesDia(comidas, enCurso) {
+  const contadas = comidas.filter(c => c.analizada_en && c.porciones);
+  if (!contadas.length) return '';
+  const tot = {};
+  contadas.forEach(c => Object.entries(c.porciones).forEach(([g, n]) => { tot[g] = (tot[g] || 0) + Number(n || 0); }));
+  const faltan = [], sobran = [];
+  const filas = nutri.grupos.filter(g => g.meta_min != null).map(g => {
+    const t = tot[g.id] || 0, mn = Number(g.meta_min), mx = g.meta_max == null ? null : Number(g.meta_max);
+    if (g.id === 'ocasionales' && !t) return '';
+    const nom = NOMBRE_CORTO[g.id] || g.nombre;
+    let st = 'ok';
+    if (mx != null && t > mx) { st = t - mx <= 0.5 ? 'limite' : 'fuera'; sobran.push(`${nom.toLowerCase()} ${fmtPorc(t - mx)}`); }
+    else if (t < mn) { st = enCurso ? 'pend' : (mn - t <= 0.5 ? 'limite' : 'fuera'); faltan.push(`${nom.toLowerCase()} ${fmtPorc(mn - t)}`); }
+    else if (g.id === 'ocasionales') st = 'limite'; // permitido, pero no todos los días
+    const meta = mx == null ? `${fmtPorc(mn)}+` : mn === mx ? fmtPorc(mn) : `${fmtPorc(mn)}-${fmtPorc(mx)}`;
+    const escala = Math.max(mx ?? mn * 1.5, t, 1);
+    const zonaIni = mn / escala * 100, zonaFin = (mx ?? escala) / escala * 100;
+    return `<div class="porc-fila ${st}"><span class="n">${esc(nom)}</span>
+      <div class="porc-barra"><span class="zona" style="left:${zonaIni}%;width:${zonaFin - zonaIni}%"></span><i style="width:${Math.min(100, t / escala * 100)}%"></i></div>
+      <span class="v">${fmtPorc(t)} / ${meta}</span></div>`;
+  }).join('');
+  const partes = [];
+  if (sobran.length) partes.push(`<b>Sobró:</b> ${sobran.join(', ')}.`);
+  if (faltan.length) partes.push(`<b>${enCurso ? 'Faltan' : 'Faltó'}:</b> ${faltan.join(', ')}.`);
+  if (!partes.length) partes.push('<b>Todo dentro del plan.</b>');
+  const sinContar = comidas.length - contadas.length;
+  const nota = sinContar ? `<small>${sinContar} ${sinContar === 1 ? 'comida sin contar' : 'comidas sin contar'} (falta analizarla${sinContar === 1 ? '' : 's'}).</small>` : '';
+  return filas + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
 }
 
 function renderResumenEntreno() {

@@ -64,6 +64,9 @@ create table if not exists salud.comidas (
   actualizado_en   timestamptz not null default now()
 );
 create index if not exists comidas_user_fecha_idx on salud.comidas (user_id, fecha);
+-- Porciones por grupo que tenía la comida (las carga Claude al analizar la foto),
+-- ej.: {"vegetales":0.5,"proteinas":1,"almidones":2}. Se comparan con la meta diaria de cada grupo.
+alter table salud.comidas add column if not exists porciones jsonb;
 
 -- Agua: vasos de 250 ml por día (2 L = 8 vasos).
 create table if not exists salud.agua (
@@ -85,6 +88,11 @@ create table if not exists salud.grupos (
   orden    smallint not null default 0,
   primary key (user_id, id)
 );
+-- Meta diaria de porciones del grupo (de min a max; max vacío = sin tope).
+-- meta_nota: aclaración, ej. "a confirmar con Valeria".
+alter table salud.grupos add column if not exists meta_min numeric(4,1);
+alter table salud.grupos add column if not exists meta_max numeric(4,1);
+alter table salud.grupos add column if not exists meta_nota text;
 
 -- Mis alimentos: catálogo del plan + qué le gusta a Juan y qué tiene en casa.
 -- en_casa lo marca la lista de Súper al comprar y lo usa "Preparate algo".
