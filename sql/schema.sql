@@ -98,6 +98,12 @@ create table if not exists salud.alimentos (
 alter table salud.alimentos add column if not exists nombre text;
 alter table salud.alimentos add column if not exists grupo text;
 alter table salud.alimentos add column if not exists orden smallint not null default 0;
+-- comprar: marcado en Mis alimentos, arma la lista de Súper (independiente de le_gusta).
+-- propio: alimento agregado por Juan desde la app (se puede borrar; los del plan no).
+alter table salud.alimentos add column if not exists comprar boolean not null default false;
+alter table salud.alimentos add column if not exists propio boolean not null default false;
+-- porcion: tamaño de 1 porción (lo carga Claude al analizar), ej.: 1 rodaja fina, unos 40 g.
+alter table salud.alimentos add column if not exists porcion text;
 
 -- Ideas de comidas del plan. momento: desayuno (sirve también de merienda),
 -- almuerzo (sirve también de cena) o colacion.

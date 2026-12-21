@@ -264,7 +264,40 @@
   .grupo h3 { margin: 0; font-size: 18px; }
   .grupo .regla { color: var(--muted); font-size: 13px; line-height: 1.35; margin: 4px 0 6px; }
   .chk { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--border); font-size: 16px; cursor: pointer; }
+  .grupo > .chk:first-child { border-top: 0; }
   .chk .tag { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+  /* Mis alimentos: agregar, grupos plegables, me gusta / comprar y arrastrar para ordenar */
+  .add-alim { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .add-alim .field { background: var(--bg); padding: 11px 14px; }
+  .add-row { display: flex; gap: 8px; }
+  .add-row select { flex: 1; min-width: 0; cursor: pointer; }
+  .btn-add { flex: none; padding: 0 18px; border-radius: var(--radius-sm); background: var(--c-nutri); color: var(--on-accent); font-weight: 700; }
+  .grupo { position: relative; }
+  .grupo .todo { position: absolute; top: 14px; right: 50px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; z-index: 1; }
+  .grupo .todo input { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--t-merienda); }
+  .grupo .todo ~ .grupo-h h3 { padding-right: 130px; }
+  .grupo-h { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 0 8px; }
+  .grupo-h > div { flex: 1; min-width: 0; }
+  .grupo-regla { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; margin-top: 4px; color: var(--c-nutri); }
+  .grupo-cnt { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .grupo-cnt b { color: var(--text); }
+  .grupo-h svg { width: 20px; height: 20px; color: var(--muted); flex: none; transition: transform .2s; }
+  .grupo.abierto .grupo-h svg { transform: rotate(180deg); }
+  .alim-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 4px 34px 6px 0; }
+  .alim-head b { color: var(--text); }
+  .alim { display: flex; align-items: center; gap: 6px; min-height: 44px; border-top: 1px solid var(--border); background: var(--card); }
+  .alim label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+  .alim input[type=checkbox] { accent-color: var(--c-nutri); width: 22px; height: 22px; margin: 0; flex: none; cursor: pointer; }
+  .alim input.comprar { accent-color: var(--t-merienda); }
+  .alim-nom small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+  .alim .propio { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .alim-del { width: 34px; height: 34px; display: grid; place-items: center; color: var(--red); flex: none; }
+  .alim-del svg { width: 17px; height: 17px; }
+  .alim-del.confirmar { width: auto; padding: 0 10px; border-radius: 8px; background: var(--red); color: #fff; font-size: 13px; font-weight: 700; }
+  .drag { width: 28px; height: 44px; display: grid; place-items: center; color: var(--muted); flex: none; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .drag svg { width: 18px; height: 18px; }
+  .alim.arrastrando { opacity: .85; box-shadow: 0 4px 14px rgba(0,0,0,.18); position: relative; z-index: 2; border-radius: 8px; }
   .super-h { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin: 0 2px 8px; }
 
   .prep-idea { padding: 12px 0; border-bottom: 1px solid var(--border); }
@@ -555,13 +588,18 @@
 
       <!-- Mis alimentos -->
       <div id="segAlimentos" class="hidden">
-        <p class="hint">Marcá lo que te gusta. Las ideas del día salen de acá.</p>
+        <div class="card add-alim">
+          <input class="field" id="nuevoNombre" placeholder="Agregar un alimento" maxlength="60" autocomplete="off">
+          <div class="add-row">
+            <select class="field" id="nuevoGrupo" aria-label="Grupo del alimento"></select>
+            <button class="btn-add" id="btnAgregar">Agregar</button>
+          </div>
+        </div>
         <div id="gruposList"></div>
       </div>
 
       <!-- Súper -->
       <div id="segSuper" class="hidden">
-        <p class="hint">Sale de lo que te gusta. Al tildar algo comprado pasa a <b>En casa</b>, y eso usa "Preparate algo".</p>
         <div id="superList"></div>
       </div>
     </div>
@@ -944,7 +982,7 @@ const SECTORES = { verduleria: 'Verdulería', carniceria: 'Carnicería', lacteos
 async function cargarCatalogo() {
   const [g, a, i] = await Promise.all([
     sb.from('grupos').select('*').order('orden'),
-    sb.from('alimentos').select('alimento,nombre,grupo,orden,le_gusta,en_casa').order('orden'),
+    sb.from('alimentos').select('alimento,nombre,grupo,orden,le_gusta,en_casa,comprar,propio,porcion').order('orden'),
     sb.from('ideas').select('id,momento,texto,ingredientes,orden').order('orden'),
   ]);
   const err = g.error || a.error || i.error;
@@ -1053,51 +1091,167 @@ function cambiarSeg(seg) {
 }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => cambiarSeg(b.dataset.seg));
 
-async function marcarAlimento(id, campo, valor) {
-  const a = alimentoPorId(id); if (!a) return;
-  a[campo] = valor;
-  const { error } = await sb.from('alimentos').update({ [campo]: valor }).eq('alimento', id);
-  if (error) { a[campo] = !valor; toast('Error al guardar: ' + error.message); }
+// Guarda uno o varios campos de un alimento; si falla, vuelve atrás.
+async function guardarAlimento(id, cambios) {
+  const a = alimentoPorId(id); if (!a) return false;
+  const antes = {}; for (const k in cambios) antes[k] = a[k];
+  Object.assign(a, cambios);
+  const { error } = await sb.from('alimentos').update(cambios).eq('alimento', id);
+  if (error) { Object.assign(a, antes); toast('Error al guardar: ' + error.message); return false; }
+  return true;
 }
 
-// Mis alimentos: todos los del plan, por grupo, con su regla de porciones.
+// Mis alimentos: por grupo (plegable), con "me gusta" a la izquierda y "comprar" a la derecha.
+// Se ordenan arrastrando el ícono de la derecha. Los agregados por Juan (propio) se pueden borrar.
+function grupoAbierto(id) { try { return localStorage.getItem('grupoAbierto:' + id) === '1'; } catch (e) { return false; } }
+function setGrupoAbierto(id, v) { try { localStorage.setItem('grupoAbierto:' + id, v ? '1' : '0'); } catch (e) {} }
+const itemsDeGrupo = id => nutri.alimentos.filter(a => a.grupo === id).sort((x, y) => x.orden - y.orden);
+
 function renderAlimentos() {
   if (!nutri.grupos.length) { $('gruposList').innerHTML = `<div class="empty">No hay alimentos cargados del plan.</div>`; return; }
+  const sel = $('nuevoGrupo'), previo = sel.value;
+  // Analizar va primero y queda elegido por defecto: se carga rápido y Claude lo ubica después.
+  const opciones = [...nutri.grupos].sort((x, y) => (y.id === 'analizar') - (x.id === 'analizar'));
+  sel.innerHTML = opciones.map(g => `<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join('');
+  sel.value = previo || (opciones[0] || {}).id || '';
   $('gruposList').innerHTML = nutri.grupos.map(g => {
-    const items = nutri.alimentos.filter(a => a.grupo === g.id);
-    const n = items.filter(a => a.le_gusta).length;
-    return `<div class="card grupo"><h3>${esc(g.nombre)}</h3><p class="regla">${esc(g.regla || '')}</p>
-      ${items.map(a => `<label class="chk"><input type="checkbox" data-gusta="${a.alimento}" ${a.le_gusta ? 'checked' : ''}>${esc(a.nombre)}</label>`).join('')}
-      <p class="regla">${n} de ${items.length} marcados</p></div>`;
+    const items = itemsDeGrupo(g.id), abierto = grupoAbierto(g.id);
+    const n = items.filter(a => a.le_gusta).length, c = items.filter(a => a.comprar).length;
+    const fila = a => `<div class="alim" data-id="${esc(a.alimento)}">
+        <label><input type="checkbox" data-gusta="${esc(a.alimento)}" aria-label="Me gusta ${esc(a.nombre)}" ${a.le_gusta ? 'checked' : ''}><span class="alim-nom">${esc(a.nombre)}${a.propio ? '<span class="propio">agregado</span>' : ''}${a.porcion ? `<small>${esc(a.porcion)}</small>` : ''}</span></label>
+        ${a.propio ? `<button class="alim-del" data-del="${esc(a.alimento)}" aria-label="Borrar ${esc(a.nombre)}"><i data-lucide="trash-2"></i></button>` : ''}
+        <input type="checkbox" class="comprar" data-comprar="${esc(a.alimento)}" aria-label="Comprar ${esc(a.nombre)}" ${a.comprar ? 'checked' : ''}>
+        <span class="drag" data-drag aria-label="Mover ${esc(a.nombre)}"><i data-lucide="grip-vertical"></i></span>
+      </div>`;
+    return `<div class="card grupo${abierto ? ' abierto' : ''}" data-grupo="${esc(g.id)}">
+      <label class="todo"><span>Seleccionar</span><input type="checkbox" class="comprar" data-comprartodo="${esc(g.id)}" aria-label="Seleccionar todo ${esc(g.nombre)} para comprar" ${items.length && c === items.length ? 'checked' : ''}></label>
+      <button class="grupo-h" data-toggle="${esc(g.id)}" aria-expanded="${abierto}">
+        <div><h3>${esc(g.nombre)}</h3>${g.regla ? `<span class="grupo-regla">${esc(g.regla)}</span>` : ''}<span class="grupo-cnt">${n} de ${items.length} te gustan${c ? ` · <b>${c} a comprar</b>` : ''}</span></div>
+        <i data-lucide="chevron-down"></i>
+      </button>
+      <div class="grupo-body${abierto ? '' : ' hidden'}">
+        <div class="alim-head"><span>Me gusta</span><b>Comprar</b></div>
+        <div class="alim-list">${items.map(fila).join('')}</div>
+      </div>
+    </div>`;
   }).join('');
+  document.querySelectorAll('[data-comprartodo]').forEach(x => {
+    const it = itemsDeGrupo(x.dataset.comprartodo), c = it.filter(a => a.comprar).length;
+    x.indeterminate = c > 0 && c < it.length;
+  });
+  lucide.createIcons();
 }
+$('gruposList').addEventListener('click', async e => {
+  const t = e.target.closest('[data-toggle]');
+  if (t) { setGrupoAbierto(t.dataset.toggle, !grupoAbierto(t.dataset.toggle)); renderAlimentos(); return; }
+  const d = e.target.closest('[data-del]'); if (!d) return;
+  const a = alimentoPorId(d.dataset.del); if (!a) return;
+  // Primer toque: el tacho pasa a "Borrar" en rojo. Segundo toque (dentro de 4 s): borra.
+  if (!d.classList.contains('confirmar')) {
+    d.classList.add('confirmar'); d.textContent = 'Borrar';
+    setTimeout(() => { if (d.isConnected && d.classList.contains('confirmar')) renderAlimentos(); }, 4000);
+    return;
+  }
+  const { error } = await sb.from('alimentos').delete().eq('alimento', a.alimento);
+  if (error) { toast('Error al borrar: ' + error.message); return; }
+  nutri.alimentos = nutri.alimentos.filter(x => x !== a);
+  renderAlimentos();
+});
 $('gruposList').addEventListener('change', async e => {
-  const c = e.target.closest('[data-gusta]'); if (!c) return;
-  await marcarAlimento(c.dataset.gusta, 'le_gusta', c.checked);
+  const g = e.target.closest('[data-gusta]'), c = e.target.closest('[data-comprar]'), t = e.target.closest('[data-comprartodo]');
+  if (t) {
+    // Si estaban todos marcados, desmarca todos; si no, marca todos.
+    const it = itemsDeGrupo(t.dataset.comprartodo), valor = !it.every(a => a.comprar);
+    const { error } = await sb.from('alimentos').update({ comprar: valor }).eq('grupo', t.dataset.comprartodo);
+    if (error) toast('Error al guardar: ' + error.message); else it.forEach(a => a.comprar = valor);
+  }
+  else if (g) await guardarAlimento(g.dataset.gusta, { le_gusta: g.checked });
+  else if (c) await guardarAlimento(c.dataset.comprar, { comprar: c.checked });
+  else return;
   renderAlimentos();
 });
 
-// Súper: lo que te gusta y no está en casa, por sector. Al tildarlo pasa a "En casa".
+// Agregar un alimento propio al final del grupo elegido.
+function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'alimento'; }
+async function agregarAlimento() {
+  const nombre = $('nuevoNombre').value.trim().replace(/\s+/g, ' '), grupo = $('nuevoGrupo').value;
+  if (!nombre) { $('nuevoNombre').focus(); return toast('Escribí el nombre del alimento'); }
+  if (!grupo) { $('nuevoGrupo').focus(); return toast('Elegí el grupo'); }
+  if (nutri.alimentos.some(a => a.grupo === grupo && a.nombre.toLowerCase() === nombre.toLowerCase())) return toast('Ya está en ese grupo');
+  let id = 'p_' + slug(nombre), k = 2;
+  while (alimentoPorId(id)) id = 'p_' + slug(nombre) + '_' + k++;
+  const orden = Math.min(32000, Math.max(0, ...nutri.alimentos.map(a => a.orden || 0)) + 1);
+  const fila = { alimento: id, nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1), grupo, orden, propio: true };
+  $('btnAgregar').disabled = true;
+  const { data, error } = await sb.from('alimentos').insert(fila).select('alimento,nombre,grupo,orden,le_gusta,en_casa,comprar,propio,porcion').single();
+  $('btnAgregar').disabled = false;
+  if (error) return toast('Error al agregar: ' + error.message);
+  nutri.alimentos.push(data);
+  $('nuevoNombre').value = '';
+  setGrupoAbierto(grupo, true);
+  renderAlimentos();
+  toast(`${data.nombre} agregado`);
+}
+$('btnAgregar').onclick = agregarAlimento;
+$('nuevoNombre').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregarAlimento(); } });
+
+// Arrastrar para ordenar dentro del grupo (mouse y dedo, con pointer events).
+let arrastre = null;
+$('gruposList').addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h) return;
+  e.preventDefault();
+  const fila = h.closest('.alim');
+  arrastre = { fila, lista: fila.parentElement, scroll: fila.closest('.scroll'), antes: [...fila.parentElement.children].map(x => x.dataset.id) };
+  fila.classList.add('arrastrando');
+  h.setPointerCapture(e.pointerId);
+});
+$('gruposList').addEventListener('pointermove', e => {
+  if (!arrastre) return;
+  const { fila, lista, scroll } = arrastre, y = e.clientY;
+  const otras = [...lista.children].filter(x => x !== fila);
+  const siguiente = otras.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  if (siguiente) { if (fila.nextElementSibling !== siguiente) lista.insertBefore(fila, siguiente); }
+  else if (lista.lastElementChild !== fila) lista.appendChild(fila);
+  if (scroll) { const r = scroll.getBoundingClientRect(); if (y < r.top + 70) scroll.scrollTop -= 10; else if (y > r.bottom - 70) scroll.scrollTop += 10; }
+});
+async function soltar() {
+  if (!arrastre) return;
+  const { fila, lista, antes } = arrastre; arrastre = null;
+  fila.classList.remove('arrastrando');
+  const ids = [...lista.children].map(x => x.dataset.id);
+  if (ids.join() === antes.join()) return;
+  const items = ids.map(alimentoPorId);
+  let valores = items.map(a => a.orden || 0).sort((x, y) => x - y);
+  if (new Set(valores).size !== valores.length) valores = items.map((_, i) => valores[0] + i);
+  const cambios = items.map((a, i) => ({ a, orden: valores[i] })).filter(x => x.a.orden !== x.orden);
+  cambios.forEach(x => x.a.orden = x.orden);
+  const res = await Promise.all(cambios.map(x => sb.from('alimentos').update({ orden: x.orden }).eq('alimento', x.a.alimento)));
+  const err = res.find(r => r.error);
+  if (err) { toast('Error al guardar el orden: ' + err.error.message); await cargarCatalogo(); renderAlimentos(); }
+}
+$('gruposList').addEventListener('pointerup', soltar);
+$('gruposList').addEventListener('pointercancel', soltar);
+
+// Súper: lo marcado para comprar, por sector. Al tildarlo (comprado) sale de la lista y pasa a "En casa".
 function renderSuper() {
-  const gusta = nutri.alimentos.filter(a => a.le_gusta);
-  if (!gusta.length) { $('superList').innerHTML = `<div class="empty">Primero marcá en <b>Mis alimentos</b> lo que te gusta.</div>`; return; }
   const sectorDe = a => (nutri.grupos.find(g => g.id === a.grupo) || {}).sector || 'almacen';
-  const fila = a => `<label class="chk"><input type="checkbox" data-casa="${a.alimento}" ${a.en_casa ? 'checked' : ''}>${esc(a.nombre)}</label>`;
-  const comprar = gusta.filter(a => !a.en_casa), enCasa = nutri.alimentos.filter(a => a.en_casa);
+  const comprar = nutri.alimentos.filter(a => a.comprar), enCasa = nutri.alimentos.filter(a => a.en_casa && !a.comprar);
   let html = '';
   if (comprar.length) {
     html += `<div class="super-h">Para comprar · ${comprar.length}</div>`;
     for (const [sec, nombre] of Object.entries(SECTORES)) {
       const items = comprar.filter(a => sectorDe(a) === sec);
-      if (items.length) html += `<div class="card grupo"><h3>${nombre}</h3>${items.map(fila).join('')}</div>`;
+      if (items.length) html += `<div class="card grupo"><h3>${nombre}</h3>${items.map(a => `<label class="chk"><input type="checkbox" data-comprado="${esc(a.alimento)}">${esc(a.nombre)}</label>`).join('')}</div>`;
     }
-  } else html += `<div class="card grupo"><h3>No te falta nada</h3><p class="regla">Todo lo que te gusta está en casa.</p></div>`;
-  if (enCasa.length) html += `<div class="super-h">En casa · destildá lo que se termine</div><div class="card grupo">${enCasa.map(fila).join('')}</div>`;
+  } else html += `<div class="card grupo"><h3>No hay nada para comprar</h3><p class="regla">Marcalo en <b>Mis alimentos</b>, en la casilla de la derecha.</p></div>`;
+  if (enCasa.length) html += `<div class="super-h">En casa · destildá lo que se termine</div><div class="card grupo">${enCasa.map(a => `<label class="chk"><input type="checkbox" data-casa="${esc(a.alimento)}" checked>${esc(a.nombre)}</label>`).join('')}</div>`;
   $('superList').innerHTML = html;
 }
 $('superList').addEventListener('change', async e => {
-  const c = e.target.closest('[data-casa]'); if (!c) return;
-  await marcarAlimento(c.dataset.casa, 'en_casa', c.checked);
+  const b = e.target.closest('[data-comprado]'), c = e.target.closest('[data-casa]');
+  if (b) await guardarAlimento(b.dataset.comprado, { comprar: false, en_casa: true });
+  else if (c) await guardarAlimento(c.dataset.casa, { en_casa: c.checked });
+  else return;
   renderSuper();
 });
 
