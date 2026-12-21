@@ -189,7 +189,7 @@ begin
   foreach t in array array['perfil','pesos','comidas','agua','grupos','alimentos','ideas','plan_dia','sesiones','series','analiticas','analitica_valores'] loop
     execute format('alter table salud.%I enable row level security', t);
     execute format('drop policy if exists %I on salud.%I', t || '_propias', t);
-    execute format('create policy %I on salud.%I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t || '_propias', t);
+    execute format('create policy %I on salud.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t || '_propias', t);
     execute format('grant select, insert, update, delete on salud.%I to authenticated', t);
     execute format('grant all on salud.%I to service_role', t);
   end loop;
@@ -215,8 +215,8 @@ on conflict (id) do nothing;
 drop policy if exists "salud_fotos_propias" on storage.objects;
 create policy "salud_fotos_propias" on storage.objects
   for all to authenticated
-  using (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = auth.uid()::text)
-  with check (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'salud-fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- ---------------------------------------------------------------------
 -- PASOS MANUALES después de correr este SQL (una vez por proyecto):
