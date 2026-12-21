@@ -534,7 +534,10 @@
     <div class="scroll" id="viewResumen">
       <div class="top-row">
         <div class="eyebrow" id="resumenEyebrow"></div>
-        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+          <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
+        </div>
       </div>
       <div class="title">Resumen</div>
       <div class="section-h"><h2>Nutrición</h2></div>
@@ -550,6 +553,7 @@
         <div class="top-actions">
           <button class="icon-btn" id="btnHist" aria-label="Historial de comidas"><i data-lucide="history"></i></button>
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+          <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
       <div class="title">Nutrición</div>
@@ -635,7 +639,10 @@
     <div class="scroll hidden" id="viewGym">
       <div class="top-row">
         <div class="eyebrow">Entrenamiento</div>
-        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+          <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
+        </div>
       </div>
       <div class="title">Gym</div>
 
@@ -673,6 +680,7 @@
         <div class="top-actions">
           <button class="icon-btn" id="btnLogout" aria-label="Salir"><i data-lucide="log-out"></i></button>
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+          <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
       <div class="title">Perfil</div>
@@ -724,7 +732,10 @@
     <div class="scroll hidden" id="viewAnaliticas">
       <div class="top-row">
         <div class="eyebrow">Laboratorio</div>
-        <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
+          <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
+        </div>
       </div>
       <div class="title">Analíticas</div>
       <div id="anaResumen"></div>
@@ -2124,6 +2135,8 @@ function aplicarTema(t) {
   });
   if (window.lucide) lucide.createIcons();
 }
+// Recargar: trae los datos nuevos (ej. una comida recién analizada) y la última versión publicada.
+document.querySelectorAll('.reload-btn').forEach(b => b.onclick = () => location.reload());
 document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('tema', t); } catch (e) {}
