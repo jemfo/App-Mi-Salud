@@ -256,7 +256,7 @@
   .plato-ref i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   .agua-val { font-size: 24px; font-weight: 800; color: var(--t-merienda); font-variant-numeric: tabular-nums; }
   .vasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .vaso { height: 44px; display: grid; place-items: center; color: var(--card-2); }
+  .vaso { height: 38px; display: grid; place-items: center; color: var(--card-2); }
   .vaso svg { width: 26px; height: 26px; }
   .vaso.lleno { color: var(--t-merienda); }
 
@@ -1008,6 +1008,7 @@ async function cargarDia() {
     sb.from('comidas').select('fecha').gte('fecha', lunes).lte('fecha', domingo),
     sb.from('plan_dia').select('tipo,idea,hecha').eq('fecha', f),
     sb.from('agua').select('vasos').eq('fecha', f).maybeSingle(),
+    cargarMetaAgua(),
   ]);
   if (dia.error) { toast('Error al cargar: ' + dia.error.message); return; }
   state.comidasDia = dia.data;
@@ -1068,7 +1069,14 @@ function renderHoy() {
 // ---------- Nutrición: ideas del día, agua, Mis alimentos, Súper y Preparate algo ----------
 // Grupos, alimentos e ideas salen del plan de la nutricionista cargado en Supabase (no viven en el código).
 const nutri = { grupos: [], alimentos: [], ideas: [], planDia: {}, vasos: 0, seg: 'hoy', prepMomento: 'almuerzo' };
-const VASOS_META = 8; // 8 vasos de 250 ml = 2 litros
+// Meta de agua según el último peso del Perfil: 30 ml por kilo, en vasos de 250 ml (entre 8 y 16).
+// Sin peso cargado queda en 8 vasos (2 L).
+let VASOS_META = 8;
+const litros = v => (v * 0.25).toLocaleString('es-AR');
+async function cargarMetaAgua() {
+  const { data } = await sb.from('pesos').select('peso_kg').order('fecha', { ascending: false }).limit(1).maybeSingle();
+  if (data && data.peso_kg) VASOS_META = Math.min(16, Math.max(8, Math.round(Number(data.peso_kg) * 0.03 / 0.25)));
+}
 const TIPOS_DIA = [
   { id: 'desayuno', nombre: 'Desayuno', momento: 'desayuno' },
   { id: 'almuerzo', nombre: 'Almuerzo', momento: 'almuerzo' },
@@ -1158,10 +1166,10 @@ $('ideasList').addEventListener('click', e => {
   guardarPlan(t.id, lista[(i + 1) % lista.length].texto, false);
 });
 
-// Agua: 8 vasos. Tocar un vaso llena hasta ahí; tocar el último lleno lo vacía.
+// Agua: la meta en vasos sale del peso (VASOS_META). Tocar un vaso llena hasta ahí; tocar el último lleno lo vacía.
 function renderAgua() {
   const v = nutri.vasos;
-  $('aguaVal').textContent = `${(v * 0.25).toLocaleString('es-AR')} / 2 L`;
+  $('aguaVal').textContent = `${litros(v)} / ${litros(VASOS_META)} L`;
   $('vasos').innerHTML = Array.from({ length: VASOS_META }, (_, i) =>
     `<button class="vaso ${i < v ? 'lleno' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'}" aria-pressed="${i < v}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg></button>`).join('');
@@ -1969,6 +1977,7 @@ async function cargarResumen() {
     sb.from('plan_dia').select('fecha,hecha').in('fecha', [ayer, hoy]),
     sb.from('agua').select('fecha,vasos').in('fecha', [ayer, hoy]),
     cargarCalendario(),
+    cargarMetaAgua(),
   ]);
   const err = c.error || p.error || a.error;
   if (err) { toast('Error al cargar el resumen: ' + err.message); return; }
@@ -1993,7 +2002,7 @@ function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
     <div class="res-dia-h"><b>${nombre}</b><span>${fechaLarga(f)}</span></div>
     <div class="res-fila"><i data-lucide="list-checks" style="color:var(--c-nutri)"></i>Plan del día<span class="v">${hechas} de ${TIPOS_DIA.length}</span></div>
     <div class="res-barra"><i style="width:${pct(hechas, TIPOS_DIA.length)}%;background:var(--c-nutri)"></i></div>
-    <div class="res-fila"><i data-lucide="glass-water" style="color:var(--t-merienda)"></i>Agua<span class="v">${(vasos * 0.25).toLocaleString('es-AR')} / 2 L</span></div>
+    <div class="res-fila"><i data-lucide="glass-water" style="color:var(--t-merienda)"></i>Agua<span class="v">${litros(vasos)} / ${litros(VASOS_META)} L</span></div>
     <div class="res-barra"><i style="width:${pct(vasos, VASOS_META)}%;background:var(--t-merienda)"></i></div>
     <div class="res-fila"><i data-lucide="camera" style="color:var(--t-cena)"></i>Comidas${comidas.length ? ` · ${comidas.length}` : ''}<span class="v">${comidasTxt}</span></div>
     ${kcal ? `<div class="res-fila"><i data-lucide="flame" style="color:var(--t-desayuno)"></i>Calorías analizadas<span class="v">${fmtNum(kcal)} kcal</span></div>` : ''}
