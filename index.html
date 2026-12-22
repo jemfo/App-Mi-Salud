@@ -1438,7 +1438,7 @@ const EJ = {
     prep: 'Banco plano. Sentate con las mancuernas sobre los muslos y acostate llevándolas al pecho. Pies firmes en el piso.',
     claves: ['Juntá los omóplatos y llevalos hacia abajo antes de empezar', 'Bajá controlado hasta la altura del pecho, con los codos a unos 45° del cuerpo', 'Empujá hacia arriba sin chocar las mancuernas', 'Soltá el aire al subir'],
     errores: ['Codos abiertos a 90°, en línea con los hombros', 'Rebotar abajo', 'Despegar la cadera del banco'] },
-  remo_polea: { nombre: 'Remo sentado en polea baja', musc: ['dorsales', 'espalda_alta', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+  remo_polea: { nombre: 'Remo bajo en polea', musc: ['dorsales', 'espalda_alta', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 25,
     prep: 'Polea baja con agarre en V (triángulo). Sentado, pies en los apoyos y rodillas apenas flexionadas.',
     claves: ['Espalda recta y pecho alto todo el tiempo', 'Llevá el agarre hacia el ombligo juntando los omóplatos', 'Codos pegados al cuerpo', 'Volvé estirando los brazos sin encorvarte'],
     errores: ['Balancear el torso para tirar', 'Subir los hombros hacia las orejas', 'Redondear la espalda al volver'] },
@@ -1454,7 +1454,7 @@ const EJ = {
     prep: 'De pie, pies al ancho de cadera, una mancuerna en cada mano delante de los muslos.',
     claves: ['Rodillas apenas flexionadas y quietas durante todo el movimiento', 'Llevá la cadera hacia atrás y bajá las mancuernas pegadas a las piernas', 'Bajá hasta la mitad de la tibia o hasta sentir el estiramiento atrás del muslo, con la espalda recta', 'Subí empujando la cadera hacia adelante y apretando glúteos'],
     errores: ['Redondear la espalda', 'Flexionar mucho las rodillas: se vuelve una sentadilla', 'Bajar hasta el piso: no hace falta'] },
-  jalon: { nombre: 'Jalón al pecho', musc: ['dorsales', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+  jalon: { nombre: 'Jalón al pecho', musc: ['dorsales', 'biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 30,
     prep: 'Ajustá el apoyo de muslos para quedar firme. Agarrá la barra un poco más ancho que los hombros, palmas hacia adelante.',
     claves: ['Pecho alto, torso apenas inclinado hacia atrás', 'Bajá la barra hasta arriba del pecho llevando los codos hacia abajo', 'Juntá los omóplatos abajo', 'Subí controlado hasta estirar los brazos'],
     errores: ['Bajar la barra por detrás de la nuca', 'Balancearse para bajarla', 'Subir los hombros'] },
@@ -1486,11 +1486,11 @@ const EJ = {
     prep: 'Rodilla y mano del mismo lado apoyadas en un banco plano, espalda recta paralela al piso. Mancuerna en la otra mano, brazo estirado.',
     claves: ['Llevá la mancuerna hacia la cadera, no hacia el hombro', 'Codo pegado al cuerpo', 'Bajá estirando el brazo por completo', 'Espalda quieta, sin girar el torso'],
     errores: ['Girar el torso para subir', 'Tirar con el brazo en vez de la espalda', 'Redondear la espalda'] },
-  curl: { nombre: 'Curl de bíceps con mancuernas', musc: ['biceps'], tipo: 'reps', equipo: 'mancuerna', paso: 1,
+  curl: { nombre: 'Curl alternado con mancuernas', musc: ['biceps'], tipo: 'reps', equipo: 'mancuerna', paso: 1, inicial: 6,
     prep: 'De pie, una mancuerna en cada mano, palmas hacia adelante, codos al costado del cuerpo.',
     claves: ['Codos quietos pegados al cuerpo', 'Subí hasta la altura de los hombros', 'Bajá lento hasta estirar el brazo', 'Sin balancear el cuerpo'],
     errores: ['Balancearse para subir', 'Adelantar los codos', 'Bajar a medias'] },
-  triceps_polea: { nombre: 'Extensión de tríceps en polea', musc: ['triceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+  triceps_polea: { nombre: 'Tríceps en polea', musc: ['triceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 20,
     prep: 'Polea alta con soga o barra recta. De pie, frente a la máquina, torso apenas inclinado.',
     claves: ['Codos pegados al cuerpo y quietos', 'Empujá hacia abajo hasta estirar los brazos', 'Volvé hasta que los antebrazos queden paralelos al piso', 'Hombros abajo'],
     errores: ['Mover los codos hacia adelante', 'Usar el peso del cuerpo', 'Subir de más'] },
@@ -1498,6 +1498,63 @@ const EJ = {
     prep: 'De costado, apoyado en un antebrazo (codo debajo del hombro) y en el borde del pie. Para empezar, podés apoyar las rodillas.',
     claves: ['Cuerpo en línea recta de la cabeza a los pies', 'Cadera arriba, sin que caiga', 'Apretá abdomen', 'Respirá normal'],
     errores: ['Cadera caída', 'Codo lejos del hombro', 'Girar el torso hacia el piso'] },
+  abdominales: { nombre: 'Abdominales en circuito', musc: ['abdomen', 'oblicuos'], tipo: 'circuito', equipo: 'corporal',
+    partes: [{ ej: 'abd_altos', reps: 15 }, { ej: 'abd_bajos', reps: 15 }, { ej: 'plancha', seg: 60 }],
+    prep: 'Colchoneta en el piso. Es tu entrada en calor: 3 vueltas seguidas de abdominales altos, bajos y plancha, con un descanso corto entre vueltas.',
+    claves: ['Altos: subí los hombros despegando la espalda alta, sin tirar del cuello', 'Bajos: subí las piernas con la espalda baja pegada al piso', 'Plancha: cuerpo recto de la cabeza a los talones', 'Soltá el aire en cada esfuerzo'],
+    errores: ['Tirar de la cabeza con las manos', 'Arquear la zona lumbar en los bajos', 'Cadera caída en la plancha'] },
+  abd_altos: { nombre: 'Abdominales altos', musc: ['abdomen'], tipo: 'reps', equipo: 'corporal',
+    prep: 'Boca arriba, rodillas flexionadas y pies apoyados. Manos detrás de la cabeza o cruzadas en el pecho.',
+    claves: ['Mirá al techo, con el mentón separado del pecho', 'Subí despegando los omóplatos del piso', 'Soltá el aire al subir', 'Bajá lento sin apoyar del todo la cabeza'],
+    errores: ['Tirar del cuello con las manos', 'Subir con impulso', 'Despegar la espalda baja'] },
+  abd_bajos: { nombre: 'Abdominales bajos', musc: ['abdomen'], tipo: 'reps', equipo: 'corporal',
+    prep: 'Boca arriba, manos debajo de la cola o a los costados, piernas juntas.',
+    claves: ['Espalda baja pegada al piso todo el tiempo', 'Subí las piernas hasta 90°', 'Bajá lento sin tocar el piso', 'Si cuesta mucho, flexioná un poco las rodillas'],
+    errores: ['Arquear la zona lumbar', 'Bajar las piernas de golpe', 'Usar impulso'] },
+  press_banca: { nombre: 'Press de pecho en banco plano con barra', musc: ['pecho', 'triceps', 'hombros'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 20,
+    prep: 'Acostado en el banco plano con los ojos debajo de la barra. Agarre un poco más ancho que los hombros, pies firmes en el piso.',
+    claves: ['Juntá los omóplatos y llevalos hacia abajo', 'Bajá la barra controlada hasta la mitad del pecho', 'Codos a unos 45° del cuerpo', 'Empujá hacia arriba soltando el aire'],
+    errores: ['Rebotar la barra en el pecho', 'Despegar la cadera del banco', 'Codos abiertos a 90°'] },
+  apertura: { nombre: 'Apertura en máquina', musc: ['pecho', 'hombros'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 20,
+    prep: 'Asiento a una altura en que los agarres queden a la altura del pecho. Espalda apoyada en el respaldo.',
+    claves: ['Codos apenas flexionados y fijos', 'Juntá los brazos adelante apretando el pecho', 'Volvé lento hasta sentir el estiramiento', 'Hombros abajo y atrás'],
+    errores: ['Despegar la espalda del respaldo', 'Volver de golpe', 'Estirar de más hacia atrás'] },
+  press_frances: { nombre: 'Press francés sentado a una mano', musc: ['triceps'], tipo: 'reps', equipo: 'mancuerna', paso: 1, lado: true,
+    prep: 'Sentado en un banco con apoyo dorso lumbar. Una mancuerna en una mano, brazo estirado arriba de la cabeza.',
+    claves: ['El codo apunta al techo y queda quieto', 'Bajá la mancuerna detrás de la cabeza doblando solo el codo', 'Subí estirando el brazo', 'Abdomen firme y espalda apoyada'],
+    errores: ['Abrir el codo hacia afuera', 'Arquear la espalda', 'Bajar demasiado rápido'] },
+  camilla_femorales: { nombre: 'Camilla de femorales', musc: ['isquios'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Boca abajo en la camilla, el rodillo apoyado arriba de los talones y las rodillas apenas fuera del borde.',
+    claves: ['Cadera pegada a la camilla', 'Llevá los talones hacia la cola', 'Apretá 1 segundo arriba', 'Bajá lento sin soltar el peso'],
+    errores: ['Levantar la cadera', 'Bajar de golpe', 'Usar impulso'] },
+  gemelo_sentado: { nombre: 'Gemelo sentado', musc: ['pantorrillas'], tipo: 'reps', equipo: 'maquina', paso: 2.5, reps: [12, 15],
+    prep: 'Sentado en la máquina, la almohadilla sobre los muslos cerca de las rodillas y la punta de los pies en el borde de la plataforma.',
+    claves: ['Subí los talones lo más alto que puedas', 'Apretá 1 segundo arriba', 'Bajá hasta sentir el estiramiento', 'Movimiento lento y completo'],
+    errores: ['Recorrido corto', 'Rebotar abajo', 'Hacerlo rápido'] },
+  curl_barra: { nombre: 'Curl de bíceps con barra', musc: ['biceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5, inicial: 15,
+    prep: 'De pie, barra tomada con las palmas hacia adelante al ancho de los hombros, codos al costado del cuerpo.',
+    claves: ['Codos quietos pegados al cuerpo', 'Subí la barra hasta los hombros', 'Bajá lento hasta estirar los brazos', 'Sin balancear el cuerpo'],
+    errores: ['Balancearse con la espalda', 'Adelantar los codos', 'Bajar a medias'] },
+  sillon_cuadriceps: { nombre: 'Sillón de cuádriceps', musc: ['cuadriceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Rodilla alineada con el eje de la máquina, rodillo apoyado arriba del tobillo. Agarrate de los costados.',
+    claves: ['Estirá las piernas por completo', 'Apretá 1 segundo arriba', 'Bajá lento', 'Espalda apoyada en el respaldo'],
+    errores: ['Patear con impulso', 'Despegar la cola del asiento', 'Bajar de golpe'] },
+  sentadilla: { nombre: 'Sentadilla con barra', musc: ['cuadriceps', 'gluteos', 'lumbares'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Barra apoyada arriba de la espalda (no en el cuello). Pies al ancho de los hombros, puntas apenas abiertas. Si es en máquina Smith, pies un poco adelante.',
+    claves: ['Pecho alto y mirada al frente', 'Bajá llevando la cadera atrás, como para sentarte', 'Rodillas en la línea de los pies', 'Subí empujando con todo el pie'],
+    errores: ['Rodillas hacia adentro', 'Redondear la espalda', 'Despegar los talones'] },
+  prensa: { nombre: 'Prensa 45°', musc: ['cuadriceps', 'gluteos'], tipo: 'reps', equipo: 'maquina', paso: 5,
+    prep: 'Espalda y cola apoyadas en el respaldo. Pies al ancho de la cadera en el medio de la plataforma.',
+    claves: ['Bajá hasta que las rodillas queden a 90°', 'La cola no se despega del asiento', 'Empujá con todo el pie', 'No bloquees las rodillas arriba'],
+    errores: ['Bajar tanto que se despega la cola', 'Rodillas hacia adentro', 'Bloquear las rodillas'] },
+  femorales_sentado: { nombre: 'Femorales sentado', musc: ['isquios'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
+    prep: 'Sentado, rodilla alineada con el eje de la máquina, rodillo apoyado detrás de los tobillos y el apoyo de muslos ajustado.',
+    claves: ['Llevá los talones hacia abajo y atrás', 'Apretá 1 segundo al final', 'Volvé lento', 'Espalda apoyada'],
+    errores: ['Volver de golpe', 'Despegar la cola', 'Recorrido corto'] },
+  aductores: { nombre: 'Aductores en máquina', musc: ['aductores'], tipo: 'reps', equipo: 'maquina', paso: 2.5, reps: [12, 15],
+    prep: 'Sentado con la espalda apoyada, almohadillas en la cara interna de las rodillas. Empezá con poca apertura.',
+    claves: ['Juntá las piernas apretando la cara interna del muslo', 'Apretá 1 segundo al final', 'Volvé lento', 'Espalda apoyada'],
+    errores: ['Abrir de más al volver', 'Hacerlo con impulso', 'Despegar la espalda'] },
   cardio: { nombre: 'Cardio: cinta inclinada o bici', musc: ['cuadriceps', 'pantorrillas'], tipo: 'min', equipo: 'maquina',
     prep: 'Cinta con inclinación de 5 a 10 % a paso firme, o bicicleta con resistencia media.',
     claves: ['Ritmo en el que puedas hablar con frases cortas', 'En la cinta, no te agarres de las barandas', 'Mantené el ritmo todo el tiempo', 'Tomá agua al terminar'],
@@ -1505,19 +1562,21 @@ const EJ = {
 };
 
 const MUSC_NOMBRE = { pecho: 'Pecho', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', abdomen: 'Abdomen', oblicuos: 'Oblicuos',
-  cuadriceps: 'Cuádriceps', gluteos: 'Glúteos', isquios: 'Isquiotibiales', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', lumbares: 'Zona lumbar', pantorrillas: 'Pantorrillas' };
+  cuadriceps: 'Cuádriceps', gluteos: 'Glúteos', isquios: 'Isquiotibiales', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', lumbares: 'Zona lumbar', pantorrillas: 'Pantorrillas', aductores: 'Aductores' };
 
-// Rutina: 3 días que rotan A → B → C. principal: 3 series las 2 primeras semanas, después 4.
+// Rutina (22/12/2026): basada en la del gimnasio de Juan. 3 días que rotan A → B → C.
+// Arranca con abdominales (son la entrada en calor: va caminando al gimnasio, 15 min).
+// principal: 4 series de 8 a 10 con 2 min de descanso. El resto: 3 de 10 a 12 con 75 s.
 const RUTINA = {
-  A: { nombre: 'Día A', foco: 'Piernas, pecho y espalda', items: [
-    { ej: 'calentamiento', min: 5 }, { ej: 'goblet', principal: true }, { ej: 'press_pecho', principal: true }, { ej: 'remo_polea', principal: true },
-    { ej: 'vuelos' }, { ej: 'plancha', seg: 30 }, { ej: 'cardio', min: 20 } ] },
-  B: { nombre: 'Día B', foco: 'Cadera, espalda y hombros', items: [
-    { ej: 'calentamiento', min: 5 }, { ej: 'rumano', principal: true }, { ej: 'jalon', principal: true }, { ej: 'press_hombros', principal: true },
-    { ej: 'hip_thrust' }, { ej: 'face_pull' }, { ej: 'dead_bug', reps: [8, 10] } ] },
-  C: { nombre: 'Día C', foco: 'Piernas, pecho y brazos', items: [
-    { ej: 'calentamiento', min: 5 }, { ej: 'zancadas', principal: true }, { ej: 'press_inclinado', principal: true }, { ej: 'remo_mancuerna', principal: true },
-    { ej: 'curl' }, { ej: 'triceps_polea' }, { ej: 'plancha_lateral', seg: 20 }, { ej: 'cardio', min: 20 } ] },
+  A: { nombre: 'Día 1', foco: 'Pecho, tríceps y femorales', items: [
+    { ej: 'abdominales' }, { ej: 'press_banca', principal: true }, { ej: 'press_inclinado' }, { ej: 'apertura' },
+    { ej: 'triceps_polea' }, { ej: 'press_frances' }, { ej: 'camilla_femorales' }, { ej: 'gemelo_sentado' } ] },
+  B: { nombre: 'Día 2', foco: 'Espalda, bíceps y cuádriceps', items: [
+    { ej: 'abdominales' }, { ej: 'jalon', principal: true }, { ej: 'remo_polea', principal: true }, { ej: 'curl_barra' },
+    { ej: 'curl' }, { ej: 'sillon_cuadriceps' }, { ej: 'face_pull', reps: [12, 15] } ] },
+  C: { nombre: 'Día 3', foco: 'Piernas y hombros', items: [
+    { ej: 'abdominales' }, { ej: 'sentadilla', principal: true }, { ej: 'prensa' }, { ej: 'femorales_sentado' },
+    { ej: 'aductores' }, { ej: 'press_hombros' }, { ej: 'vuelos', reps: [12, 15] } ] },
 };
 const ORDEN_DIAS = ['A', 'B', 'C'];
 
@@ -1527,14 +1586,15 @@ const gym = { sesiones: [], series: [], semana: 1, dia: 'A', diaElegido: null, p
 function dosis(item) {
   const e = EJ[item.ej];
   if (e.tipo === 'min') return { series: 1, min: item.min, max: item.min, descanso: 0, unidad: 'min' };
+  if (e.tipo === 'circuito') return { series: 3, descanso: 75, unidad: 'vueltas' };
   if (e.tipo === 'seg') return { series: 3, min: item.seg, max: item.seg + 15, descanso: 45, unidad: 'seg' };
-  const rango = item.reps || (item.principal ? [8, 12] : [10, 12]);
-  const series = item.principal && gym.semana > 2 ? 4 : 3;
-  return { series, min: rango[0], max: rango[1], descanso: item.principal ? 90 : 60, unidad: 'reps' };
+  const rango = item.reps || e.reps || (item.principal ? [8, 10] : [10, 12]);
+  return { series: item.principal ? 4 : 3, min: rango[0], max: rango[1], descanso: item.principal ? 120 : 75, unidad: 'reps' };
 }
 function textoDosis(item) {
   const d = dosis(item), e = EJ[item.ej];
   if (d.unidad === 'min') return `${d.min} min`;
+  if (d.unidad === 'vueltas') return `${d.series} vueltas: ` + e.partes.map(p => p.seg ? `${p.seg} s de ${EJ[p.ej].nombre.toLowerCase()}` : `${p.reps} ${EJ[p.ej].nombre.toLowerCase().replace('abdominales ', '')}`).join(', ');
   const lado = e.lado ? ' por lado' : '';
   return d.unidad === 'seg' ? `${d.series} × ${d.min} s${lado}` : `${d.series} × ${d.min}-${d.max}${lado}`;
 }
@@ -1543,8 +1603,9 @@ function textoDosis(item) {
 // Llegó al tope en todas las series (o le resultó fácil) → sube. Le costó y no llegó al mínimo → baja.
 function sugerencia(item) {
   const e = EJ[item.ej], d = dosis(item);
-  if (e.tipo === 'min') return null;
+  if (e.tipo === 'min' || e.tipo === 'circuito') return null;
   const previas = gym.series.filter(s => s.ejercicio === item.ej);
+  if (!previas.length && e.inicial) return { peso: e.inicial, primera: true, texto: `Arrancá con tu peso del gimnasio: ${fmtPeso(e.inicial)} kg` };
   if (!previas.length) return { peso: null, primera: true, texto: e.equipo === 'corporal' ? '' : 'Primera vez: elegí un peso con el que llegues justo a ' + d.max };
   const ultimaSes = previas[0].sesion_id;
   const ss = previas.filter(s => s.sesion_id === ultimaSes);
@@ -1588,7 +1649,7 @@ function renderGym() {
   const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
   const nGym = semana.filter(x => x.tipo === 'gym').length;
   $('gymPlanT').textContent = `${nGym} de ${dias} días`;
-  $('gymPlanSub').textContent = `Semana ${gym.semana} del plan` + (gym.semana <= 2 ? ' · 3 series para arrancar' : '');
+  $('gymPlanSub').textContent = `Semana ${gym.semana} del plan`;
   const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   $('gymSemana').innerHTML = LETRAS.map((l, i) => {
     const f = sumarDias(lunes, i);
@@ -1645,7 +1706,7 @@ function svgCuerpo(musc) {
     ${base(30)}${base(90)}
     ${par('hombros', 19, 41, 26, 5, 4)}<ellipse class="${on('pecho')}" cx="30" cy="31" rx="10" ry="5.5"/>
     ${par('biceps', 15, 45, 39, 3, 7)}<rect class="${on('abdomen')}" x="25" y="38" width="10" height="19" rx="3"/>
-    ${par('oblicuos', 21.5, 38.5, 47, 2.5, 7)}${par('cuadriceps', 25, 35, 74, 5, 13)}${par('pantorrillas', 25, 35, 102, 3.5, 9)}
+    ${par('oblicuos', 21.5, 38.5, 47, 2.5, 7)}${par('cuadriceps', 25, 35, 74, 5, 13)}${par('aductores', 28.5, 31.5, 70, 1.8, 8)}${par('pantorrillas', 25, 35, 102, 3.5, 9)}
     <ellipse class="${on('espalda_alta')}" cx="90" cy="24" rx="10" ry="4.5"/>${par('hombros', 79, 101, 26, 5, 4)}
     ${par('dorsales', 84, 96, 38, 6, 9)}${par('triceps', 75, 105, 39, 3, 7)}<rect class="${on('lumbares')}" x="86" y="47" width="8" height="8" rx="2"/>
     ${par('gluteos', 85, 95, 62, 5.5, 5.5)}${par('isquios', 85, 95, 80, 4.5, 11)}${par('pantorrillas', 85, 95, 103, 3.5, 9)}
@@ -1697,7 +1758,7 @@ $('fichaClose').onclick = cerrarFicha;
 $('fichaBg').onclick = e => { if (e.target === $('fichaBg')) cerrarFicha(); };
 
 // ---------- Modo entrenando ----------
-const ses = { id: null, dia: 'A', items: [], idx: 0, serie: 1, hechas: [], inicio: 0, timer: null, fin: 0, sensacion: 'justo', reps: 10, peso: 0 };
+const ses = { id: null, dia: 'A', items: [], idx: 0, serie: 1, hechas: [], inicio: 0, timer: null, fin: 0, sensacion: 'justo', reps: 10, peso: 0, circ: [] };
 
 $('btnEmpezar').onclick = async () => {
   const dia = gym.diaElegido || gym.dia;
@@ -1715,6 +1776,8 @@ function entrarEjercicio() {
   ses.serie = 1; ses.hechas = [];
   ses.reps = d.unidad === 'seg' ? (s && s.objetivo) || d.min : d.max;
   ses.peso = s && s.peso != null ? s.peso : 0;
+  // Circuito: cada parte arranca con lo que hizo la última vez (o lo indicado).
+  if (d.unidad === 'vueltas') ses.circ = EJ[it.ej].partes.map(p => { const u = gym.series.find(x => x.ejercicio === p.ej); return u ? Number(u.reps) : (p.seg || p.reps); });
   renderEjercicio();
   if (vozAuto(it.ej)) leerTecnica(it.ej);
 }
@@ -1732,6 +1795,15 @@ function renderEjercicio() {
     cuerpo = `<div class="descanso"><div class="reloj" id="sesReloj">${d.min}:00</div><p>${it.ej === 'cardio' ? 'Cardio al final de la sesión' : 'Movilidad antes de empezar'}</p>
       <button class="btn-secondary gym" id="sesCrono"><i data-lucide="timer"></i>Iniciar ${d.min} min</button></div>
       <button class="btn-gym" id="sesHecho">Hecho ✓</button>`;
+  } else if (d.unidad === 'vueltas') {
+    cuerpo = `<div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">Vuelta ${ses.serie} de ${d.series}</div>
+      ${ses.hechas.length ? `<div class="ses-hechas">${ses.hechas.map((h, i) => `<span>Vuelta ${i + 1} ✓</span>`).join('')}</div>` : ''}
+      <div class="steppers" style="grid-template-columns:1fr">
+        ${e.partes.map((p, i) => `<div class="stepper"><div class="lbl-s">${EJ[p.ej].nombre}${p.seg ? ' (segundos)' : ''}</div>
+          <div class="sv"><button data-cpaso="${i}:-1" aria-label="Menos">−</button><input id="sesC${i}" inputmode="numeric" value="${ses.circ[i]}" aria-label="${EJ[p.ej].nombre}"><button data-cpaso="${i}:1" aria-label="Más">+</button></div></div>`).join('')}
+      </div>
+      ${e.partes.some(p => p.seg) ? `<button class="btn-secondary gym" id="sesPlancha"><i data-lucide="timer"></i><span id="sesPlanchaR">Iniciar plancha</span></button>` : ''}
+      <button class="btn-gym" id="sesVuelta">Vuelta hecha ✓</button>`;
   } else {
     const conPeso = e.equipo !== 'corporal';
     cuerpo = `<div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">Serie ${ses.serie} de ${d.series}${e.lado ? ' · por lado' : ''}</div>
@@ -1769,6 +1841,27 @@ $('sesCuerpo').addEventListener('click', async e => {
     if ($('sesPeso')) $('sesPeso').value = ses.peso ? fmtPeso(ses.peso) : '';
     return;
   }
+  const cp = e.target.closest('[data-cpaso]');
+  if (cp) {
+    const [i, dir] = cp.dataset.cpaso.split(':').map(Number), parte = ej.partes[i];
+    ses.circ[i] = Math.max(0, (Number($('sesC' + i).value) || 0) + dir * (parte.seg ? 5 : 1));
+    $('sesC' + i).value = ses.circ[i];
+    return;
+  }
+  if (e.target.closest('#sesPlancha')) {
+    const i = ej.partes.findIndex(p => p.seg);
+    iniciarTimer(Number($('sesC' + i).value) || ej.partes[i].seg, 'sesPlanchaR', () => { sonar(); const r = $('sesPlanchaR'); if (r) r.textContent = 'Plancha hecha ✓'; });
+    return;
+  }
+  if (e.target.closest('#sesVuelta')) {
+    ej.partes.forEach((p, i) => { ses.circ[i] = Math.max(0, Math.round(Number($('sesC' + i).value) || 0)); });
+    for (const [i, p] of ej.partes.entries()) if (!(await guardarSerie(p.ej, ses.serie, ses.circ[i], null))) return;
+    ses.hechas.push({});
+    if (ses.serie >= d.series) { siguienteEjercicio(); return; }
+    ses.serie++;
+    mostrarDescanso(d.descanso);
+    return;
+  }
   if (e.target.closest('#sesCrono')) { iniciarTimer(d.min * 60, 'sesReloj', () => sonar()); return; }
   if (e.target.closest('#sesHecho')) {
     if (it.ej === 'cardio') await guardarSerie(it.ej, 1, d.min, null);
@@ -1801,7 +1894,7 @@ async function guardarSerie(ejercicio, serie, reps, peso) {
 
 function mostrarDescanso(segundos) {
   $('sesCuerpo').innerHTML = `<div class="descanso"><div class="lbl-s">Descanso</div><div class="reloj" id="sesReloj"></div>
-    <p>Después: serie ${ses.serie} de ${dosis(ses.items[ses.idx]).series}</p>
+    <p>Después: ${dosis(ses.items[ses.idx]).unidad === 'vueltas' ? 'vuelta' : 'serie'} ${ses.serie} de ${dosis(ses.items[ses.idx]).series}</p>
     <button class="btn-secondary gym" id="sesSaltar">Saltar descanso</button></div>`;
   iniciarTimer(segundos, 'sesReloj', () => { sonar(); renderEjercicio(); });
 }
