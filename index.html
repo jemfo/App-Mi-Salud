@@ -2081,8 +2081,8 @@ async function guardarActividad() {
     // Agregar. Repetir en el mes: el mismo día de la semana, cada 7 días, hasta fin de mes.
     const fechas = [cal.dia];
     if (cal.repetir) for (let f = sumarDias(cal.dia, 7); f.slice(0, 7) === cal.dia.slice(0, 7); f = sumarDias(f, 7)) fechas.push(f);
-    // Día futuro: queda programada (en claro) hasta marcarla hecha. Hoy o antes: queda hecha.
-    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, terminada: f <= hoy, planificada: f > hoy }));
+    // Hoy o un día futuro: queda programada (en claro) hasta tocar Hecha. Días pasados: queda hecha.
+    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, terminada: f < hoy, planificada: f >= hoy }));
     ({ error } = await sb.from('sesiones').insert(filas));
     const fer = fechas.filter(esFeriado).map(f => deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }));
     msg = (fechas.length > 1 ? `${ACT[cal.tipo].nombre}: ${fechas.length} cargadas` : ACT[cal.tipo].nombre + (filas[0].planificada ? ' programada' : ' cargada'))
