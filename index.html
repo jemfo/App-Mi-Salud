@@ -332,11 +332,54 @@
   .porc-frase { font-size: 14px; line-height: 1.4; margin-top: 8px; }
   .porc-frase small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .res-porc { margin: 6px 0 2px 28px; }
-  .res-entreno { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .res-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; }
-  .res-tile .big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .res-tile .big small { font-size: 14px; color: var(--muted); font-weight: 600; }
-  .res-tile .sub { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  /* Calendario mensual de actividades (estilo agenda: eventos debajo de cada fecha) */
+  .cal { padding: 10px 8px 12px; }
+  .cal-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+  .cal-h b { font-size: 18px; }
+  .cal-h .icon-btn { background: var(--card-2); }
+  .cal-h .icon-btn:disabled { opacity: .3; }
+  .cal-h-r { display: flex; align-items: center; gap: 6px; }
+  .cal-anio { height: 36px; padding: 0 12px; border-radius: 18px; background: var(--card-2); font-size: 14px; font-weight: 700; color: var(--muted); }
+  .cal-anio.on { background: var(--c-resumen); color: #fff; }
+  .cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+  .cal-d { min-height: 66px; padding: 3px 1px 4px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }
+  .cal-d > b { font-size: 13px; font-weight: 600; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; margin: 0 auto 1px; }
+  .cal-d.hoy > b { background: var(--c-resumen); color: #fff; }
+  .cal-d.dom > b { color: var(--red); }
+  .cal-d.fer > b { color: var(--c-nutri); font-weight: 800; }
+  .cal-d.fuera > b { opacity: .4; }
+  .cal-d.hoy > b { color: #fff; }
+  .cal-ev { display: block; background: var(--ev); color: var(--on-accent); font-size: 10px; font-weight: 700; line-height: 1.3; padding: 1px 2px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .cal-ev.plan { background: color-mix(in srgb, var(--ev) 22%, transparent); color: var(--ev); }
+  .cal-tots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; padding: 0 2px; }
+  .cal-tot { background: var(--card-2); border-radius: 12px; padding: 8px 8px 7px; display: flex; flex-direction: column; gap: 1px; }
+  .cal-tot .n { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ev); }
+  .cal-tot .n svg { width: 14px; height: 14px; }
+  .cal-tot b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cal-tot small { color: var(--muted); font-size: 12px; min-height: 15px; }
+  .act-fila { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .act-fila:last-child { border-bottom: 0; }
+  .act-fila .v { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .act-fila small { display: block; color: var(--muted); font-size: 12px; }
+  .act-hecha { flex: none; padding: 6px 10px; border-radius: 8px; background: var(--c-nutri); color: var(--on-accent); font-size: 13px; font-weight: 700; }
+  .act-tipo.sel { color: var(--ev); }
+  .tipo-chip.act-rep { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); padding: 8px 10px; margin-left: auto; }
+  .act-rep svg { width: 15px; height: 15px; }
+  .act-rep.sel { color: var(--c-resumen); }
+  .act-fila > .nom { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 46px; }
+  .act-fila > .nom svg { width: 20px; height: 20px; color: var(--ev); flex: none; }
+  .act-fila.plan > .nom svg { opacity: .5; }
+  .act-fila .lapiz { width: 15px !important; height: 15px !important; color: var(--muted) !important; opacity: 1 !important; }
+  .act-fila.edit { background: color-mix(in srgb, var(--c-resumen) 14%, transparent); margin: 0 -14px; padding: 0 14px; }
+  .act-form-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .act-form-h button { color: var(--c-resumen); font-weight: 700; font-size: 14px; }
+  .act-fecha { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; }
+  .act-fecha .field { padding: 10px 12px; width: auto; flex: 1; }
+  .act-aviso { color: var(--c-nutri); font-weight: 700; font-size: 14px; margin: -6px 2px 0; }
+  .act-add { display: flex; gap: 8px; }
+  .act-add .field { padding: 11px 14px; }
+  .act-add .btn-add { background: var(--c-resumen); }
 
   /* ---------- Analíticas ---------- */
   .ana-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -494,7 +537,7 @@
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .lbl-s { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
   .tipos { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tipo-chip { padding: 8px 14px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 14px; border: 1.5px solid transparent; }
+  .tipo-chip { padding: 8px 13px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 14px; border: 1.5px solid transparent; }
   .tipo-chip.sel { border-color: currentColor; background: var(--card-2); }
   textarea.field { resize: none; min-height: 70px; }
   .analisis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -540,10 +583,10 @@
         </div>
       </div>
       <div class="title">Resumen</div>
-      <div class="section-h"><h2>Nutrición</h2></div>
-      <div id="resNutri"></div>
-      <div class="section-h" style="margin-top:24px"><h2>Entrenamiento</h2><span>Esta semana</span></div>
+      <div class="section-h"><h2>Entrenamiento</h2><span>Tocá un día para cargar</span></div>
       <div id="resEntreno"></div>
+      <div class="section-h" style="margin-top:24px"><h2>Nutrición</h2></div>
+      <div id="resNutri"></div>
     </div>
 
     <!-- Nutrición (incluye el registro de comidas con foto de la Fase 1) -->
@@ -757,6 +800,28 @@
 </div>
 
 <!-- Hoja de alta / edición -->
+<!-- Actividades de un día (desde el calendario del Resumen) -->
+<div class="sheet-bg hidden" id="actBg">
+  <div class="sheet" role="dialog" aria-labelledby="actTitulo">
+    <div class="sheet-head">
+      <h3 id="actTitulo">Actividades</h3>
+      <button class="icon-btn" id="actClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
+    </div>
+    <div class="act-aviso hidden" id="actAviso">Feriado: si tenías algo programado, tocalo para cambiarle la fecha, o borralo.</div>
+    <div class="card" id="actLista" style="padding:4px 14px"></div>
+    <div>
+      <div class="act-form-h"><span class="lbl-s" id="actFormT">Agregar actividad</span><button class="hidden" id="actCancelar">Cancelar</button></div>
+      <div class="tipos" id="actTipos"></div>
+      <label class="act-fecha hidden" id="actFechaFila"><span>Fecha</span><input id="actFecha" class="field" type="date"></label>
+    </div>
+    <div class="act-add">
+      <input id="actMin" class="field" type="text" inputmode="numeric" placeholder="Minutos" aria-label="Minutos">
+      <button class="btn-add" id="actAgregar">Agregar</button>
+    </div>
+    <div id="actError" class="error"></div>
+  </div>
+</div>
+
 <div class="sheet-bg hidden" id="sheetBg">
   <div class="sheet">
     <div class="sheet-head">
@@ -1510,7 +1575,7 @@ async function cargarGym() {
   const primera = gymHechas.length ? gymHechas[gymHechas.length - 1].fecha : null;
   gym.semana = primera ? Math.floor((deISO(hoyISO()) - deISO(primera)) / 864e5 / 7) + 1 : 1;
   // Día que toca: el siguiente al último terminado.
-  const ult = gymHechas[0];
+  const ult = gymHechas.find(x => ORDEN_DIAS.includes(x.rutina_dia));
   gym.dia = ult && ORDEN_DIAS.includes(ult.rutina_dia) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(ult.rutina_dia) + 1) % 3] : 'A';
   renderGym();
 }
@@ -1808,13 +1873,12 @@ async function cargarResumen() {
     sb.from('comidas').select('fecha,evaluacion,kcal,analizada_en,porciones').in('fecha', [ayer, hoy]),
     sb.from('plan_dia').select('fecha,hecha').in('fecha', [ayer, hoy]),
     sb.from('agua').select('fecha,vasos').in('fecha', [ayer, hoy]),
-    cargarGym(),
+    cargarCalendario(),
   ]);
   const err = c.error || p.error || a.error;
   if (err) { toast('Error al cargar el resumen: ' + err.message); return; }
   $('resNutri').innerHTML = [hoy, ayer].map(f => resumenDia(f, f === hoy ? 'Hoy' : 'Ayer', f === hoy,
     c.data.filter(x => x.fecha === f), p.data.filter(x => x.fecha === f), (a.data.find(x => x.fecha === f) || {}).vasos || 0)).join('');
-  renderResumenEntreno();
   lucide.createIcons();
 }
 
@@ -1878,32 +1942,210 @@ function porcionesDia(comidas, enCurso) {
   return filas + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
 }
 
-function renderResumenEntreno() {
-  const hoy = hoyISO(), lunes = inicioSemana(hoy);
-  const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
-  const gs = semana.filter(x => x.tipo === 'gym'), bs = semana.filter(x => x.tipo === 'bici');
-  const dias = (gym.perfil && gym.perfil.dias_gym) || 3;
-  const ult = gym.sesiones.find(x => x.tipo === 'gym' && x.terminada);
-  const SENS = { facil: 'fácil', justo: 'justo', dificil: 'difícil' };
-  const ultTxt = ult ? `Última: ${RUTINA[ult.rutina_dia] ? RUTINA[ult.rutina_dia].nombre : 'sesión'}, ${deISO(ult.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' })}${ult.sensacion ? ' · ' + SENS[ult.sensacion] : ''}` : 'Todavía sin sesiones';
-  const hechoHoy = gs.some(x => x.fecha === hoy);
-  const minBici = bs.reduce((s, x) => s + Number(x.duracion_min || 0), 0);
-  $('resEntreno').innerHTML = `<div class="res-entreno">
-    <button class="card res-tile" data-irvista="gym"><div class="lbl-s" style="color:var(--c-gym)">Gym</div>
-      <div class="big">${gs.length}<small> de ${dias}</small></div>
-      <div class="sub">${hechoHoy ? 'Hoy ya entrenaste' : 'Toca: ' + RUTINA[gym.dia].nombre}<br>${esc(ultTxt)}</div></button>
-    <button class="card res-tile" data-irvista="gym"><div class="lbl-s" style="color:var(--t-merienda)">Bici a la mañana</div>
-      <div class="big">${bs.length}<small> ${bs.length === 1 ? 'vez' : 'veces'}</small></div>
-      <div class="sub">${minBici ? minBici + ' min en total' : 'Sin registros'}${bs.some(x => x.fecha === hoy) ? '<br>Hoy ya pedaleaste' : ''}</div></button>
-  </div>`;
+// ---------- Calendario mensual de actividades: gym, bici fija y caminata ----------
+const ACT = {
+  gym:      { nombre: 'Gym',       corto: 'Gym',  color: 'var(--c-gym)',      icono: 'dumbbell' },
+  bici:     { nombre: 'Bici fija', corto: 'Bici', color: 'var(--t-merienda)', icono: 'bike' },
+  caminata: { nombre: 'Caminata',  corto: 'Cam',  color: 'var(--c-nutri)',    icono: 'footprints' },
+};
+const cal = { mes: hoyISO().slice(0, 7), ses: [], desde: '', hasta: '', dia: null, tipo: 'gym', repetir: false, edit: null, anio: false, sesAnio: [] };
+// Feriados nacionales de Argentina (ley 27.399), calculados para cualquier año.
+// Trasladables (17/6, 17/8, 12/10, 20/11): martes o miércoles pasan al lunes anterior; jueves o viernes, al lunes siguiente.
+// Los puentes turísticos los fija el Gobierno cada año: se suman a mano en PUENTES.
+const PUENTES = ['2026-03-23', '2026-07-10', '2026-12-07'];
+const feriadosCache = {};
+function feriados(y) {
+  if (feriadosCache[y]) return feriadosCache[y];
+  const iso = (m, d) => isoDe(new Date(y, m - 1, d));
+  // Domingo de Pascua (algoritmo gregoriano)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  const pascua = iso(mes, dia);
+  const trasl = (mm, dd) => { const dow = new Date(y, mm - 1, dd).getDay(); const mov = { 2: -1, 3: -2, 4: 4, 5: 3 }[dow] || 0; return iso(mm, dd + mov); };
+  const fs = new Set([iso(1, 1), sumarDias(pascua, -48), sumarDias(pascua, -47), iso(3, 24), iso(4, 2), sumarDias(pascua, -2),
+    iso(5, 1), iso(5, 25), trasl(6, 17), iso(6, 20), iso(7, 9), trasl(8, 17), trasl(10, 12), trasl(11, 20), iso(12, 8), iso(12, 25),
+    ...PUENTES.filter(p => p.startsWith(y + '-'))]);
+  return (feriadosCache[y] = fs);
 }
+function esFeriado(f) { return feriados(Number(f.slice(0, 4))).has(f); }
+function fmtMin(m) { return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+
+async function cargarCalendario() {
+  const mes = cal.mes, [y, m] = mes.split('-').map(Number);
+  const desde = inicioSemana(mes + '-01'), hasta = sumarDias(inicioSemana(isoDe(new Date(y, m, 0))), 6);
+  const [r, ra] = await Promise.all([
+    sb.from('sesiones').select('id,fecha,tipo,duracion_min,rutina_dia,terminada,planificada')
+      .gte('fecha', desde).lte('fecha', hasta).or('terminada.eq.true,planificada.eq.true').order('creado_en'),
+    cal.anio ? sb.from('sesiones').select('tipo,duracion_min,terminada').gte('fecha', y + '-01-01').lte('fecha', y + '-12-31')
+      .or('terminada.eq.true,planificada.eq.true') : Promise.resolve({ data: [] }),
+  ]);
+  if (mes !== cal.mes) return;   // cambió de mes mientras cargaba
+  const error = r.error || ra.error;
+  if (error) { toast('Error al cargar el calendario: ' + error.message); return; }
+  Object.assign(cal, { ses: r.data, sesAnio: ra.data, desde, hasta });
+  renderCalendario();
+  if (!$('actBg').classList.contains('hidden')) renderDiaAct();
+}
+
+function renderCalendario() {
+  const hoy = hoyISO(), [y, m] = cal.mes.split('-').map(Number);
+  const titulo = new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+  const chip = a => `<span class="cal-ev${a.terminada ? '' : ' plan'}" style="--ev:${ACT[a.tipo].color}">${ACT[a.tipo].corto}${a.duracion_min ? ' ' + a.duracion_min + "'" : ''}</span>`;
+  let celdas = '';
+  for (let f = cal.desde; f <= cal.hasta; f = sumarDias(f, 1)) {
+    const acts = cal.ses.filter(x => x.fecha === f && ACT[x.tipo]);
+    const fer = esFeriado(f), dom = deISO(f).getDay() === 0;
+    const desc = acts.map(a => ACT[a.tipo].nombre + (a.duracion_min ? ' ' + a.duracion_min + ' min' : '') + (a.terminada ? '' : ' (programada)')).join(', ');
+    celdas += `<button class="cal-d${f.slice(0, 7) !== cal.mes ? ' fuera' : ''}${f === hoy ? ' hoy' : ''}${fer ? ' fer' : dom ? ' dom' : ''}" data-caldia="${f}"
+      aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}${fer ? ', feriado' : ''}${desc ? ': ' + desc : ''}"><b>${Number(f.slice(8))}</b>${acts.map(chip).join('')}</button>`;
+  }
+  // Totales del mes (o del año con el botón Año): solo lo hecho.
+  const delMes = cal.anio ? cal.sesAnio : cal.ses.filter(x => x.fecha.slice(0, 7) === cal.mes);
+  const hechas = delMes.filter(x => x.terminada);
+  const tots = Object.entries(ACT).map(([t, a]) => {
+    const xs = hechas.filter(x => x.tipo === t), min = xs.reduce((s, x) => s + Number(x.duracion_min || 0), 0);
+    return { t, a, n: xs.length, min };
+  });
+  $('resEntreno').innerHTML = `<div class="card cal">
+    <div class="cal-h"><button class="icon-btn" data-calmes="-1" aria-label="Mes anterior"><i data-lucide="chevron-left"></i></button>
+      <b>${titulo.charAt(0).toUpperCase() + titulo.slice(1)}</b>
+      <div class="cal-h-r"><button class="cal-anio${cal.anio ? ' on' : ''}" data-calanio aria-pressed="${cal.anio}">Año</button>
+      <button class="icon-btn" data-calmes="1" aria-label="Mes siguiente"><i data-lucide="chevron-right"></i></button></div></div>
+    <div class="cal-tots" aria-label="Hecho en ${cal.anio ? 'el año ' + y : 'el mes'}">${tots.map(x => `<div class="cal-tot" style="--ev:${x.a.color}"><span class="n"><i data-lucide="${x.a.icono}"></i>${x.a.nombre}</span>
+      <b>${x.n}</b><small>${x.min ? fmtMin(x.min) : x.n === 1 ? 'vez' : 'veces'}${cal.anio ? ' en ' + y : ''}</small></div>`).join('')}</div>
+    <div class="cal-g">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, k) => `<div class="cal-dow"${k === 6 ? ' style="color:var(--red)"' : ''}>${d}</div>`).join('')}${celdas}</div></div>`;
+  lucide.createIcons();
+}
+
+function abrirDiaAct(f) {
+  cal.dia = f;
+  $('actTitulo').textContent = deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+  $('actAviso').classList.toggle('hidden', !esFeriado(f));
+  modoAgregar();
+  $('actBg').classList.remove('hidden');
+}
+// El mismo formulario sirve para agregar y para editar (tipo, minutos y fecha).
+function modoAgregar() {
+  cal.edit = null; cal.repetir = false;
+  $('actMin').value = ''; $('actError').textContent = '';
+  renderDiaAct();
+}
+function modoEditar(id) {
+  const a = cal.ses.find(x => x.id === id); if (!a) return;
+  cal.edit = id; cal.tipo = a.tipo;
+  $('actMin').value = a.duracion_min || ''; $('actFecha').value = a.fecha; $('actError').textContent = '';
+  renderDiaAct();
+  $('actMin').focus();
+}
+function renderDiaAct() {
+  const acts = cal.ses.filter(x => x.fecha === cal.dia && ACT[x.tipo]);
+  if (cal.edit && !acts.some(x => x.id === cal.edit)) cal.edit = null;
+  const puedeHacer = cal.dia <= hoyISO(), ed = !!cal.edit;
+  $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
+      <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
+        <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : '<small>Programada</small>'}</span>
+        <span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span><i class="lapiz" data-lucide="pencil"></i></button>
+      ${!a.terminada && puedeHacer ? `<button class="act-hecha" data-acthecha="${a.id}">Hecha</button>` : ''}
+      <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
+    : '<p class="hint" style="margin:12px 0">Sin actividades este día.</p>';
+  $('actFormT').textContent = ed ? 'Editar actividad' : 'Agregar actividad';
+  $('actCancelar').classList.toggle('hidden', !ed);
+  $('actFechaFila').classList.toggle('hidden', !ed);
+  $('actAgregar').textContent = ed ? 'Guardar' : 'Agregar';
+  $('actTipos').innerHTML = Object.entries(ACT).map(([t, a]) =>
+    `<button class="tipo-chip act-tipo${cal.tipo === t ? ' sel' : ''}" style="--ev:${a.color}" data-acttipo="${t}">${a.nombre}</button>`).join('') +
+    (ed ? '' : `<button class="tipo-chip act-rep${cal.repetir ? ' sel' : ''}" data-actrep aria-pressed="${cal.repetir}" aria-label="Repetir cada semana hasta fin de mes"><i data-lucide="repeat"></i>Repetir</button>`);
+  lucide.createIcons();
+}
+function cerrarDiaAct() { $('actBg').classList.add('hidden'); cal.edit = null; }
+const fechaCorta = f => deISO(f).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+async function guardarActividad() {
+  const min = Number(String($('actMin').value).trim());
+  $('actError').textContent = '';
+  if (!Number.isInteger(min) || min < 1 || min > 600) { $('actError').textContent = 'Escribí los minutos (de 1 a 600).'; return; }
+  const hoy = hoyISO();
+  let error, msg;
+  $('actAgregar').disabled = true;
+  if (cal.edit) {
+    // Editar: cambia tipo, minutos y fecha. Si una hecha pasa a un día futuro, queda programada.
+    const a = cal.ses.find(x => x.id === cal.edit), fecha = $('actFecha').value;
+    if (!fecha) { $('actAgregar').disabled = false; $('actError').textContent = 'Elegí la fecha.'; return; }
+    const cambios = { tipo: cal.tipo, duracion_min: min, fecha };
+    if (a.terminada && fecha > hoy) Object.assign(cambios, { terminada: false, planificada: true });
+    ({ error } = await sb.from('sesiones').update(cambios).eq('id', cal.edit));
+    msg = fecha !== a.fecha ? `${ACT[cal.tipo].nombre} movida al ${fechaCorta(fecha)}${esFeriado(fecha) ? ' (es feriado)' : ''}` : 'Cambios guardados';
+  } else {
+    // Agregar. Repetir en el mes: el mismo día de la semana, cada 7 días, hasta fin de mes.
+    const fechas = [cal.dia];
+    if (cal.repetir) for (let f = sumarDias(cal.dia, 7); f.slice(0, 7) === cal.dia.slice(0, 7); f = sumarDias(f, 7)) fechas.push(f);
+    // Día futuro: queda programada (en claro) hasta marcarla hecha. Hoy o antes: queda hecha.
+    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, terminada: f <= hoy, planificada: f > hoy }));
+    ({ error } = await sb.from('sesiones').insert(filas));
+    const fer = fechas.filter(esFeriado).map(f => deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }));
+    msg = (fechas.length > 1 ? `${ACT[cal.tipo].nombre}: ${fechas.length} cargadas` : ACT[cal.tipo].nombre + (filas[0].planificada ? ' programada' : ' cargada'))
+      + (fer.length ? ' · ojo, feriado el ' + fer.join(' y ') : '');
+  }
+  $('actAgregar').disabled = false;
+  if (error) { $('actError').textContent = 'Error: ' + error.message; return; }
+  cerrarDiaAct();
+  toast(msg);
+  await cargarCalendario();
+}
+
+$('resEntreno').onclick = e => {
+  const m = e.target.closest('[data-calmes]');
+  if (m) {
+    const [y, mm] = cal.mes.split('-').map(Number);
+    cal.mes = isoDe(new Date(y, mm - 1 + Number(m.dataset.calmes), 1)).slice(0, 7);
+    cargarCalendario(); return;
+  }
+  if (e.target.closest('[data-calanio]')) { cal.anio = !cal.anio; cargarCalendario(); return; }
+  const d = e.target.closest('[data-caldia]');
+  if (d) abrirDiaAct(d.dataset.caldia);
+};
+$('actTipos').onclick = e => {
+  const b = e.target.closest('[data-acttipo]'); if (b) { cal.tipo = b.dataset.acttipo; renderDiaAct(); return; }
+  if (e.target.closest('[data-actrep]')) { cal.repetir = !cal.repetir; renderDiaAct(); }
+};
+$('actAgregar').onclick = guardarActividad;
+$('actCancelar').onclick = modoAgregar;
+$('actMin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarActividad(); } });
+$('actClose').onclick = cerrarDiaAct;
+$('actBg').onclick = e => { if (e.target === $('actBg')) cerrarDiaAct(); };
+// Borrar en dos toques (confirm() no anda en todos lados).
+$('actLista').onclick = async e => {
+  const ed = e.target.closest('[data-actedit]');
+  if (ed) { cal.edit === ed.dataset.actedit ? modoAgregar() : modoEditar(ed.dataset.actedit); return; }
+  const h = e.target.closest('[data-acthecha]');
+  if (h) {
+    h.disabled = true;
+    const { error } = await sb.from('sesiones').update({ terminada: true, planificada: false }).eq('id', h.dataset.acthecha);
+    if (error) { toast('Error: ' + error.message); h.disabled = false; return; }
+    toast('¡Hecha!');
+    await cargarCalendario(); return;
+  }
+  const b = e.target.closest('[data-actdel]'); if (!b) return;
+  if (!b.classList.contains('confirmar')) {
+    b.classList.add('confirmar'); b.textContent = 'Borrar';
+    setTimeout(() => { if (b.isConnected) renderDiaAct(); }, 4000);
+    return;
+  }
+  b.disabled = true;
+  const { error } = await sb.from('sesiones').delete().eq('id', b.dataset.actdel);
+  if (error) { toast('Error al borrar: ' + error.message); b.disabled = false; return; }
+  toast('Actividad borrada');
+  await cargarCalendario();
+};
+
 $('resNutri').onclick = async e => {
   const b = e.target.closest('[data-irfecha]'); if (!b) return;
   state.fechaSel = b.dataset.irfecha;
   cambiarVista('nutricion'); cambiarSeg('hoy');
   await cargarDia();
 };
-$('resEntreno').onclick = e => { if (e.target.closest('[data-irvista]')) cambiarVista('gym'); };
 
 // ---------- Analíticas: una fila por indicador, una columna por fecha (la más nueva primero) ----------
 // Los valores se cargan en Supabase (no en el código). El estado lo fija la carga: ok, limite o fuera.
