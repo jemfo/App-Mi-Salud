@@ -362,6 +362,8 @@
   .act-fila:last-child { border-bottom: 0; }
   .act-fila .v { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
   .act-fila small { display: block; color: var(--muted); font-size: 12px; }
+  .act-fila .nom .act-hecha { margin-left: auto; }
+  .act-fila .nom .act-hecha + .v { margin-left: 0; }
   .act-hecha { flex: none; padding: 6px 10px; border-radius: 8px; background: var(--c-nutri); color: var(--on-accent); font-size: 13px; font-weight: 700; }
   .act-tipo.sel { color: var(--ev); }
   .tipo-chip.act-rep { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); padding: 8px 10px; margin-left: auto; }
@@ -2046,8 +2048,7 @@ function renderDiaAct() {
   $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
       <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
         <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : '<small>Programada</small>'}</span>
-        <span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span><i class="lapiz" data-lucide="pencil"></i></button>
-      ${!a.terminada && puedeHacer ? `<button class="act-hecha" data-acthecha="${a.id}">Hecha</button>` : ''}
+        ${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span><i class="lapiz" data-lucide="pencil"></i></button>
       <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
     : '<p class="hint" style="margin:12px 0">Sin actividades este día.</p>';
   $('actFormT').textContent = ed ? 'Editar actividad' : 'Agregar actividad';
@@ -2117,16 +2118,17 @@ $('actClose').onclick = cerrarDiaAct;
 $('actBg').onclick = e => { if (e.target === $('actBg')) cerrarDiaAct(); };
 // Borrar en dos toques (confirm() no anda en todos lados).
 $('actLista').onclick = async e => {
-  const ed = e.target.closest('[data-actedit]');
-  if (ed) { cal.edit === ed.dataset.actedit ? modoAgregar() : modoEditar(ed.dataset.actedit); return; }
+  // Hecha va dentro de la fila (a la izquierda de los minutos): se mira antes que editar.
   const h = e.target.closest('[data-acthecha]');
   if (h) {
-    h.disabled = true;
+    if (h.dataset.enviando) return; h.dataset.enviando = '1';
     const { error } = await sb.from('sesiones').update({ terminada: true, planificada: false }).eq('id', h.dataset.acthecha);
-    if (error) { toast('Error: ' + error.message); h.disabled = false; return; }
+    if (error) { toast('Error: ' + error.message); delete h.dataset.enviando; return; }
     toast('¡Hecha!');
     await cargarCalendario(); return;
   }
+  const ed = e.target.closest('[data-actedit]');
+  if (ed) { cal.edit === ed.dataset.actedit ? modoAgregar() : modoEditar(ed.dataset.actedit); return; }
   const b = e.target.closest('[data-actdel]'); if (!b) return;
   if (!b.classList.contains('confirmar')) {
     b.classList.add('confirmar'); b.textContent = 'Borrar';
