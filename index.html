@@ -476,6 +476,10 @@
   .stepper input { width: 100%; min-width: 0; flex: 1; color: var(--text); text-align: center; font-size: 30px; font-weight: 800; border: 0; background: transparent; outline: none; font-variant-numeric: tabular-nums; }
   .btn-gym { width: 100%; min-height: 54px; border-radius: var(--radius-md); background: var(--c-gym); color: var(--on-accent); font-weight: 800; font-size: 18px; }
   .descanso { text-align: center; padding: 20px 0; }
+  .descanso .reloj.prep { color: var(--muted); }
+  .elong-lista { margin: 0; padding-left: 22px; color: var(--muted); line-height: 1.7; }
+  .elong-lista small { font-size: 12px; }
+  .elong-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .descanso .reloj { font-size: 72px; font-weight: 800; color: var(--c-gym); font-variant-numeric: tabular-nums; line-height: 1; }
   .descanso p { color: var(--muted); margin: 8px 0 16px; }
   .sensaciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1545,15 +1549,23 @@ const EJ = {
     errores: ['Balancearse con la espalda', 'Adelantar los codos', 'Bajar a medias'] },
   sillon_cuadriceps: { nombre: 'Sillón de cuádriceps', musc: ['cuadriceps'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
     prep: 'Rodilla alineada con el eje de la máquina, rodillo apoyado arriba del tobillo. Agarrate de los costados.',
-    claves: ['Estirá las piernas por completo', 'Apretá 1 segundo arriba', 'Bajá lento', 'Espalda apoyada en el respaldo'],
+    claves: ['Peso liviano: si molesta la rodilla derecha, achicá el recorrido', 'Estirá las piernas y apretá 1 segundo arriba', 'Bajá lento', 'Espalda apoyada en el respaldo'],
     errores: ['Patear con impulso', 'Despegar la cola del asiento', 'Bajar de golpe'] },
+  sentadilla_banco: { nombre: 'Sentadilla a banco', musc: ['cuadriceps', 'gluteos'], tipo: 'reps', equipo: 'mancuerna', paso: 2,
+    prep: 'Banco detrás tuyo, a una altura en que al sentarte la rodilla quede en 90° o menos. Mancuerna vertical contra el pecho (o sin peso para empezar). Pies al ancho de hombros.',
+    claves: ['Bajá llevando la cadera atrás hasta rozar el banco, sin dejarte caer', 'Rodilla derecha: nunca más de 90° y siempre sin dolor', 'Rodillas en la línea de los pies', 'Subí empujando con todo el pie y apretando glúteos'],
+    errores: ['Sentarte de golpe en el banco', 'Rodillas hacia adentro', 'Seguir si duele la rodilla: bajá el peso o el recorrido'] },
+  abductores: { nombre: 'Abductores en máquina', musc: ['gluteos'], tipo: 'reps', equipo: 'maquina', paso: 2.5, reps: [12, 15],
+    prep: 'Sentado con la espalda apoyada, almohadillas en la cara externa de las rodillas.',
+    claves: ['Abrí las piernas empujando con la parte de afuera del muslo', 'Apretá 1 segundo al final', 'Volvé lento', 'Fortalece la cadera y descarga la rodilla'],
+    errores: ['Hacerlo con impulso', 'Despegar la espalda', 'Volver de golpe'] },
   sentadilla: { nombre: 'Sentadilla con barra', musc: ['cuadriceps', 'gluteos', 'lumbares'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
     prep: 'Barra apoyada arriba de la espalda (no en el cuello). Pies al ancho de los hombros, puntas apenas abiertas. Si es en máquina Smith, pies un poco adelante.',
     claves: ['Pecho alto y mirada al frente', 'Bajá llevando la cadera atrás, como para sentarte', 'Rodillas en la línea de los pies', 'Subí empujando con todo el pie'],
     errores: ['Rodillas hacia adentro', 'Redondear la espalda', 'Despegar los talones'] },
   prensa: { nombre: 'Prensa 45°', musc: ['cuadriceps', 'gluteos'], tipo: 'reps', equipo: 'maquina', paso: 5,
-    prep: 'Espalda y cola apoyadas en el respaldo. Pies al ancho de la cadera en el medio de la plataforma.',
-    claves: ['Bajá hasta que las rodillas queden a 90°', 'La cola no se despega del asiento', 'Empujá con todo el pie', 'No bloquees las rodillas arriba'],
+    prep: 'Espalda y cola apoyadas en el respaldo. Pies al ancho de la cadera, un poco arriba del medio de la plataforma. Peso moderado.',
+    claves: ['Recorrido corto: bajá solo hasta 90° de rodilla, sin dolor', 'Pies un poco altos en la plataforma para cuidar la rodilla', 'La cola no se despega del asiento', 'No bloquees las rodillas arriba'],
     errores: ['Bajar tanto que se despega la cola', 'Rodillas hacia adentro', 'Bloquear las rodillas'] },
   femorales_sentado: { nombre: 'Femorales sentado', musc: ['isquios'], tipo: 'reps', equipo: 'maquina', paso: 2.5,
     prep: 'Sentado, rodilla alineada con el eje de la máquina, rodillo apoyado detrás de los tobillos y el apoyo de muslos ajustado.',
@@ -1575,16 +1587,18 @@ const MUSC_NOMBRE = { pecho: 'Pecho', hombros: 'Hombros', biceps: 'Bíceps', tri
 // Rutina (22/12/2026): basada en la del gimnasio de Juan. 3 días que rotan A → B → C.
 // Arranca con abdominales (son la entrada en calor: va caminando al gimnasio, 15 min).
 // principal: 4 series de 8 a 10 con 2 min de descanso. El resto: 3 de 10 a 12 con 75 s.
+// Rodilla derecha operada (osteotomía tibial valgizante): piernas sin pasar de 90° con peso, pesos moderados y sin dolor.
+// Al final de cada día va la elongación guiada (ELONGACION).
 const RUTINA = {
   A: { nombre: 'Día 1', foco: 'Pecho, tríceps y femorales', items: [
     { ej: 'abdominales' }, { ej: 'press_banca', principal: true }, { ej: 'press_inclinado' }, { ej: 'apertura' },
     { ej: 'triceps_polea' }, { ej: 'press_frances' }, { ej: 'camilla_femorales' }, { ej: 'gemelo_sentado' } ] },
   B: { nombre: 'Día 2', foco: 'Espalda, bíceps y cuádriceps', items: [
     { ej: 'abdominales' }, { ej: 'jalon', principal: true }, { ej: 'remo_polea', principal: true }, { ej: 'curl_barra' },
-    { ej: 'curl' }, { ej: 'sillon_cuadriceps' }, { ej: 'face_pull', reps: [12, 15] } ] },
+    { ej: 'curl' }, { ej: 'sillon_cuadriceps' }, { ej: 'hip_thrust' }, { ej: 'face_pull', reps: [12, 15] } ] },
   C: { nombre: 'Día 3', foco: 'Piernas y hombros', items: [
-    { ej: 'abdominales' }, { ej: 'sentadilla', principal: true }, { ej: 'prensa' }, { ej: 'femorales_sentado' },
-    { ej: 'aductores' }, { ej: 'press_hombros' }, { ej: 'vuelos', reps: [12, 15] } ] },
+    { ej: 'abdominales' }, { ej: 'sentadilla_banco' }, { ej: 'prensa' }, { ej: 'femorales_sentado' },
+    { ej: 'aductores' }, { ej: 'abductores' }, { ej: 'press_hombros', principal: true }, { ej: 'vuelos', reps: [12, 15] } ] },
 };
 const ORDEN_DIAS = ['A', 'B', 'C'];
 
@@ -1768,7 +1782,18 @@ $('fichaBg').onclick = e => { if (e.target === $('fichaBg')) cerrarFicha(); };
 // ---------- Modo entrenando ----------
 const ses = { id: null, dia: 'A', items: [], idx: 0, serie: 1, hechas: [], inicio: 0, timer: null, fin: 0, sensacion: 'justo', reps: 10, peso: 0, circ: [] };
 
+// Pantalla encendida durante la sesión, así el temporizador y el pitido no se frenan.
+let wakeLock = null;
+async function mantenerPantalla() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+}
+function soltarPantalla() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('sesion').classList.contains('hidden')) { mantenerPantalla(); prepararAudio(); }
+});
+
 $('btnEmpezar').onclick = async () => {
+  prepararAudio(); mantenerPantalla();
   const dia = gym.diaElegido || gym.dia;
   $('btnEmpezar').disabled = true;
   const { data, error } = await sb.from('sesiones').insert({ fecha: hoyISO(), tipo: 'gym', rutina_dia: dia, terminada: false }).select().single();
@@ -1836,6 +1861,7 @@ function leerSteppers() {
 }
 
 $('sesCuerpo').addEventListener('click', async e => {
+  if (clickElongacion(e)) return;
   const it = ses.items[ses.idx], ej = EJ[it.ej], d = dosis(it);
   const leer = e.target.closest('[data-leer]'); if (leer) { leerTecnica(leer.dataset.leer); return; }
   const fic = e.target.closest('[data-ficha]'); if (fic) { abrirFicha(fic.dataset.ficha); return; }
@@ -1920,13 +1946,22 @@ function iniciarTimer(segundos, idReloj, alTerminar) {
 }
 function pararTimer() { if (ses.timer) { clearInterval(ses.timer); ses.timer = null; } }
 
-// Pitido corto al terminar un descanso o un tiempo.
-function sonar() {
+// Pitido al terminar un descanso o un tiempo. Usa un solo AudioContext creado al tocar Empezar
+// (en Chrome de Android, uno creado sin toque queda mudo). Suena por encima de la música sin cortarla.
+let audioCtx = null;
+function prepararAudio() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25].forEach(t => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function sonar(largo) {
+  try {
+    prepararAudio();
+    const ctx = audioCtx;
+    (largo ? [0, 0.3, 0.6] : [0, 0.25]).forEach(t => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = 880; g.gain.value = 0.15;
+      o.frequency.value = 880; g.gain.value = 0.35;
       o.connect(g); g.connect(ctx.destination);
       o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
     });
@@ -1938,6 +1973,94 @@ function siguienteEjercicio() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (ses.idx < ses.items.length - 1) { ses.idx++; entrarEjercicio(); return; }
   pararTimer();
+  inicioElongacion();
+}
+
+// ---------- Elongación guiada al final (estilo Freeletics) ----------
+// Cuerpo completo, piernas primero. 40 s por grupo y por lado, con 5 s para acomodarse entre uno y otro.
+// Cuidando la rodilla derecha: sin rodillas en el piso ni sentarse sobre los talones.
+const ELONGACION = [
+  { n: 'Cuádriceps', lado: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
+  { n: 'Femorales', lado: true, c: 'Acostado boca arriba, subí la pierna estirada y sostenela con una toalla en el pie. La otra pierna apoyada.' },
+  { n: 'Glúteos', lado: true, c: 'Acostado boca arriba, cruzá el tobillo sobre la otra rodilla (un 4) y acercá las piernas al pecho sin forzar la rodilla.' },
+  { n: 'Aductores', lado: false, c: 'Sentado en el piso con las piernas abiertas y estiradas. Inclinate adelante con la espalda recta.' },
+  { n: 'Gemelos', lado: true, c: 'Manos en la pared, una pierna atrás estirada con el talón en el piso. Inclinate hacia la pared.' },
+  { n: 'Flexor de cadera', lado: true, c: 'De pie, apoyado en la pared, paso corto atrás con la pierna estirada. Empujá la cadera adelante apretando el glúteo.' },
+  { n: 'Pecho', lado: true, c: 'Antebrazo apoyado en el marco de una puerta o una columna, a la altura del hombro. Girá el cuerpo hacia el otro lado.' },
+  { n: 'Espalda', lado: false, c: 'Tomate de un caño o una máquina con los brazos estirados y llevá la cadera atrás, dejando caer el pecho.' },
+  { n: 'Hombros', lado: true, c: 'Cruzá el brazo estirado por delante del pecho y acercalo con la otra mano.' },
+  { n: 'Tríceps', lado: true, c: 'Llevá la mano detrás de la cabeza hacia la espalda y empujá el codo suave con la otra mano.' },
+  { n: 'Zona lumbar', lado: true, c: 'Acostado boca arriba, llevá una rodilla doblada hacia el otro lado y mirá al lado contrario. Hombros apoyados.' },
+];
+const ELONG_SEG = 40, ELONG_PREP = 5;
+function pasosElongacion() {
+  return ELONGACION.flatMap(x => x.lado ? [{ ...x, l: 'Lado derecho' }, { ...x, l: 'Lado izquierdo' }] : [{ ...x, l: '' }]);
+}
+function inicioElongacion() {
+  const pasos = pasosElongacion(), min = Math.round(pasos.length * (ELONG_SEG + ELONG_PREP) / 60);
+  $('sesPaso').textContent = 'Elongación';
+  $('sesBarra').style.width = '100%';
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">Cuerpo completo, piernas primero · ${ELONG_SEG} s por grupo y lado · unos ${min} min</div></div>
+    <ol class="elong-lista">${ELONGACION.map(x => `<li>${x.n}${x.lado ? ' <small>(cada lado)</small>' : ''}</li>`).join('')}</ol>
+    <p class="hint">Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá.</p>
+    <button class="btn-gym" id="elEmpezar">Empezar elongación</button>
+    <button class="btn-secondary gym" id="elSaltarTodo">Saltar elongación</button>`;
+}
+function pasoElongacion() {
+  const el = ses.el, x = el.pasos[el.i], prep = el.fase === 'prep';
+  $('sesBarra').style.width = (el.i / el.pasos.length * 100) + '%';
+  $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${el.i + 1} de ${el.pasos.length}${prep ? ' · Preparate' : ''}</div>
+      <h2 class="ses-nombre">${x.n}</h2><div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">${x.l}</div></div>
+    <div class="descanso"><div class="reloj${prep ? ' prep' : ''}" id="elReloj"></div><p>${esc(x.c)}</p></div>
+    <div class="elong-btns"><button class="btn-secondary gym" id="elPausa"><i data-lucide="${el.pausa ? 'play' : 'pause'}"></i>${el.pausa ? 'Seguir' : 'Pausa'}</button>
+      <button class="btn-secondary gym" id="elSaltar"><i data-lucide="skip-forward"></i>Siguiente</button></div>`;
+  lucide.createIcons();
+}
+function correrElongacion(segundos) {
+  const el = ses.el;
+  pasoElongacion();
+  iniciarTimer(segundos, 'elReloj', () => {
+    if (el.fase === 'prep') { el.fase = 'estira'; sonar(); correrElongacion(ELONG_SEG); return; }
+    sonar(true);
+    avanzarElongacion();
+  });
+}
+function avanzarElongacion() {
+  const el = ses.el;
+  el.i++; el.pausa = false;
+  if (el.i >= el.pasos.length) { finSesion(); return; }
+  el.fase = 'prep';
+  anunciar(el.pasos[el.i]);
+  correrElongacion(ELONG_PREP);
+}
+function anunciar(x) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${x.n}. ${x.l}`);
+  u.lang = 'es-AR';
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('es')); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function clickElongacion(e) {
+  if (e.target.closest('#elEmpezar')) {
+    prepararAudio(); mantenerPantalla();
+    ses.el = { pasos: pasosElongacion(), i: -1, fase: 'prep', pausa: false };
+    avanzarElongacion(); return true;
+  }
+  if (e.target.closest('#elSaltarTodo')) { finSesion(); return true; }
+  if (e.target.closest('#elSaltar')) { pararTimer(); avanzarElongacion(); return true; }
+  if (e.target.closest('#elPausa')) {
+    const el = ses.el;
+    if (el.pausa) { el.pausa = false; correrElongacion(el.resta); }
+    else { el.resta = Math.max(1, Math.round((ses.fin - Date.now()) / 1000)); pararTimer(); el.pausa = true; pasoElongacion(); $('elReloj').textContent = Math.floor(el.resta / 60) + ':' + String(el.resta % 60).padStart(2, '0'); }
+    return true;
+  }
+  return false;
+}
+
+function finSesion() {
+  pararTimer();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('sesPaso').textContent = 'Sesión completa';
   $('sesBarra').style.width = '100%';
   const min = Math.round((Date.now() - ses.inicio) / 60000);
@@ -1954,17 +2077,19 @@ async function terminarSesion() {
   const { error } = await sb.from('sesiones').update({ terminada: true, sensacion: ses.sensacion, duracion_min: min }).eq('id', ses.id);
   if (error) { toast('Error al guardar: ' + error.message); return; }
   $('sesion').classList.add('hidden');
+  soltarPantalla();
   gym.diaElegido = null;
   toast('Sesión guardada');
   await cargarGym();
 }
 
 $('sesSalir').onclick = async () => {
-  const terminado = $('sesPaso').textContent === 'Sesión completa';
+  const terminado = ['Sesión completa', 'Elongación'].includes($('sesPaso').textContent);
   if (!terminado && !confirm('¿Salir de la sesión? Las series hechas quedan guardadas, pero la sesión queda sin terminar.')) return;
   pararTimer();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('sesion').classList.add('hidden');
+  soltarPantalla();
   await cargarGym();
 };
 
