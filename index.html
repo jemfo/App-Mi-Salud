@@ -980,7 +980,6 @@
     <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
     <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"><div id="cloOks"></div></div>
-    <button class="btn-primary" id="cloCompartir">1 · Copiar la imagen</button>
     <button class="btn-primary" id="cloCopiar">1 · Copiar la imagen</button>
     <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">2 · Abrir Claude</a>
     <p class="hint" id="cloPasos" style="margin:0;text-align:center">En Claude: mantené apretado donde se escribe, <b>Pegar</b>, escribí <b>a</b> y mandalo.</p>
@@ -3027,7 +3026,7 @@ $('btnClaude').addEventListener('click', async e => {
   const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
-  $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); $('cloCompartir').classList.add('hidden');
+  $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); clo.menu = false;
   $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = '2 · Abrir Claude';
   $('cloEstado').textContent = 'Juntando las fotos…';
   $('cloBg').classList.remove('hidden');
@@ -3039,27 +3038,32 @@ $('btnClaude').addEventListener('click', async e => {
     if (clo.url) URL.revokeObjectURL(clo.url);
     clo.url = URL.createObjectURL(r.blob);
     $('cloImg').src = clo.url; $('cloMarco').style.setProperty('--r', r.prop); $('cloMarco').classList.remove('hidden');
-    const comp = puedeCompartir();
-    $('cloCompartir').classList.toggle('hidden', !comp); $('cloCopiar').classList.toggle('hidden', comp);
+    $('cloCopiar').classList.remove('hidden');
     const cant = `${fechaCorta(r.dia)}: ${r.n === 1 ? '1 foto' : `${r.n} fotos`}`;
     const nf = n => n === 1 ? '1 foto' : `${n} fotos`;
     const resto = r.faltan ? ` De ese día ${r.faltan === 1 ? 'queda' : 'quedan'} ${nf(r.faltan)} para la próxima vuelta.` : r.otros.length ? ` Después sigue: ${r.otros.map(o => `${fechaCorta(o.fecha)} (${nf(o.n)})`).join(', ')}.` : '';
     Object.assign(clo, { celdas: r.celdas, cant, resto });
     if (await copia) marcarCopiadas();
-    else $('cloEstado').textContent = `${cant}. ${comp ? 'Tocá Copiar la imagen y en el menú elegí Copiar.' : 'Tocá Copiar la imagen.'}${resto}`;
+    else $('cloEstado').textContent = `${cant}. Tocá Copiar la imagen.${resto}`;
   } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
 });
-$('cloCopiar').onclick = () => {
-  if (!clo.blob) return;
-  copiarImagen(Promise.resolve(clo.blob)).then(marcarCopiadas, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
-};
-// En el iPhone copiar desde la página puede fallar: el menú Compartir del teléfono trae su propio Copiar y Guardar imagen.
 const archivoFotos = () => new File([clo.blob], 'comidas-pendientes.png', { type: 'image/png' });
 const puedeCompartir = () => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [archivoFotos()] }); } catch (e) { return false; } };
-$('cloCompartir').onclick = async () => {
+// Un toque copia directo al portapapeles. Si el teléfono lo rechaza, queda de respaldo su menú Compartir, que trae su propio Copiar.
+$('cloCopiar').onclick = async () => {
   if (!clo.blob) return;
+  if (!clo.menu) {
+    try {
+      await Promise.race([copiarImagen(Promise.resolve(clo.blob)), new Promise((_, no) => setTimeout(() => no(new Error('sin respuesta')), 3000))]);
+      return marcarCopiadas();
+    } catch (err) {
+      clo.error = err.name === 'Error' ? err.message : err.name;
+      if (!puedeCompartir()) { $('cloEstado').textContent = `No se pudo copiar (${clo.error}). Mantené apretada la imagen y elegí Copiar.`; return; }
+      clo.menu = true;
+    }
+  }
   try { await navigator.share({ files: [archivoFotos()] }); marcarCopiadas(); }
-  catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo compartir (${err.name}). Mantené apretada la imagen y elegí Copiar.`; }
+  catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo copiar directo (${clo.error}). Tocá otra vez Copiar la imagen y en el menú elegí Copiar.`; }
 };
 $('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
 $('cloBg').addEventListener('click', e => { if (e.target === $('cloBg')) $('cloBg').classList.add('hidden'); });
