@@ -281,6 +281,8 @@
     font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 22px;
   }
   .btn-secondary svg { width: 20px; height: 20px; }
+  #btnClaudeTxt { color: var(--text); }
+  #btnClaudeTxt .hay { color: var(--c-nutri); }
 
   .nutri-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
   .plato-card, .agua-card { display: flex; flex-direction: column; gap: 8px; }
@@ -685,7 +687,7 @@
           </div>
         </div>
 
-        <a class="btn-secondary hidden" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none;margin-top:-10px"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
+        <a class="btn-secondary" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none;margin-top:-10px"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
         <div id="porcWrap" class="hidden">
           <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
           <div class="card" id="porcCard"></div>
@@ -1081,7 +1083,7 @@ async function cargarDia() {
   ]);
   if (dia.error) { toast('Error al cargar: ' + dia.error.message); return; }
   state.comidasDia = dia.data;
-  state.pendientes = pend.count || 0; // de todos los días: el chat analiza todo lo pendiente junto
+  state.pendientes = pend.error ? null : pend.count; // de todos los días: el chat analiza todo lo pendiente junto
   nutri.planDia = Object.fromEntries((plan.data || []).map(r => [r.tipo, r]));
   nutri.vasos = agua.data ? agua.data.vasos : 0;
   state.diasConDatos = new Set((semana.data || []).map(r => r.fecha));
@@ -1111,8 +1113,8 @@ function renderHoy() {
   const analizadas = cs.filter(c => c.analizada_en);
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
   $('btnClaude').href = CLAUDE_URL;
-  $('btnClaude').classList.toggle('hidden', !state.pendientes);
-  $('btnClaudeTxt').textContent = `Analizar en Claude · ${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}`;
+  // La cantidad va en verde solo si hay algo para analizar.
+  $('btnClaudeTxt').innerHTML = 'Analizar en Claude' + (state.pendientes == null ? '' : ` · <b class="${state.pendientes ? 'hay' : ''}">${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}</b>`);
   renderIdeas();
   renderAgua();
   const porc = porcionesDia(cs, f === hoy);
