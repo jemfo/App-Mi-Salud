@@ -595,6 +595,8 @@
     width: 100%; max-width: 480px; max-height: 94dvh; overflow-y: auto; background: var(--sheet); border-radius: 22px 22px 0 0;
     padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
   }
+  .clo-img { display: block; width: 100%; max-height: 38vh; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg); }
+  .clo-pasos { margin: 0; padding-left: 22px; line-height: 1.7; font-size: 15px; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
   .sheet-head h3 { margin: 0; font-size: 20px; }
   .photo-pick {
@@ -969,6 +971,18 @@
 </div>
 
 <!-- Preparate algo: ideas del plan con lo que hay en casa -->
+<!-- Fotos pendientes para Claude: van juntas en una sola imagen, ya copiada para pegar en el chat -->
+<div class="sheet-bg hidden" id="cloBg">
+  <div class="sheet" role="dialog" aria-labelledby="cloTitulo">
+    <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+    <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
+    <img id="cloImg" class="clo-img hidden" alt="Fotos de las comidas pendientes, con fecha, hora y tipo">
+    <ol class="clo-pasos" id="cloPasos"><li>Tocá <b>Abrir Claude</b>.</li><li>Mantené apretado donde se escribe y elegí <b>Pegar</b>.</li><li>Escribí <b>a</b> y mandalo.</li></ol>
+    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Abrir Claude</a>
+    <button class="btn-secondary" id="cloCopiar">Copiar</button>
+  </div>
+</div>
+
 <div class="sheet-bg hidden" id="prepBg">
   <div class="sheet" role="dialog" aria-labelledby="prepTitulo">
     <div class="sheet-head">
@@ -2937,6 +2951,76 @@ $('btnPerfil').onclick = async () => {
   toast('Datos guardados');
   await cargarPerfil();
 };
+
+// ---------- Fotos pendientes para el chat de Claude ----------
+// El chat no puede leer las fotos guardadas. Al tocar Analizar en Claude, las pendientes se juntan en una sola
+// imagen, cada una con su fecha, hora y tipo, y quedan copiadas para pegarlas en el chat.
+const CLO_MAX = 4;
+const clo = { blob: null, url: null };
+async function armarFotosPendientes() {
+  const { data, error } = await sb.from('comidas').select('fecha,hora,tipo,nota,foto_path').is('analizada_en', null).not('foto_path', 'is', null).order('fecha').order('hora');
+  if (error) throw error;
+  if (!data.length) return null;
+  const lote = data.slice(0, CLO_MAX);
+  await firmarUrls(lote);
+  const fotos = await Promise.all(lote.map(async c => {
+    const r = await fetch(state.urls.get(c.foto_path));
+    if (!r.ok) throw new Error('no se pudo leer una foto');
+    return cargarImagen(await r.blob());
+  }));
+  const col = lote.length === 1 ? 1 : 2, w = lote.length === 1 ? 1200 : 760, h = lote.length === 1 ? 1200 : 760, pie = 92, sep = 12;
+  const cv = document.createElement('canvas'), filas = Math.ceil(lote.length / col);
+  cv.width = col * w + (col - 1) * sep; cv.height = filas * (h + pie) + (filas - 1) * sep;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  lote.forEach((c, i) => {
+    const x = (i % col) * (w + sep), y = Math.floor(i / col) * (h + pie + sep), im = fotos[i];
+    const k = Math.min(w / im.width, h / im.height), iw = im.width * k, ih = im.height * k;
+    g.fillStyle = '#111'; g.fillRect(x, y, w, pie);
+    g.fillStyle = '#fff'; g.textBaseline = 'middle';
+    g.font = 'bold 34px sans-serif'; g.fillText(`${TIPO[c.tipo].nombre} ${c.fecha.split('-').reverse().join('/')} ${c.hora.slice(0, 5)}`, x + 16, y + 28, w - 32);
+    g.font = '26px sans-serif'; g.fillText(c.nota ? 'Nota: ' + c.nota.replace(/\s+/g, ' ').slice(0, 90) : 'Sin nota', x + 16, y + 67, w - 32);
+    g.fillStyle = '#eee'; g.fillRect(x, y + pie, w, h);
+    g.drawImage(im, x + (w - iw) / 2, y + pie + (h - ih) / 2, iw, ih);
+  });
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  if (!blob) throw new Error('no se pudo armar la imagen');
+  return { blob, n: lote.length, total: data.length };
+}
+// El iPhone solo deja copiar si se pide en el momento del toque: por eso recibe la promesa y no espera a tener la imagen.
+function copiarImagen(promesa) {
+  if (!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error('sin portapapeles'));
+  try { return navigator.clipboard.write([new ClipboardItem({ 'image/png': promesa })]); } catch (e) { return Promise.reject(e); }
+}
+$('btnClaude').addEventListener('click', async e => {
+  if (!state.pendientes) return; // sin pendientes, abre Claude como siempre
+  e.preventDefault();
+  const armado = armarFotosPendientes();
+  const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
+  clo.blob = null;
+  $('cloAbrir').href = CLAUDE_URL;
+  $('cloImg').classList.add('hidden'); $('cloCopiar').classList.add('hidden');
+  $('cloPasos').classList.remove('hidden');
+  $('cloEstado').textContent = 'Juntando las fotos…';
+  $('cloBg').classList.remove('hidden');
+  try {
+    const r = await armado;
+    if (!r) { $('cloPasos').classList.add('hidden'); $('cloEstado').textContent = 'Lo pendiente no tiene fotos. Abrí Claude, escribí a y mandalo.'; return; }
+    clo.blob = r.blob;
+    if (clo.url) URL.revokeObjectURL(clo.url);
+    clo.url = URL.createObjectURL(r.blob);
+    $('cloImg').src = clo.url; $('cloImg').classList.remove('hidden'); $('cloCopiar').classList.remove('hidden');
+    const cant = r.n === 1 ? '1 foto' : `${r.n} fotos`;
+    const resto = r.total > r.n ? ` Con más de ${CLO_MAX}, van de a ${CLO_MAX}: después de analizar estas, tocá otra vez por ${r.total - r.n === 1 ? 'la que falta' : `las ${r.total - r.n} que faltan`}.` : '';
+    $('cloEstado').textContent = (await copia) ? `✓ ${cant} en una sola imagen, ya copiada.${resto}` : `${cant} en una sola imagen. Falta copiarla: tocá Copiar.${resto}`;
+  } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
+});
+$('cloCopiar').onclick = () => {
+  if (!clo.blob) return;
+  copiarImagen(Promise.resolve(clo.blob)).then(() => { $('cloEstado').textContent = '✓ Imagen copiada'; }, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
+};
+$('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
+$('cloBg').addEventListener('click', e => { if (e.target === $('cloBg')) $('cloBg').classList.add('hidden'); });
 
 // ---------- Modo claro / oscuro ----------
 // Claro por defecto (estilo Salud). La elección queda guardada en este dispositivo.
