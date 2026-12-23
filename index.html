@@ -555,6 +555,17 @@
   .peso-form .field { background: var(--bg); height: 52px; }
   .peso-form + .error:empty, .peso-graf:empty { display: none; }
 
+  .peso-medidas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .peso-medidas:empty { display: none; }
+  .peso-medidas div { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .peso-medidas b { display: block; color: var(--text); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .medir summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 600; font-size: 15px; list-style: none; }
+  .medir summary::-webkit-details-marker { display: none; }
+  .medir figure { margin: 14px 0 0; }
+  .medir img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); background: #f4f5f7; }
+  .medir figcaption { font-size: 14px; line-height: 1.45; color: var(--muted); padding: 8px 2px 0; }
+  .medir figcaption b { display: block; color: var(--text); font-size: 16px; }
+
   .form-list { padding: 0 16px; }
   .fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); font-size: 16px; }
   .fl-row:last-child { border-bottom: 0; }
@@ -572,6 +583,7 @@
   .peso-row { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--border); }
   .peso-row:last-child { border-bottom: 0; }
   .peso-row .pr-f { flex: 1; color: var(--muted); font-size: 15px; }
+  .peso-row .pr-f small { display: block; font-size: 12px; }
   .peso-row .pr-kg { font-weight: 700; font-variant-numeric: tabular-nums; }
   .peso-row .pr-d { font-size: 13px; font-weight: 600; min-width: 52px; text-align: right; color: var(--muted); }
   .peso-row button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); margin-right: -10px; }
@@ -814,12 +826,22 @@
           <div class="peso-mb" id="pesoImc"></div>
         </div>
         <svg class="peso-graf" id="pesoGraf" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Evolución del peso"></svg>
+        <div class="peso-medidas" id="pesoMedidas"></div>
         <div class="peso-form">
           <div><label class="lbl-s" for="pFecha">Fecha</label><input id="pFecha" class="field" type="date"></div>
           <div><label class="lbl-s" for="pKg">Peso (kg)</label><input id="pKg" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 92,5"></div>
+          <div><label class="lbl-s" for="pCintura">Cintura (cm)</label><input id="pCintura" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional"></div>
+          <div><label class="lbl-s" for="pCuello">Cuello (cm)</label><input id="pCuello" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional"></div>
         </div>
         <div id="pesoError" class="error"></div>
-        <button class="btn-primary" id="btnPeso">Registrar peso</button>
+        <button class="btn-primary" id="btnPeso">Registrar</button>
+        <details class="medir">
+          <summary>Cómo tomar las medidas</summary>
+          <p class="hint">Con una cinta métrica, a la mañana y antes de desayunar. Que la cinta toque la piel sin apretar. Medí dos veces y anotá el promedio.</p>
+          <figure><img src="medidas/cintura.webp" width="640" height="480" loading="lazy" alt="Cinta métrica alrededor de la cintura, a la altura del ombligo"><figcaption><b>Cintura</b>A la altura del ombligo, de pie y con la cinta pareja adelante y atrás. Medí al soltar el aire, sin meter panza.</figcaption></figure>
+          <figure><img src="medidas/cuello.webp" width="640" height="480" loading="lazy" alt="Cinta métrica alrededor del cuello, debajo de la nuez"><figcaption><b>Cuello</b>Justo debajo de la nuez, mirando al frente y con los hombros flojos.</figcaption></figure>
+          <figure><img src="medidas/muneca.webp" width="640" height="480" loading="lazy" alt="Cinta métrica alrededor de la muñeca"><figcaption><b>Muñeca</b>En la parte más fina, entre la mano y el hueso que sobresale. Se mide una sola vez y va en Mis datos.</figcaption></figure>
+        </details>
       </div>
 
       <div class="section-h"><h2>Mis datos</h2><span id="perfilEstado"></span></div>
@@ -831,6 +853,8 @@
           <select id="fSexo"><option value="">—</option><option value="masculino">Masculino</option><option value="femenino">Femenino</option></select>
         </label>
         <label class="fl-row"><span>Altura (cm)</span><input id="fAltura" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 178"></label>
+        <label class="fl-row"><span>Muñeca (cm)</span><input id="fMuneca" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 17,5"></label>
+        <div class="fl-row fl-info"><span>Contextura</span><b id="fContextura">—</b></div>
         <label class="fl-row"><span>Objetivo</span>
           <select id="fObjetivo"><option value="">—</option><option>Bajar de peso</option><option>Mantener el peso</option><option>Ganar músculo</option><option>Mejorar hábitos</option></select>
         </label>
@@ -2741,7 +2765,7 @@ function edadDe(nac) {
 async function cargarPerfil() {
   const [p, w] = await Promise.all([
     sb.from('perfil').select('*').maybeSingle(),
-    sb.from('pesos').select('id,fecha,peso_kg').order('fecha', { ascending: false }).limit(120),
+    sb.from('pesos').select('id,fecha,peso_kg,cintura_cm,cuello_cm').order('fecha', { ascending: false }).limit(120),
   ]);
   if (p.error || w.error) { toast('Error al cargar el perfil: ' + (p.error || w.error).message); return; }
   perfilState.perfil = p.data;
@@ -2756,22 +2780,44 @@ function pintarFormPerfil() {
   $('fNac').value = p.fecha_nacimiento || '';
   $('fSexo').value = p.sexo || '';
   $('fAltura').value = p.altura_cm != null ? String(Number(p.altura_cm)).replace('.', ',') : '';
+  $('fMuneca').value = p.muneca_cm != null ? String(Number(p.muneca_cm)).replace('.', ',') : '';
   $('fObjetivo').value = p.objetivo || '';
   $('fPesoObj').value = p.peso_objetivo_kg != null ? String(Number(p.peso_objetivo_kg)).replace('.', ',') : '';
   $('fDiasGym').value = String(p.dias_gym || 3);
   $('fHoraBici').value = p.hora_bici ? p.hora_bici.slice(0, 5) : '';
   $('fNac').max = hoyISO();
   pintarEdad();
+  pintarContextura();
   $('perfilEstado').textContent = p.actualizado_en ? 'Actualizado ' + new Date(p.actualizado_en).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '';
 }
 function pintarEdad() { const e = edadDe($('fNac').value); $('fEdad').textContent = e != null && e >= 0 ? e + ' años' : '—'; }
 $('fNac').addEventListener('change', pintarEdad);
+// Contextura según altura dividida por muñeca. Hombres: más de 10,4 chica, 9,6 a 10,4 mediana, menos grande. Mujeres: 11 y 10,1.
+function pintarContextura() {
+  const a = num($('fAltura').value), m = num($('fMuneca').value), sx = $('fSexo').value;
+  if (!a || !m || !sx) { $('fContextura').textContent = '—'; return; }
+  const v = a / m, [chica, grande] = sx === 'femenino' ? [11, 10.1] : [10.4, 9.6];
+  $('fContextura').textContent = v > chica ? 'Chica' : v < grande ? 'Grande' : 'Mediana';
+}
+['fMuneca', 'fAltura', 'fSexo'].forEach(id => $(id).addEventListener('input', pintarContextura));
+
+// Última cintura y cuello registrados, con la diferencia contra la medida anterior.
+function pintarMedidas() {
+  const una = (campo, nombre) => {
+    const con = perfilState.pesos.filter(w => w[campo] != null); if (!con.length) return '';
+    const d = con[1] ? Number(con[0][campo]) - Number(con[1][campo]) : 0;
+    const dif = Math.abs(d) >= 0.05 ? ` · ${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} cm` : '';
+    return `<div>${nombre}<b>${fmtKg(con[0][campo])} cm</b>${deISO(con[0].fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}${dif}</div>`;
+  };
+  $('pesoMedidas').innerHTML = una('cintura_cm', 'Cintura') + una('cuello_cm', 'Cuello');
+}
 
 function renderPesos() {
   const ws = perfilState.pesos, p = perfilState.perfil || {};
   if (!$('pFecha').value) $('pFecha').value = hoyISO();
   $('pFecha').max = hoyISO();
 
+  pintarMedidas();
   if (!ws.length) {
     $('pesoActual').textContent = '—';
     $('pesoSub').textContent = 'Todavía no registraste tu peso';
@@ -2824,7 +2870,7 @@ function renderPesos() {
     const prev = ws[i + 1];
     const d = prev ? Number(w.peso_kg) - Number(prev.peso_kg) : null;
     const dTxt = d == null ? '' : (Math.abs(d) < 0.05 ? '=' : (d > 0 ? '+' : '−') + fmtKg(Math.abs(d)));
-    return `<div class="peso-row"><span class="pr-f">${fechaLarga(w.fecha)}</span><span class="pr-kg">${fmtKg(w.peso_kg)} kg</span>
+    return `<div class="peso-row"><span class="pr-f">${fechaLarga(w.fecha)}${w.cintura_cm != null ? `<small>Cintura ${fmtKg(w.cintura_cm)} cm</small>` : ''}</span><span class="pr-kg">${fmtKg(w.peso_kg)} kg</span>
       <span class="pr-d">${dTxt}</span><button data-borrar="${w.id}" aria-label="Borrar peso del ${fechaLarga(w.fecha)}"><i data-lucide="trash-2"></i></button></div>`;
   }).join('');
   lucide.createIcons();
@@ -2834,14 +2880,24 @@ $('btnPeso').onclick = async () => {
   const fecha = $('pFecha').value, kg = num($('pKg').value);
   $('pesoError').textContent = '';
   if (!fecha || fecha > hoyISO()) { $('pesoError').textContent = 'Elegí una fecha válida (no futura).'; return; }
-  if (kg == null || Number.isNaN(kg) || kg < 30 || kg > 300) { $('pesoError').textContent = 'Escribí un peso entre 30 y 300 kg.'; return; }
+  const cintura = num($('pCintura').value), cuello = num($('pCuello').value);
+  const previo = perfilState.pesos.find(w => w.fecha === fecha);
+  if (Number.isNaN(kg) || (kg != null && (kg < 30 || kg > 300))) { $('pesoError').textContent = 'Escribí un peso entre 30 y 300 kg.'; return; }
+  if (kg == null && cintura == null && cuello == null) { $('pesoError').textContent = 'Escribí el peso.'; return; }
+  if (kg == null && !previo) { $('pesoError').textContent = 'Ese día no tiene peso cargado: escribilo junto con las medidas.'; return; }
+  if (Number.isNaN(cintura) || (cintura != null && (cintura < 40 || cintura > 250))) { $('pesoError').textContent = 'La cintura va en centímetros, entre 40 y 250.'; return; }
+  if (Number.isNaN(cuello) || (cuello != null && (cuello < 20 || cuello > 80))) { $('pesoError').textContent = 'El cuello va en centímetros, entre 20 y 80.'; return; }
   $('btnPeso').disabled = true;
-  // Un peso por día: si ya hay uno en esa fecha, se reemplaza.
-  const { error } = await sb.from('pesos').upsert({ fecha, peso_kg: Math.round(kg * 10) / 10 }, { onConflict: 'user_id,fecha' });
+  // Un registro por día: si ya hay uno en esa fecha, se actualiza solo lo que se escribió.
+  const r1 = n => Math.round(n * 10) / 10;
+  const fila = { fecha, peso_kg: kg != null ? r1(kg) : previo.peso_kg };
+  if (cintura != null) fila.cintura_cm = r1(cintura);
+  if (cuello != null) fila.cuello_cm = r1(cuello);
+  const { error } = await sb.from('pesos').upsert(fila, { onConflict: 'user_id,fecha' });
   $('btnPeso').disabled = false;
   if (error) { $('pesoError').textContent = 'Error: ' + error.message; return; }
-  $('pKg').value = '';
-  toast('Peso guardado');
+  $('pKg').value = $('pCintura').value = $('pCuello').value = '';
+  toast('Registro guardado');
   await cargarPerfil();
 };
 
@@ -2856,8 +2912,9 @@ $('pesosList').onclick = async e => {
 
 $('btnPerfil').onclick = async () => {
   $('perfilError').textContent = '';
-  const altura = num($('fAltura').value), pesoObj = num($('fPesoObj').value);
+  const altura = num($('fAltura').value), pesoObj = num($('fPesoObj').value), muneca = num($('fMuneca').value);
   if (Number.isNaN(altura) || (altura != null && (altura < 100 || altura > 250))) { $('perfilError').textContent = 'La altura va en centímetros, entre 100 y 250.'; return; }
+  if (Number.isNaN(muneca) || (muneca != null && (muneca < 10 || muneca > 30))) { $('perfilError').textContent = 'La muñeca va en centímetros, entre 10 y 30.'; return; }
   if (Number.isNaN(pesoObj) || (pesoObj != null && (pesoObj < 30 || pesoObj > 300))) { $('perfilError').textContent = 'El peso objetivo va entre 30 y 300 kg.'; return; }
   if ($('fNac').value && $('fNac').value > hoyISO()) { $('perfilError').textContent = 'La fecha de nacimiento no puede ser futura.'; return; }
   const fila = {
@@ -2866,6 +2923,7 @@ $('btnPerfil').onclick = async () => {
     fecha_nacimiento: $('fNac').value || null,
     sexo: $('fSexo').value || null,
     altura_cm: altura,
+    muneca_cm: muneca,
     objetivo: $('fObjetivo').value || null,
     peso_objetivo_kg: pesoObj,
     dias_gym: Number($('fDiasGym').value),

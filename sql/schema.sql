@@ -199,6 +199,10 @@ create table if not exists salud.analitica_valores (
   unique (analitica_id, indicador)
 );
 
+-- Medidas del cuerpo (23/12/2026): cintura y cuello con cada peso, muñeca una sola vez en el perfil.
+alter table salud.pesos add column if not exists cintura_cm numeric(5,1) check (cintura_cm between 40 and 250), add column if not exists cuello_cm numeric(4,1) check (cuello_cm between 20 and 80);
+alter table salud.perfil add column if not exists muneca_cm numeric(4,1) check (muneca_cm between 10 and 30);
+
 -- ---------------------------------------------------------------------
 -- Seguridad: cada tabla con RLS y cada usuario solo ve y escribe sus filas.
 -- ---------------------------------------------------------------------
