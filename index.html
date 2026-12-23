@@ -194,6 +194,32 @@
   .hist-day .chip { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
   .hist-day .hd-kcal { font-weight: 800; font-size: 18px; color: var(--accent); min-width: 62px; text-align: right; }
 
+  /* Galería: todas las comidas agrupadas por día */
+  .gal-barra { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+  .gal-barra::-webkit-scrollbar { display: none; }
+  .gal-barra .tipo-chip { flex: none; }
+  .gal-mes { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 4px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .gal-dia { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; }
+  .gal-dia b { font-size: 18px; }
+  .gal-dia span { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .gal-orden { color: var(--accent); font-size: 14px; font-weight: 700; min-height: 36px; margin-bottom: 2px; }
+  .gal-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .gal-f { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--card) center/cover no-repeat; display: grid; place-items: center; }
+  .gal-f .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 7px 5px; display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 11px; font-weight: 700; text-align: left; line-height: 1.2; }
+  .gal-f .ev { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #8E8E93; }
+  .gal-f .ev.bien { background: #30D158; } .gal-f .ev.regular { background: #FFCC00; } .gal-f .ev.mal { background: #FF3B30; }
+  .gal-mas { width: 100%; min-height: 46px; margin-top: 16px; border-radius: var(--radius-md); background: var(--card); color: var(--accent); font-weight: 700; }
+  /* Dibujo de una comida cargada solo con texto */
+  .dibujo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; line-height: 1.05; }
+  .thumb .dibujo { width: 100%; flex-wrap: nowrap; font-size: 24px; } .thumb .dibujo.n1 { font-size: 34px; } .thumb .dibujo.n3 { font-size: 14px; }
+  .gal-f .dibujo { width: 100%; flex-wrap: nowrap; font-size: 38px; padding-bottom: 20px; } .gal-f .dibujo.n1 { font-size: 48px; } .gal-f .dibujo.n3 { font-size: 24px; }
+  .viewer .dibujo { font-size: 96px; gap: 12px; padding: 0 24px 120px; }
+  .viewer .ver-info { position: absolute; left: 0; right: 0; bottom: 0; max-height: 45%; overflow-y: auto; padding: 36px 18px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.85) 30px); color: #fff; font-size: 15px; line-height: 1.4; }
+  .viewer .ver-info b { display: block; font-size: 17px; }
+  .viewer .ver-info p { margin: 6px 0 0; }
+  .tams { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .tams button { flex: 1; min-height: 40px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; }
+
   /* Barra de pestañas: 5 pestañas, cada una con su color */
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -226,9 +252,10 @@
   .back-btn svg { width: 22px; height: 22px; }
 
   /* ---------- Nutrición ---------- */
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card-2); border-radius: 10px; padding: 2px; margin-bottom: 16px; }
-  .seg button { min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
-  .seg button.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg, .seg2 { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card-2); border-radius: 10px; padding: 2px; margin-bottom: 16px; }
+  .seg2 { grid-template-columns: 1fr 1fr; }
+  .seg button, .seg2 button { min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .seg button.active, .seg2 button.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .hint { color: var(--muted); font-size: 14px; margin: 0 2px 14px; line-height: 1.4; }
   .hint b { color: var(--text); }
 
@@ -536,6 +563,8 @@
     border: 1.5px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; color: var(--muted); font-weight: 600; position: relative;
   }
+  .btn-galeria { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: -4px; border-radius: var(--radius-sm); background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; }
+  .btn-galeria svg { width: 18px; height: 18px; color: var(--muted); }
   .photo-pick.has { border-style: solid; border-color: transparent; }
   .photo-pick.has .ph { display: none; }
   .photo-pick svg { width: 34px; height: 34px; }
@@ -678,10 +707,19 @@
     <div class="scroll hidden" id="viewHist">
       <div class="top-row">
         <button class="back-btn" id="histBack"><i data-lucide="chevron-left"></i>Nutrición</button>
-        <div class="eyebrow">Últimos 30 días</div>
+        <div class="eyebrow" id="histSub">Últimos 30 días</div>
       </div>
       <div class="title">Historial</div>
+      <div class="seg2" id="histSeg">
+        <button data-hseg="dias">Días</button>
+        <button data-hseg="fotos">Fotos</button>
+      </div>
       <div class="meals" id="histList"></div>
+      <div id="histFotos" class="hidden">
+        <div class="gal-barra" id="galTipos"></div>
+        <button class="gal-orden" id="galOrden"></button>
+        <div id="galLista"></div>
+      </div>
     </div>
 
     <!-- Gym -->
@@ -836,10 +874,13 @@
     </div>
     <button class="photo-pick" id="photoPick">
       <span class="ph"><i data-lucide="camera"></i></span>
-      <span class="ph">Sacar o elegir foto</span>
+      <span class="ph">Sacar foto</span>
       <span class="size hidden" id="photoSize"></span>
     </button>
-    <input type="file" id="photoInput" accept="image/*" class="hidden">
+    <!-- Con capture el teléfono abre la cámara directo; la galería usa otro input sin capture. -->
+    <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="galeriaInput" accept="image/*" class="hidden">
+    <button class="btn-galeria" id="btnGaleria"><i data-lucide="image"></i>Elegir de la galería</button>
     <div class="row2">
       <div><label class="lbl-s" for="fFecha">Fecha</label><input id="fFecha" class="field" type="date"></div>
       <div><label class="lbl-s" for="fHora">Hora</label><input id="fHora" class="field" type="time"></div>
@@ -849,8 +890,11 @@
       <div class="tipos" id="fTipos"></div>
     </div>
     <div>
-      <label class="lbl-s" for="fNota">Nota de porción (opcional)</label>
-      <textarea id="fNota" class="field" placeholder="Ej: plato mediano, media porción de arroz"></textarea>
+      <label class="lbl-s" for="fNota">Qué comiste (con foto es opcional)</label>
+      <textarea id="fNota" class="field" placeholder="Ej: 2 bollos de pan (mediano), 1 banana (chico)"></textarea>
+      <div class="tams" id="fTams" aria-label="Tamaño de lo último que escribiste">
+        <button data-tam="chico">Chico</button><button data-tam="mediano">Mediano</button><button data-tam="grande">Grande</button>
+      </div>
     </div>
     <div id="fAnalisis" class="hidden">
       <span class="lbl-s" id="fAnalisisDesc"></span>
@@ -906,6 +950,8 @@
 
 <div class="viewer hidden" id="viewer">
   <img id="viewerImg" alt="">
+  <div id="viewerDibujo" class="hidden"></div>
+  <div id="viewerInfo" class="ver-info hidden"></div>
   <button class="icon-btn" id="viewerClose"><i data-lucide="x"></i></button>
 </div>
 
@@ -933,7 +979,6 @@ const TIPOS = [
 ];
 const TIPO = Object.fromEntries(TIPOS.map(t => [t.id, t]));
 const FOTO_MAX_BYTES = 200 * 1024;
-const DIAS_RETENCION_FOTOS = 30;
 
 const $ = id => document.getElementById(id);
 const state = {
@@ -981,14 +1026,20 @@ async function iniciar() {
   const { data } = await sb.auth.getSession();
   if (data.session) entrar(data.session.user); else mostrarLogin();
 }
-function mostrarLogin() { $('main').classList.add('hidden'); $('login').classList.remove('hidden'); }
+// El mail del último ingreso queda guardado en este dispositivo (la contraseña nunca).
+function mostrarLogin() {
+  $('main').classList.add('hidden'); $('login').classList.remove('hidden');
+  let mail = ''; try { mail = localStorage.getItem('mailLogin') || ''; } catch (e) {}
+  $('loginPass').value = '';
+  if (mail) { $('loginEmail').value = mail; $('loginPass').focus(); }
+}
 async function entrar(user) {
   state.user = user;
+  try { if (user.email) localStorage.setItem('mailLogin', user.email); } catch (e) {}
   $('login').classList.add('hidden'); $('main').classList.remove('hidden');
   await cargarCatalogo();
   await cargarDia();
   if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) cargarResumen();
-  limpiarFotosViejas(); // en segundo plano
 }
 $('btnLogin').onclick = async () => {
   const email = $('loginEmail').value.trim(), password = $('loginPass').value;
@@ -1052,18 +1103,18 @@ function renderHoy() {
 
   // Lista
   if (!cs.length) {
-    $('mealList').innerHTML = `<div class="empty"><i data-lucide="camera"></i><div>Sin fotos de comidas.<br>Tocá <b>+</b> para sacar una.</div></div>`;
+    $('mealList').innerHTML = `<div class="empty"><i data-lucide="camera"></i><div>Sin comidas cargadas.<br>Tocá <b>+</b> para sacar una foto o escribir qué comiste.</div></div>`;
   } else {
     $('mealList').innerHTML = cs.map(c => {
       const t = TIPO[c.tipo], url = c.foto_path && state.urls.get(c.foto_path);
       const thumb = url ? `<div class="thumb" style="background-image:url('${url}')" data-ver="${esc(url)}"></div>`
-                        : `<div class="thumb"><i data-lucide="${c.foto_borrada_en ? 'image-off' : 'utensils'}"></i></div>`;
+                        : `<div class="thumb">${dibujoHtml(c)}</div>`;
       const EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' };
       const right = !c.analizada_en ? `<span class="badge">Sin analizar</span>`
         : (c.evaluacion ? `<span class="eval ${c.evaluacion}">${EVAL[c.evaluacion]}</span>` : '')
           + (c.kcal != null ? `<div class="kcal t-${c.tipo}">${fmtNum(c.kcal)}<small>KCAL</small></div>` : '');
       return `<div class="card meal" data-id="${c.id}">${thumb}
-        <div class="info"><div class="tipo t-${c.tipo}">${t.nombre}</div><div class="nota">${esc(c.descripcion || c.nota || '')}</div></div>
+        <div class="info"><div class="tipo t-${c.tipo}">${t.nombre}</div><div class="nota">${esc((c.analizada_en && c.descripcion) || c.nota || '')}</div></div>
         <div class="right">${right}<div class="hora">${c.hora.slice(0, 5)}</div></div></div>`;
     }).join('');
   }
@@ -1413,6 +1464,90 @@ async function cargarHistorial() {
 }
 $('histList').onclick = e => { const b = e.target.closest('.hist-day'); if (b) { state.fechaSel = b.dataset.fecha; cambiarVista('nutricion'); cargarDia(); } };
 
+// ---------- Galería: comidas por día, con foto o con un dibujo si solo están escritas ----------
+const GAL_PAGINA = 60;
+const gal = { seg: 'dias', tipo: '', asc: false, filas: [], hayMas: false, pedido: 0 };
+function cambiarHist(seg) {
+  gal.seg = seg;
+  document.querySelectorAll('#histSeg button').forEach(b => b.classList.toggle('active', b.dataset.hseg === seg));
+  $('histList').classList.toggle('hidden', seg !== 'dias');
+  $('histFotos').classList.toggle('hidden', seg !== 'fotos');
+  $('histSub').textContent = seg === 'dias' ? 'Últimos 30 días' : 'Todas las comidas';
+  if (seg === 'dias') cargarHistorial(); else cargarGaleria(true);
+}
+async function cargarGaleria(desdeCero) {
+  const pedido = ++gal.pedido;
+  if (desdeCero) gal.filas = [];
+  $('galTipos').innerHTML = [{ id: '', nombre: 'Todas' }, ...TIPOS].map(t =>
+    `<button class="tipo-chip ${t.id ? 't-' + t.id : ''} ${gal.tipo === t.id ? 'sel' : ''}" data-galtipo="${t.id}">${t.nombre}</button>`).join('');
+  $('galOrden').textContent = gal.asc ? '↑ Primero las más viejas' : '↓ Primero las más nuevas';
+  let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,kcal,evaluacion,comentario,analizada_en')
+    .order('fecha', { ascending: gal.asc }).order('hora').order('id').range(gal.filas.length, gal.filas.length + GAL_PAGINA - 1);
+  if (gal.tipo) q = q.eq('tipo', gal.tipo);
+  const { data, error } = await q;
+  if (pedido !== gal.pedido) return;   // cambió el filtro mientras cargaba
+  if (error) { toast('Error al cargar las fotos: ' + error.message); return; }
+  await firmarUrls(data);
+  if (pedido !== gal.pedido) return;
+  gal.filas.push(...data); gal.hayMas = data.length === GAL_PAGINA;
+  renderGaleria();
+}
+function renderGaleria() {
+  if (!gal.filas.length) {
+    $('galLista').innerHTML = `<div class="empty"><i data-lucide="camera"></i><div>Todavía no hay comidas de este tipo.</div></div>`;
+    lucide.createIcons(); return;
+  }
+  const porDia = new Map();
+  gal.filas.forEach(c => { if (!porDia.has(c.fecha)) porDia.set(c.fecha, []); porDia.get(c.fecha).push(c); });
+  const dias = [...porDia];
+  let mes = '', html = '';
+  dias.forEach(([f, cs], i) => {
+    const d = deISO(f), m = mayus(d.toLocaleDateString('es-AR', { month: 'long' }));
+    if (f.slice(0, 7) !== mes) { mes = f.slice(0, 7); html += `<div class="gal-mes">${m} ${d.getFullYear()}</div>`; }
+    // El último día puede seguir en la página que falta: ahí no se muestra el total.
+    const an = cs.filter(c => c.analizada_en && c.kcal != null), parcial = gal.hayMas && i === dias.length - 1;
+    html += `<div class="gal-dia"><b>${mayus(d.toLocaleDateString('es-AR', { weekday: 'long' }))} ${d.getDate()}, ${d.getFullYear()}</b>
+      <span>${an.length && !parcial ? fmtNum(an.reduce((t, c) => t + Number(c.kcal), 0)) + ' kcal' : ''}</span></div><div class="gal-g">` + cs.map(c => {
+      const url = c.foto_path && state.urls.get(c.foto_path);
+      return `<button class="gal-f" data-gal="${c.id}" ${url ? `style="background-image:url('${url}')"` : ''} aria-label="${TIPO[c.tipo].nombre} ${c.hora.slice(0, 5)}, ${esc(c.descripcion || c.nota || '')}">
+        ${url ? '' : dibujoHtml(c)}<span class="ev ${c.analizada_en ? c.evaluacion || '' : ''}"></span>
+        <span class="pie"><span>${TIPO[c.tipo].nombre}<br>${c.hora.slice(0, 5)}</span><span>${c.analizada_en && c.kcal != null ? fmtNum(c.kcal) : ''}</span></span></button>`;
+    }).join('') + '</div>';
+  });
+  $('galLista').innerHTML = html + (gal.hayMas ? '<button class="gal-mas" data-galmas>Ver más</button>' : '');
+}
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+$('histSeg').onclick = e => { const b = e.target.closest('[data-hseg]'); if (b) cambiarHist(b.dataset.hseg); };
+$('galTipos').onclick = e => { const b = e.target.closest('[data-galtipo]'); if (b) { gal.tipo = b.dataset.galtipo; cargarGaleria(true); } };
+$('galOrden').onclick = () => { gal.asc = !gal.asc; cargarGaleria(true); };
+$('galLista').onclick = e => {
+  const mas = e.target.closest('[data-galmas]');
+  if (mas) { mas.disabled = true; mas.textContent = 'Cargando…'; cargarGaleria(false); return; }
+  const b = e.target.closest('[data-gal]'), c = b && gal.filas.find(x => x.id === b.dataset.gal);
+  if (c) abrirVisor(c.foto_path && state.urls.get(c.foto_path), c);
+};
+
+// Dibujo según lo escrito: hasta 3, en el orden en que aparecen. Si no reconoce nada, uno por tipo de comida.
+const DIBUJOS = [
+  ['🥪', 'sandwich|sanguch|tostado'], ['🍔', 'hamburguesa'], ['🌮', 'taco|burrito|fajita'], ['🍕', 'pizza|fugazz'], ['🥟', 'empanada|tarta'],
+  ['🍝', 'fideo|pasta|tallarin|raviol|noqui|spaghetti'], ['🍚', 'arroz|quinoa|risotto'], ['🍲', 'sopa|guiso|lenteja|garbanzo|poroto|locro|estofado'],
+  ['🥔', 'papa|pure|batata'], ['🌽', 'choclo|polenta|maiz'], ['🥐', 'medialuna|factura|croissant'], ['🥞', 'panqueque|pancake'],
+  ['🍞', 'pan|panes|bollo|tostada|galleta|budin|pan dulce'], ['🍗', 'pollo|pavo'], ['🥩', 'carne|bife|asado|milanesa|cerdo|lomo|vacio|matambre|bondiola'],
+  ['🐟', 'pescado|merluza|salmon|atun|trucha'], ['🌭', 'pancho|salchicha|chorizo'], ['🍳', 'huevo|omelette|tortilla|revuelto'], ['🧀', 'queso|ricota'],
+  ['🥛', 'leche|yogur|yogurt|kefir'], ['🥗', 'ensalada|lechuga|rucula|espinaca|acelga|verdura|vegetal'], ['🍅', 'tomate|cherry'], ['🥕', 'zanahoria'],
+  ['🥦', 'brocoli|coliflor'], ['🎃', 'zapallo|calabaza'], ['🥑', 'palta'], ['🍌', 'banana'], ['🍎', 'manzana'], ['🍊', 'naranja|mandarina'], ['🍐', 'pera'],
+  ['🍓', 'frutilla'], ['🍑', 'durazno|damasco'], ['🍇', 'uva'], ['🥝', 'kiwi'], ['🍍', 'anana'], ['🍒', 'cereza'], ['🍉', 'sandia'], ['🍈', 'melon'],
+  ['🥜', 'mani|nuez|nueces|almendra|castana|frutos secos'], ['🍫', 'chocolate|bombon|alfajor|bonafide|turron'], ['🍦', 'helado'], ['🍰', 'torta|postre|flan'],
+  ['🍪', 'galletita|cookie'], ['🥣', 'avena|granola|cereal'], ['🧉', 'mate|mate cocido'], ['☕', 'cafe|te|cortado'], ['🍷', 'vino'], ['🍺', 'cerveza'], ['🥤', 'gaseosa|coca|jugo|licuado'],
+].map(([d, r]) => [d, new RegExp('\\b(?:' + r + ')(?:s|es)?\\b')]);
+const DIBUJO_TIPO = { desayuno: '☕', almuerzo: '🍽️', merienda: '🧉', cena: '🍽️', colacion: '🍎' };
+function dibujosDe(c) {
+  const t = (c.nota || c.descripcion || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const hallados = DIBUJOS.map(([d, r]) => [d, t.search(r)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+  return hallados.length ? hallados : [DIBUJO_TIPO[c.tipo]];
+}
+function dibujoHtml(c) { const d = dibujosDe(c); return `<span class="dibujo n${d.length}" aria-hidden="true">${d.map(x => `<span>${x}</span>`).join('')}</span>`; }
+
 // ---------- Pestañas ----------
 // Orden fijo: Resumen, Nutrición, Gym, Analíticas y Perfil a la derecha del todo. Historial es una subvista de Nutrición.
 const VISTAS = { resumen: 'viewResumen', nutricion: 'viewNutricion', hist: 'viewHist', gym: 'viewGym', perfil: 'viewPerfil', analiticas: 'viewAnaliticas' };
@@ -1422,7 +1557,7 @@ function cambiarVista(v) {
   Object.entries(VISTAS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== v));
   $('main').dataset.view = v;
   $(VISTAS[v]).scrollTop = 0;
-  if (v === 'hist') cargarHistorial();
+  if (v === 'hist') cambiarHist(gal.seg);
   if (v === 'perfil') cargarPerfil();
   if (v === 'gym') cargarGym();
   if (v === 'resumen') cargarResumen();
@@ -2119,7 +2254,7 @@ function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
   const ev = { bien: 0, regular: 0, mal: 0 };
   analizadas.forEach(x => { if (ev[x.evaluacion] != null) ev[x.evaluacion]++; });
   const evals = Object.entries(ev).filter(([, n]) => n).map(([k, n]) => `<span class="eval ${k}">${n} ${k}</span>`).join('');
-  const comidasTxt = !comidas.length ? 'Sin fotos'
+  const comidasTxt = !comidas.length ? 'Sin comidas'
     : analizadas.length ? (evals ? `<span class="res-evals">${evals}</span>` : `${analizadas.length} analizadas`)
     : `${comidas.length} sin analizar`;
   const pct = (n, t) => Math.min(100, Math.round(n / t * 100));
@@ -2615,7 +2750,9 @@ document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => {
 });
 
 // ---------- Fotos ----------
+let urlsDesde = 0;
 async function firmarUrls(comidas) {
+  if (Date.now() - urlsDesde > 50 * 60 * 1000) { state.urls.clear(); urlsDesde = Date.now(); }
   const paths = comidas.map(c => c.foto_path).filter(p => p && !state.urls.has(p));
   if (!paths.length) return;
   const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
@@ -2652,19 +2789,20 @@ function cargarConImg(file) {
   });
 }
 
-// Borra del Storage las fotos con más de 30 días que ya fueron analizadas.
-// La estimación queda guardada; solo se pierde la imagen.
-async function limpiarFotosViejas() {
-  const limite = sumarDias(hoyISO(), -DIAS_RETENCION_FOTOS);
-  const { data, error } = await sb.from('comidas').select('id,foto_path')
-    .not('foto_path', 'is', null).not('analizada_en', 'is', null).lt('fecha', limite);
-  if (error || !data.length) return;
-  const { error: errSt } = await sb.storage.from(BUCKET).remove(data.map(r => r.foto_path));
-  if (errSt) return;
-  await sb.from('comidas').update({ foto_path: null, foto_borrada_en: new Date().toISOString() }).in('id', data.map(r => r.id));
+function abrirVisor(url, comida) {
+  $('viewerImg').classList.toggle('hidden', !url);
+  if (url) $('viewerImg').src = url; else $('viewerImg').removeAttribute('src');
+  $('viewerDibujo').classList.toggle('hidden', !!url);
+  $('viewerDibujo').innerHTML = url || !comida ? '' : dibujoHtml(comida);
+  $('viewerInfo').classList.toggle('hidden', !comida);
+  if (comida) {
+    const EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' }, an = comida.analizada_en;
+    $('viewerInfo').innerHTML = `<b>${TIPO[comida.tipo].nombre} · ${fechaLarga(comida.fecha)}, ${comida.hora.slice(0, 5)}</b>
+      <div>${an ? [comida.kcal != null ? fmtNum(comida.kcal) + ' kcal' : '', EVAL[comida.evaluacion] || ''].filter(Boolean).join(' · ') : 'Sin analizar'}</div>
+      ${(an && comida.descripcion) || comida.nota ? `<p>${esc((an && comida.descripcion) || comida.nota)}</p>` : ''}${an && comida.comentario ? `<p>${esc(comida.comentario)}</p>` : ''}`;
+  }
+  $('viewer').classList.remove('hidden');
 }
-
-function abrirVisor(url) { $('viewerImg').src = url; $('viewer').classList.remove('hidden'); }
 $('viewerClose').onclick = () => $('viewer').classList.add('hidden');
 
 // ---------- Hoja alta / edición ----------
@@ -2713,7 +2851,8 @@ $('btnAdd').onclick = () => abrirHoja(null);
 $('sheetClose').onclick = cerrarHoja;
 $('sheetBg').onclick = e => { if (e.target === $('sheetBg')) cerrarHoja(); };
 $('photoPick').onclick = () => $('photoInput').click();
-$('photoInput').onchange = async e => {
+$('btnGaleria').onclick = () => $('galeriaInput').click();
+$('photoInput').onchange = $('galeriaInput').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   $('sheetError').textContent = 'Procesando foto…';
@@ -2724,12 +2863,25 @@ $('photoInput').onchange = async e => {
   } catch (err) { state.fotoBlob = null; $('sheetError').textContent = err.message; }
 };
 
+// Tamaño: se agrega entre paréntesis donde está el cursor. Si ya había uno ahí, lo cambia.
+$('fTams').onpointerdown = e => e.preventDefault();   // no cerrar el teclado del teléfono
+$('fTams').onclick = e => {
+  const b = e.target.closest('[data-tam]'); if (!b) return;
+  const n = $('fNota'), pos = n.selectionStart;
+  const antes = n.value.slice(0, pos).replace(/\s*\((chico|mediano|grande)\)\s*$/, '').replace(/[\s,]+$/, '');
+  if (!antes) { $('sheetError').textContent = 'Primero escribí qué comiste y después tocá el tamaño.'; n.focus(); return; }
+  $('sheetError').textContent = '';
+  const nuevo = `${antes} (${b.dataset.tam})`;
+  n.value = nuevo + n.value.slice(pos).replace(/^\s*\((chico|mediano|grande)\)/, '');
+  n.focus(); n.setSelectionRange(nuevo.length, nuevo.length);
+};
+
 $('btnGuardar').onclick = async () => {
   const ed = state.editando;
   const fecha = $('fFecha').value, hora = $('fHora').value, nota = $('fNota').value.trim() || null;
   if (!fecha || !hora) { $('sheetError').textContent = 'Falta fecha u hora.'; return; }
   if (fecha > hoyISO()) { $('sheetError').textContent = 'La fecha no puede ser futura.'; return; }
-  if (!ed && !state.fotoBlob) { $('sheetError').textContent = 'Sacá o elegí una foto.'; return; }
+  if (!state.fotoBlob && !nota && !(ed && (ed.foto_path || ed.descripcion))) { $('sheetError').textContent = 'Sacá una foto o escribí qué comiste.'; return; }
   $('btnGuardar').disabled = true; $('sheetError').textContent = 'Guardando…';
   try {
     let foto_path = ed ? ed.foto_path : null;
@@ -2740,6 +2892,9 @@ $('btnGuardar').onclick = async () => {
     }
     const fila = { fecha, hora, tipo: state.tipoSel, nota, foto_path, actualizado_en: new Date().toISOString() };
     if (state.fotoBlob && ed) fila.foto_borrada_en = null;
+    // Si cambió lo escrito o la foto, el análisis ya no vale: vuelve a quedar pendiente.
+    const reanalizar = !!(ed && ed.analizada_en && (state.fotoBlob || nota !== (ed.nota || null)));
+    if (reanalizar) fila.analizada_en = null;
     const res = ed ? await sb.from('comidas').update(fila).eq('id', ed.id)
                    : await sb.from('comidas').insert(fila);
     if (res.error) {
@@ -2751,7 +2906,7 @@ $('btnGuardar').onclick = async () => {
     cerrarHoja();
     state.fechaSel = fecha;
     await cargarDia();
-    toast(ed ? 'Comida actualizada' : 'Comida guardada');
+    toast(reanalizar ? 'Actualizada, queda para analizar' : ed ? 'Comida actualizada' : 'Comida guardada');
   } catch (err) {
     $('sheetError').textContent = 'Error: ' + (err.message || err);
   } finally { $('btnGuardar').disabled = false; }

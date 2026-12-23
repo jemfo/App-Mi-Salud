@@ -42,7 +42,7 @@ create table if not exists salud.pesos (
 -- ---------------------------------------------------------------------
 -- Una fila por comida registrada. La foto va en Storage (bucket salud-fotos).
 -- La estimación (kcal, macros, descripción, evaluación contra el plan) queda para siempre;
--- la foto se borra a los 30 días si ya fue analizada.
+-- las fotos no se borran solas (decisión del 23/12/2026). Puede no tener foto y tener solo la nota.
 create table if not exists salud.comidas (
   id               uuid primary key default gen_random_uuid(),
   user_id          uuid not null default auth.uid() references auth.users(id) on delete cascade,
