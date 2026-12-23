@@ -980,8 +980,8 @@
     <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
     <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"><div id="cloOks"></div></div>
-    <button class="btn-primary" id="cloCopiar">1 · Copiar la imagen</button>
-    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">2 · Abrir Claude</a>
+    <button class="btn-primary" id="cloCopiar">Copiar la imagen</button>
+    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Abrir Claude</a>
     <p class="hint" id="cloPasos" style="margin:0;text-align:center">En Claude: mantené apretado donde se escribe, <b>Pegar</b>, escribí <b>a</b> y mandalo.</p>
   </div>
 </div>
@@ -3027,7 +3027,7 @@ $('btnClaude').addEventListener('click', async e => {
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
   $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); clo.menu = false;
-  $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = '2 · Abrir Claude';
+  $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = 'Abrir Claude';
   $('cloEstado').textContent = 'Juntando las fotos…';
   $('cloBg').classList.remove('hidden');
   try {
