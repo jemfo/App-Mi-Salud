@@ -159,6 +159,10 @@
   .section-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 10px; }
   .section-h h2 { font-size: 22px; margin: 0; }
   .section-h span { color: var(--muted); font-size: 14px; }
+  .section-h.plegable { padding: 0; width: calc(100% - 4px); min-height: 44px; align-items: center; gap: 8px; text-align: left; color: var(--text); }
+  .section-h.plegable h2 { flex: 1; }
+  .section-h.plegable svg { width: 20px; height: 20px; color: var(--muted); transition: transform .2s; }
+  .section-h.plegable[aria-expanded="true"] svg { transform: rotate(180deg); }
 
   /* Lista de comidas */
   .meals { display: flex; flex-direction: column; gap: 10px; }
@@ -652,10 +656,13 @@
           <button class="nav" id="weekNext" aria-label="Semana siguiente"><i data-lucide="chevron-right"></i></button>
         </div>
 
-        <div class="section-h"><h2>Ideas del día</h2><span id="ideasNota"></span></div>
-        <div class="card ideas" id="ideasList"></div>
-        <button class="btn-secondary" id="btnPrep"><i data-lucide="chef-hat"></i>Preparate algo con lo que hay en casa</button>
+        <button class="section-h plegable" id="ideasToggle" aria-expanded="false" aria-controls="ideasWrap"><h2>Ideas del día</h2><span id="ideasNota"></span><i data-lucide="chevron-down"></i></button>
+        <div id="ideasWrap" class="hidden">
+          <div class="card ideas" id="ideasList"></div>
+          <button class="btn-secondary" id="btnPrep"><i data-lucide="chef-hat"></i>Preparate algo con lo que hay en casa</button>
+        </div>
 
+        <div class="section-h"><h2>Objetivo de porciones</h2></div>
         <div class="nutri-row">
           <div class="card plato-card">
             <div class="lbl-s">Tu plato</div>
@@ -678,6 +685,7 @@
           </div>
         </div>
 
+        <a class="btn-secondary hidden" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none;margin-top:-10px"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
         <div id="porcWrap" class="hidden">
           <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
           <div class="card" id="porcCard"></div>
@@ -969,6 +977,8 @@ const CONFIGURADA = SUPABASE_URL.startsWith('https://');
 // Todas las consultas van al esquema `salud`.
 const sb = window.supabase.createClient(CONFIGURADA ? SUPABASE_URL : 'https://sin-configurar.supabase.co', CONFIGURADA ? SUPABASE_ANON_KEY : 'x', { db: { schema: 'salud' } });
 const BUCKET = 'salud-fotos';
+// Proyecto de Claude "Analizar Mi Salud": el botón solo lo abre; el análisis lo hace el chat sobre Supabase.
+const CLAUDE_URL = 'https://claude.ai/project/01a2a339-0afd-7351-89cf-b69279d4e34e';
 
 if (ENTORNO === 'test') document.body.classList.add('env-test');
 
@@ -1061,15 +1071,17 @@ $('btnLogout').onclick = async () => { await sb.auth.signOut(); state.user = nul
 async function cargarDia() {
   const f = state.fechaSel;
   const lunes = inicioSemana(f), domingo = sumarDias(lunes, 6);
-  const [dia, semana, plan, agua] = await Promise.all([
+  const [dia, semana, plan, agua, pend] = await Promise.all([
     sb.from('comidas').select('*').eq('fecha', f).order('hora'),
     sb.from('comidas').select('fecha').gte('fecha', lunes).lte('fecha', domingo),
     sb.from('plan_dia').select('tipo,idea,hecha').eq('fecha', f),
     sb.from('agua').select('vasos').eq('fecha', f).maybeSingle(),
+    sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null),
     cargarMetaAgua(),
   ]);
   if (dia.error) { toast('Error al cargar: ' + dia.error.message); return; }
   state.comidasDia = dia.data;
+  state.pendientes = pend.count || 0; // de todos los días: el chat analiza todo lo pendiente junto
   nutri.planDia = Object.fromEntries((plan.data || []).map(r => [r.tipo, r]));
   nutri.vasos = agua.data ? agua.data.vasos : 0;
   state.diasConDatos = new Set((semana.data || []).map(r => r.fecha));
@@ -1098,6 +1110,9 @@ function renderHoy() {
   const cs = state.comidasDia;
   const analizadas = cs.filter(c => c.analizada_en);
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
+  $('btnClaude').href = CLAUDE_URL;
+  $('btnClaude').classList.toggle('hidden', !state.pendientes);
+  $('btnClaudeTxt').textContent = `Analizar en Claude · ${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}`;
   renderIdeas();
   renderAgua();
   const porc = porcionesDia(cs, f === hoy);
@@ -1211,6 +1226,16 @@ async function guardarPlan(tipo, idea, hecha) {
   const { error } = await sb.from('plan_dia').upsert(fila, { onConflict: 'user_id,fecha,tipo' });
   if (error) toast('Error al guardar: ' + error.message);
 }
+// Ideas del día arranca plegado; la app recuerda si quedó abierto.
+function plegarIdeas(abierto) {
+  $('ideasWrap').classList.toggle('hidden', !abierto);
+  $('ideasToggle').setAttribute('aria-expanded', String(abierto));
+}
+plegarIdeas(grupoAbierto('ideas-dia'));
+$('ideasToggle').onclick = () => {
+  const abierto = $('ideasToggle').getAttribute('aria-expanded') !== 'true';
+  plegarIdeas(abierto); setGrupoAbierto('ideas-dia', abierto);
+};
 $('ideasList').addEventListener('change', e => {
   const c = e.target.closest('input[data-tipo]'); if (!c) return;
   const t = TIPOS_DIA.find(x => x.id === c.dataset.tipo);
