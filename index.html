@@ -195,24 +195,26 @@
   .hist-day .hd-kcal { font-weight: 800; font-size: 18px; color: var(--accent); min-width: 62px; text-align: right; }
 
   /* Galería: todas las comidas agrupadas por día */
-  .gal-barra { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
-  .gal-barra::-webkit-scrollbar { display: none; }
-  .gal-barra .tipo-chip { flex: none; }
+  .gal-barra { display: grid; grid-template-columns: repeat(6, auto); gap: 5px; margin-bottom: 4px; }
+  .gal-barra .tipo-chip { padding: 9px 0; text-align: center; }
   .gal-mes { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 4px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
   .gal-dia { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; }
   .gal-dia b { font-size: 18px; }
   .gal-dia span { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
   .gal-orden { color: var(--accent); font-size: 14px; font-weight: 700; min-height: 36px; margin-bottom: 2px; }
-  .gal-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .gal-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .gal-f { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--card) center/cover no-repeat; display: grid; place-items: center; }
-  .gal-f .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 7px 5px; display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 11px; font-weight: 700; text-align: left; line-height: 1.2; }
-  .gal-f .ev { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #8E8E93; }
+  /* Franja negra pareja en los dos modos, así el texto se lee sobre cualquier foto */
+  .gal-f .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 5px 4px; display: grid; grid-template-columns: 1fr auto; column-gap: 2px; background: rgba(0,0,0,.78); color: #fff; font-size: 12px; line-height: 1.25; text-align: left; font-variant-numeric: tabular-nums; }
+  .gal-f .pie span { font-size: 11px; font-weight: 600; }
+  .gt-desayuno { color: #FFD60A; } .gt-almuerzo { color: #B4FF39; } .gt-merienda { color: #1EEAEF; } .gt-cena { color: #FF6B8B; } .gt-colacion { color: #DA8FFF; }
+  .gal-f .ev { position: absolute; top: 5px; right: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #8E8E93; }
   .gal-f .ev.bien { background: #30D158; } .gal-f .ev.regular { background: #FFCC00; } .gal-f .ev.mal { background: #FF3B30; }
   .gal-mas { width: 100%; min-height: 46px; margin-top: 16px; border-radius: var(--radius-md); background: var(--card); color: var(--accent); font-weight: 700; }
   /* Dibujo de una comida cargada solo con texto */
   .dibujo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; line-height: 1.05; }
   .thumb .dibujo { width: 100%; flex-wrap: nowrap; font-size: 24px; } .thumb .dibujo.n1 { font-size: 34px; } .thumb .dibujo.n3 { font-size: 14px; }
-  .gal-f .dibujo { width: 100%; flex-wrap: nowrap; font-size: 38px; padding-bottom: 20px; } .gal-f .dibujo.n1 { font-size: 48px; } .gal-f .dibujo.n3 { font-size: 24px; }
+  .gal-f .dibujo { width: 100%; flex-wrap: nowrap; font-size: 27px; padding-bottom: 32px; } .gal-f .dibujo.n1 { font-size: 34px; } .gal-f .dibujo.n3 { font-size: 18px; }
   .viewer .dibujo { font-size: 96px; gap: 12px; padding: 0 24px 120px; }
   .viewer .ver-info { position: absolute; left: 0; right: 0; bottom: 0; max-height: 45%; overflow-y: auto; padding: 36px 18px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.85) 30px); color: #fff; font-size: 15px; line-height: 1.4; }
   .viewer .ver-info b { display: block; font-size: 17px; }
@@ -919,9 +921,9 @@
       <button class="icon-btn" id="prepClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
     </div>
     <div class="tipos" id="prepMomentos">
-      <button class="tipo-chip" data-momento="desayuno">Desayuno / merienda</button>
-      <button class="tipo-chip" data-momento="almuerzo">Almuerzo / cena</button>
-      <button class="tipo-chip" data-momento="colacion">Colación</button>
+      <button class="tipo-chip" data-momento="desayuno" aria-label="Desayuno o merienda">Des / Mer</button>
+      <button class="tipo-chip" data-momento="almuerzo" aria-label="Almuerzo o cena">Alm / Cena</button>
+      <button class="tipo-chip" data-momento="colacion" aria-label="Colación">Cola</button>
     </div>
     <div id="prepList"></div>
   </div>
@@ -971,12 +973,13 @@ const BUCKET = 'salud-fotos';
 if (ENTORNO === 'test') document.body.classList.add('env-test');
 
 const TIPOS = [
-  { id: 'desayuno', nombre: 'Desayuno', color: 'var(--t-desayuno)' },
-  { id: 'almuerzo', nombre: 'Almuerzo', color: 'var(--t-almuerzo)' },
-  { id: 'merienda', nombre: 'Merienda', color: 'var(--t-merienda)' },
-  { id: 'cena',     nombre: 'Cena',     color: 'var(--t-cena)' },
-  { id: 'colacion', nombre: 'Colación', color: 'var(--t-colacion)' },
+  { id: 'desayuno', nombre: 'Desayuno', corto: 'Des', color: 'var(--t-desayuno)' },
+  { id: 'almuerzo', nombre: 'Almuerzo', corto: 'Alm', color: 'var(--t-almuerzo)' },
+  { id: 'merienda', nombre: 'Merienda', corto: 'Mer', color: 'var(--t-merienda)' },
+  { id: 'cena',     nombre: 'Cena',     corto: 'Cena', color: 'var(--t-cena)' },
+  { id: 'colacion', nombre: 'Colación', corto: 'Cola', color: 'var(--t-colacion)' },
 ];
+// En pantalla va el nombre corto; el completo queda para el visor y los lectores de pantalla.
 const TIPO = Object.fromEntries(TIPOS.map(t => [t.id, t]));
 const FOTO_MAX_BYTES = 200 * 1024;
 
@@ -1114,7 +1117,7 @@ function renderHoy() {
         : (c.evaluacion ? `<span class="eval ${c.evaluacion}">${EVAL[c.evaluacion]}</span>` : '')
           + (c.kcal != null ? `<div class="kcal t-${c.tipo}">${fmtNum(c.kcal)}<small>KCAL</small></div>` : '');
       return `<div class="card meal" data-id="${c.id}">${thumb}
-        <div class="info"><div class="tipo t-${c.tipo}">${t.nombre}</div><div class="nota">${esc((c.analizada_en && c.descripcion) || c.nota || '')}</div></div>
+        <div class="info"><div class="tipo t-${c.tipo}">${t.corto}</div><div class="nota">${esc((c.analizada_en && c.descripcion) || c.nota || '')}</div></div>
         <div class="right">${right}<div class="hora">${c.hora.slice(0, 5)}</div></div></div>`;
     }).join('');
   }
@@ -1195,7 +1198,7 @@ function renderIdeas() {
     const texto = ideaSugerida(t), hecha = !!(nutri.planDia[t.id] && nutri.planDia[t.id].hecha);
     return `<div class="idea ${hecha ? 'hecha' : ''}">
       <input type="checkbox" id="idea-${t.id}" data-tipo="${t.id}" ${hecha ? 'checked' : ''}>
-      <label class="it" for="idea-${t.id}"><b class="t-${t.id}">${t.nombre}</b><span>${esc(texto || '—')}</span></label>
+      <label class="it" for="idea-${t.id}"><b class="t-${t.id}">${TIPO[t.id].corto}</b><span>${esc(texto || '—')}</span></label>
       <button class="otra" data-otra="${t.id}" aria-label="Otra idea para ${t.nombre.toLowerCase()}"><i data-lucide="refresh-cw"></i></button></div>`;
   }).join('');
   lucide.createIcons();
@@ -1478,9 +1481,9 @@ function cambiarHist(seg) {
 async function cargarGaleria(desdeCero) {
   const pedido = ++gal.pedido;
   if (desdeCero) gal.filas = [];
-  $('galTipos').innerHTML = [{ id: '', nombre: 'Todas' }, ...TIPOS].map(t =>
-    `<button class="tipo-chip ${t.id ? 't-' + t.id : ''} ${gal.tipo === t.id ? 'sel' : ''}" data-galtipo="${t.id}">${t.nombre}</button>`).join('');
-  $('galOrden').textContent = gal.asc ? '↑ Primero las más viejas' : '↓ Primero las más nuevas';
+  $('galTipos').innerHTML = [{ id: '', nombre: 'Todas', corto: 'Todas' }, ...TIPOS].map(t =>
+    `<button class="tipo-chip ${t.id ? 't-' + t.id : ''} ${gal.tipo === t.id ? 'sel' : ''}" data-galtipo="${t.id}" aria-label="${t.nombre}">${t.corto}</button>`).join('');
+  $('galOrden').textContent = gal.asc ? '↑ Más viejas' : '↓ Más nuevas';
   let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,kcal,evaluacion,comentario,analizada_en')
     .order('fecha', { ascending: gal.asc }).order('hora').order('id').range(gal.filas.length, gal.filas.length + GAL_PAGINA - 1);
   if (gal.tipo) q = q.eq('tipo', gal.tipo);
@@ -1511,7 +1514,7 @@ function renderGaleria() {
       const url = c.foto_path && state.urls.get(c.foto_path);
       return `<button class="gal-f" data-gal="${c.id}" ${url ? `style="background-image:url('${url}')"` : ''} aria-label="${TIPO[c.tipo].nombre} ${c.hora.slice(0, 5)}, ${esc(c.descripcion || c.nota || '')}">
         ${url ? '' : dibujoHtml(c)}<span class="ev ${c.analizada_en ? c.evaluacion || '' : ''}"></span>
-        <span class="pie"><span>${TIPO[c.tipo].nombre}<br>${c.hora.slice(0, 5)}</span><span>${c.analizada_en && c.kcal != null ? fmtNum(c.kcal) : ''}</span></span></button>`;
+        <span class="pie"><b class="gt-${c.tipo}">${TIPO[c.tipo].corto}</b><b>${c.analizada_en && c.kcal != null ? fmtNum(c.kcal) : ''}</b><span>${c.hora.slice(0, 5)}</span></span></button>`;
     }).join('') + '</div>';
   });
   $('galLista').innerHTML = html + (gal.hayMas ? '<button class="gal-mas" data-galmas>Ver más</button>' : '');
@@ -2806,7 +2809,7 @@ function abrirVisor(url, comida) {
 $('viewerClose').onclick = () => $('viewer').classList.add('hidden');
 
 // ---------- Hoja alta / edición ----------
-$('fTipos').innerHTML = TIPOS.map(t => `<button class="tipo-chip t-${t.id}" data-tipo="${t.id}">${t.nombre}</button>`).join('');
+$('fTipos').innerHTML = TIPOS.map(t => `<button class="tipo-chip t-${t.id}" data-tipo="${t.id}" aria-label="${t.nombre}">${t.corto}</button>`).join('');
 $('fTipos').onclick = e => { const b = e.target.closest('.tipo-chip'); if (b) elegirTipo(b.dataset.tipo); };
 function elegirTipo(id) {
   state.tipoSel = id;
