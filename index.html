@@ -295,9 +295,10 @@
   .plato-ref { list-style: none; margin: 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
   .plato-ref i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   .agua-val { font-size: 24px; font-weight: 800; color: var(--t-merienda); font-variant-numeric: tabular-nums; }
-  .vasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .vaso { height: 38px; display: grid; place-items: center; color: var(--card-2); }
-  .vaso svg { width: 26px; height: 26px; }
+  .vasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vaso { height: 48px; display: grid; place-items: center; color: var(--card-2); }
+  .vaso svg { width: 34px; height: 34px; }
+  .vaso.medio svg { opacity: .5; }
   .vaso.lleno { color: var(--t-merienda); }
 
   .grupo { padding: 14px 16px 6px; margin-bottom: 12px; }
@@ -596,7 +597,6 @@
     padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
   }
   .clo-img { display: block; width: 100%; max-height: 38vh; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg); }
-  .clo-pasos { margin: 0; padding-left: 22px; line-height: 1.7; font-size: 15px; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
   .sheet-head h3 { margin: 0; font-size: 20px; }
   .photo-pick {
@@ -714,9 +714,9 @@
             </ul>
           </div>
           <div class="card agua-card">
-            <div class="lbl-s">Agua</div>
+            <div class="lbl-s">Agua · vasos de 500 ml</div>
             <div class="agua-val" id="aguaVal">0 / 2 L</div>
-            <div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 250 ml"></div>
+            <div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 500 ml"></div>
           </div>
         </div>
 
@@ -977,9 +977,10 @@
     <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
     <img id="cloImg" class="clo-img hidden" alt="Fotos de las comidas pendientes, con fecha, hora y tipo">
-    <ol class="clo-pasos" id="cloPasos"><li>Tocá <b>Abrir Claude</b>.</li><li>Mantené apretado donde se escribe y elegí <b>Pegar</b>.</li><li>Escribí <b>a</b> y mandalo.</li></ol>
-    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Abrir Claude</a>
-    <button class="btn-secondary" id="cloCopiar">Copiar</button>
+    <button class="btn-primary" id="cloCompartir">1 · Copiar la imagen</button>
+    <button class="btn-primary" id="cloCopiar">1 · Copiar la imagen</button>
+    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">2 · Abrir Claude</a>
+    <p class="hint" id="cloPasos" style="margin:0;text-align:center">En Claude: mantené apretado donde se escribe, <b>Pegar</b>, escribí <b>a</b> y mandalo.</p>
   </div>
 </div>
 
@@ -1203,13 +1204,13 @@ function renderHoy() {
 // ---------- Nutrición: ideas del día, agua, Mis alimentos, Súper y Preparate algo ----------
 // Grupos, alimentos e ideas salen del plan de la nutricionista cargado en Supabase (no viven en el código).
 const nutri = { grupos: [], alimentos: [], ideas: [], planDia: {}, vasos: 0, seg: 'hoy', prepMomento: 'almuerzo' };
-// Meta de agua según el último peso del Perfil: 30 ml por kilo, en vasos de 250 ml (entre 8 y 16).
-// Sin peso cargado queda en 8 vasos (2 L).
+// Meta de agua según el último peso del Perfil: 30 ml por kilo, en vasos de 500 ml (entre 2 y 4 L). Sin peso cargado, 2 L.
+// La base guarda el agua en medidas de 250 ml (así no cambia lo ya cargado): cada vaso de la pantalla vale 2.
 let VASOS_META = 8;
 const litros = v => (v * 0.25).toLocaleString('es-AR');
 async function cargarMetaAgua() {
   const { data } = await sb.from('pesos').select('peso_kg').order('fecha', { ascending: false }).limit(1).maybeSingle();
-  if (data && data.peso_kg) VASOS_META = Math.min(16, Math.max(8, Math.round(Number(data.peso_kg) * 0.03 / 0.25)));
+  if (data && data.peso_kg) VASOS_META = Math.min(16, Math.max(8, Math.round(Number(data.peso_kg) * 0.03 / 0.5) * 2));
 }
 const TIPOS_DIA = [
   { id: 'desayuno', nombre: 'Desayuno', momento: 'desayuno' },
@@ -1314,14 +1315,14 @@ $('ideasList').addEventListener('click', e => {
 function renderAgua() {
   const v = nutri.vasos;
   $('aguaVal').textContent = `${litros(v)} / ${litros(VASOS_META)} L`;
-  $('vasos').innerHTML = Array.from({ length: VASOS_META }, (_, i) =>
-    `<button class="vaso ${i < v ? 'lleno' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'}" aria-pressed="${i < v}">
+  $('vasos').innerHTML = Array.from({ length: VASOS_META / 2 }, (_, i) =>
+    `<button class="vaso ${v >= (i + 1) * 2 ? 'lleno' : v > i * 2 ? 'lleno medio' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'} de 500 ml" aria-pressed="${v >= (i + 1) * 2}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg></button>`).join('');
 }
 $('vasos').onclick = async e => {
   const b = e.target.closest('[data-vaso]'); if (!b) return;
-  const n = Number(b.dataset.vaso);
-  nutri.vasos = nutri.vasos === n ? n - 1 : n;
+  const n = Number(b.dataset.vaso) * 2;
+  nutri.vasos = nutri.vasos === n ? n - 2 : n;
   renderAgua();
   const { error } = await sb.from('agua').upsert({ fecha: state.fechaSel, vasos: nutri.vasos }, { onConflict: 'user_id,fecha' });
   if (error) toast('Error al guardar el agua: ' + error.message);
@@ -2999,25 +3000,35 @@ $('btnClaude').addEventListener('click', async e => {
   const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
-  $('cloImg').classList.add('hidden'); $('cloCopiar').classList.add('hidden');
-  $('cloPasos').classList.remove('hidden');
+  $('cloImg').classList.add('hidden'); $('cloCopiar').classList.add('hidden'); $('cloCompartir').classList.add('hidden');
+  $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = '2 · Abrir Claude';
   $('cloEstado').textContent = 'Juntando las fotos…';
   $('cloBg').classList.remove('hidden');
   try {
     const r = await armado;
-    if (!r) { $('cloPasos').classList.add('hidden'); $('cloEstado').textContent = 'Lo pendiente no tiene fotos. Abrí Claude, escribí a y mandalo.'; return; }
+    if (!r) { $('cloPasos').classList.add('hidden'); $('cloAbrir').textContent = 'Abrir Claude'; $('cloEstado').textContent = 'Lo pendiente no tiene fotos. Abrí Claude, escribí a y mandalo.'; return; }
     clo.blob = r.blob;
     if (clo.url) URL.revokeObjectURL(clo.url);
     clo.url = URL.createObjectURL(r.blob);
-    $('cloImg').src = clo.url; $('cloImg').classList.remove('hidden'); $('cloCopiar').classList.remove('hidden');
+    $('cloImg').src = clo.url; $('cloImg').classList.remove('hidden'); 
+    const comp = puedeCompartir();
+    $('cloCompartir').classList.toggle('hidden', !comp); $('cloCopiar').classList.toggle('hidden', comp);
     const cant = r.n === 1 ? '1 foto' : `${r.n} fotos`;
     const resto = r.total > r.n ? ` Con más de ${CLO_MAX}, van de a ${CLO_MAX}: después de analizar estas, tocá otra vez por ${r.total - r.n === 1 ? 'la que falta' : `las ${r.total - r.n} que faltan`}.` : '';
-    $('cloEstado').textContent = (await copia) ? `✓ ${cant} en una sola imagen, ya copiada.${resto}` : `${cant} en una sola imagen. Falta copiarla: tocá Copiar.${resto}`;
+    $('cloEstado').textContent = (await copia) ? `✓ ${cant} en una sola imagen, ya copiada.${resto}` : `${cant} en una sola imagen. ${comp ? 'Tocá Copiar la imagen y en el menú elegí Copiar.' : 'Tocá Copiar la imagen.'}${resto}`;
   } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
 });
 $('cloCopiar').onclick = () => {
   if (!clo.blob) return;
-  copiarImagen(Promise.resolve(clo.blob)).then(() => { $('cloEstado').textContent = '✓ Imagen copiada'; }, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
+  copiarImagen(Promise.resolve(clo.blob)).then(() => { $('cloEstado').textContent = '✓ Imagen copiada. Ahora tocá Abrir Claude.'; }, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
+};
+// En el iPhone copiar desde la página puede fallar: el menú Compartir del teléfono trae su propio Copiar y Guardar imagen.
+const archivoFotos = () => new File([clo.blob], 'comidas-pendientes.png', { type: 'image/png' });
+const puedeCompartir = () => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [archivoFotos()] }); } catch (e) { return false; } };
+$('cloCompartir').onclick = async () => {
+  if (!clo.blob) return;
+  try { await navigator.share({ files: [archivoFotos()] }); $('cloEstado').textContent = 'Listo. Ahora tocá Abrir Claude.'; }
+  catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo compartir (${err.name}). Mantené apretada la imagen y elegí Copiar.`; }
 };
 $('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
 $('cloBg').addEventListener('click', e => { if (e.target === $('cloBg')) $('cloBg').classList.add('hidden'); });
