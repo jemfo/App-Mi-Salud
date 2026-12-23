@@ -1174,7 +1174,7 @@ function renderHoy() {
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
   $('btnClaude').href = CLAUDE_URL;
   // La cantidad va en verde solo si hay algo para analizar.
-  $('btnClaudeTxt').innerHTML = 'Analizar en Claude' + (state.pendientes == null ? '' : ` · <b class="${state.pendientes ? 'hay' : ''}">${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}</b>`);
+  pintarPendientes();
   renderIdeas();
   renderAgua();
   const porc = porcionesDia(cs, f === hoy);
@@ -2993,9 +2993,24 @@ function copiarImagen(promesa) {
   if (!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error('sin portapapeles'));
   try { return navigator.clipboard.write([new ClipboardItem({ 'image/png': promesa })]); } catch (e) { return Promise.reject(e); }
 }
+function pintarPendientes() {
+  $('btnClaudeTxt').innerHTML = 'Analizar en Claude' + (state.pendientes == null ? '' : ` · <b class="${state.pendientes ? 'hay' : ''}">${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}</b>`);
+}
+// Vuelve a contar en la base, por si se analizó o se cargó algo desde otro teléfono.
+async function contarPendientes() {
+  const { count, error } = await sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null);
+  if (!error) { state.pendientes = count; pintarPendientes(); }
+  return error ? null : count;
+}
+const SIN_PENDIENTES = 'No hay comidas pendientes de analizar';
 $('btnClaude').addEventListener('click', async e => {
-  if (!state.pendientes) return; // sin pendientes, abre Claude como siempre
   e.preventDefault();
+  // Regla de Juan: sin comidas pendientes no se abre Claude, solo avisa.
+  if (!state.pendientes) {
+    const n = await contarPendientes();
+    toast(n == null ? 'No se pudo revisar si hay pendientes. Probá de nuevo.' : n ? 'Hay comidas pendientes nuevas: tocá otra vez.' : SIN_PENDIENTES);
+    return;
+  }
   const armado = armarFotosPendientes();
   const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
@@ -3006,6 +3021,7 @@ $('btnClaude').addEventListener('click', async e => {
   $('cloBg').classList.remove('hidden');
   try {
     const r = await armado;
+    if (!r && await contarPendientes() === 0) { $('cloBg').classList.add('hidden'); toast(SIN_PENDIENTES); return; }
     if (!r) { $('cloPasos').classList.add('hidden'); $('cloAbrir').textContent = 'Abrir Claude'; $('cloEstado').textContent = 'Lo pendiente no tiene fotos. Abrí Claude, escribí a y mandalo.'; return; }
     clo.blob = r.blob;
     if (clo.url) URL.revokeObjectURL(clo.url);
