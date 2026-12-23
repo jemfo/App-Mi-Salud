@@ -115,6 +115,11 @@
     background: var(--card); outline: none; font-size: 16px;
   }
   .field:focus { border-color: var(--accent); }
+  /* iPhone: Safari le da a fecha y hora un ancho y alto propios, y se salen de su lugar. */
+  input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  .field[type=date], .field[type=time] { display: block; height: 52px; padding-top: 0; padding-bottom: 0; line-height: 50px; }
+  input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+  .fl-row input::-webkit-date-and-time-value { text-align: right; }
   .btn-primary {
     width: 100%; padding: 15px; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent);
     font-weight: 700; font-size: 17px;
@@ -521,6 +526,11 @@
   .elong-lista .elong-dib { margin-bottom: 6px; }
   .elong-dib { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: #f4f5f7; }
   .elong-dib.grande { max-width: 340px; margin: 0 auto; border-radius: var(--radius-sm); }
+  .elong-voto { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+  .elong-voto button { min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 700; border: 2px solid transparent; }
+  .elong-voto.grande button { min-height: 44px; padding: 0 24px; font-size: 16px; background: var(--card); }
+  .elong-voto button.sel[data-voto=bien] { color: var(--c-nutri); border-color: currentColor; }
+  .elong-voto button.sel[data-voto=mal] { color: var(--red); border-color: currentColor; }
   .elong-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .descanso .reloj { font-size: 72px; font-weight: 800; color: var(--c-gym); font-variant-numeric: tabular-nums; line-height: 1; }
   .descanso p { color: var(--muted); margin: 8px 0 16px; }
@@ -541,7 +551,9 @@
   .peso-mb b { display: block; color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; margin: 2px 0; }
   .peso-graf { width: 100%; height: 80px; display: block; }
   .peso-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .peso-form .field { background: var(--bg); }
+  .peso-form > div, .row2 > div { min-width: 0; }
+  .peso-form .field { background: var(--bg); height: 52px; }
+  .peso-form + .error:empty, .peso-graf:empty { display: none; }
 
   .form-list { padding: 0 16px; }
   .fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); font-size: 16px; }
@@ -2192,6 +2204,38 @@ const ELONGACION = [
 function dibujoElong(x, grande) {
   return `<img class="elong-dib${grande ? ' grande' : ''}" src="elongacion/${x.img}.webp" width="640" height="480" alt="Estiramiento de ${x.n.toLowerCase()}">`;
 }
+// Bien o mal de cada estiramiento, para evaluar cuáles cambiar. Se guarda en la cuenta (user_metadata.elongacion)
+// como { cuadriceps: 'bien', ... }: es el mismo en todos los teléfonos. Tocar de nuevo la marca la borra.
+let elongVotos = {};
+async function cargarVotosElong() {
+  const { data } = await sb.auth.getUser();
+  if (data && data.user) { elongVotos = { ...(data.user.user_metadata.elongacion || {}) }; pintarVotos(); }
+}
+function votoElong(x, grande) {
+  return `<div class="elong-voto${grande ? ' grande' : ''}" data-votos="${x.img}" role="group" aria-label="¿Cómo te resulta ${x.n.toLowerCase()}?">${[['bien', 'Bien'], ['mal', 'Mal']].map(([k, t]) =>
+    `<button data-voto="${k}" class="${elongVotos[x.img] === k ? 'sel' : ''}" aria-pressed="${elongVotos[x.img] === k}">${t}</button>`).join('')}</div>`;
+}
+function pintarVotos() {
+  document.querySelectorAll('[data-votos] button').forEach(b => {
+    const si = elongVotos[b.parentElement.dataset.votos] === b.dataset.voto;
+    b.classList.toggle('sel', si); b.setAttribute('aria-pressed', si);
+  });
+}
+let colaVotos = Promise.resolve();
+function votarElong(img, voto) {
+  const antes = elongVotos[img], nuevo = antes === voto ? undefined : voto;
+  const poner = (o, v) => { if (v) o[img] = v; else delete o[img]; return o; };
+  poner(elongVotos, nuevo); pintarVotos();
+  // De a uno, partiendo de lo último guardado, para no pisar marcas hechas en otro teléfono.
+  colaVotos = colaVotos.then(async () => {
+    const u = await sb.auth.getUser();
+    const error = u.error || (await sb.auth.updateUser({ data: { elongacion: poner({ ...(u.data.user.user_metadata.elongacion || {}) }, nuevo) } })).error;
+    if (error) throw error;
+  }).catch(err => {
+    if (elongVotos[img] === nuevo) { poner(elongVotos, antes); pintarVotos(); }
+    toast('No se guardó la marca: ' + err.message);
+  });
+}
 const ELONG_SEG = 40, ELONG_PREP = 5;
 function pasosElongacion() {
   return ELONGACION.flatMap(x => x.lado ? [{ ...x, l: 'Lado derecho' }, { ...x, l: 'Lado izquierdo' }] : [{ ...x, l: '' }]);
@@ -2211,15 +2255,16 @@ function cerrarSesion() {
   soltarPantalla();
 }
 function inicioElongacion() {
+  cargarVotosElong();
   const min = minElongacion();
   ses.elongando = true;
   $('sesPaso').textContent = ses.suelta ? 'Elongación' : `Ejercicio ${ses.items.length + 1} de ${ses.items.length + 1}`;
   $('sesBarra').style.width = ses.suelta ? '0' : '100%';
   $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">Enfocada en piernas y cadera · ${ELONG_SEG} s por grupo y lado · unos ${min} min</div></div>
-    <p class="hint">Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá.</p>
+    <p class="hint">Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá. Marcá Bien o Mal en cada uno y después vemos cuáles cambiar.</p>
     <button class="btn-gym" id="elEmpezar">Empezar elongación</button>
     ${ses.suelta ? '' : '<button class="btn-secondary gym" id="elSaltarTodo">Saltar elongación</button>'}
-    <ol class="elong-lista">${ELONGACION.map(x => `<li>${dibujoElong(x)}${x.n}<small>${x.lado ? 'cada lado' : 'una vez'}</small></li>`).join('')}</ol>`;
+    <ol class="elong-lista">${ELONGACION.map(x => `<li>${dibujoElong(x)}${x.n}<small>${x.lado ? 'cada lado' : 'una vez'}</small>${votoElong(x)}</li>`).join('')}</ol>`;
 }
 function pasoElongacion() {
   const el = ses.el, x = el.pasos[el.i], prep = el.fase === 'prep';
@@ -2228,6 +2273,7 @@ function pasoElongacion() {
       <h2 class="ses-nombre">${x.n}</h2><div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">${x.l}</div></div>
     ${dibujoElong(x, true)}
     <div class="descanso"><div class="reloj${prep ? ' prep' : ''}" id="elReloj"></div><p>${esc(x.c)}</p></div>
+    ${votoElong(x, true)}
     <div class="elong-btns"><button class="btn-secondary gym" id="elPausa"><i data-lucide="${el.pausa ? 'play' : 'pause'}"></i>${el.pausa ? 'Seguir' : 'Pausa'}</button>
       <button class="btn-secondary gym" id="elSaltar"><i data-lucide="skip-forward"></i>Siguiente</button></div>`;
   lucide.createIcons();
@@ -2258,6 +2304,8 @@ function anunciar(x) {
   speechSynthesis.speak(u);
 }
 function clickElongacion(e) {
+  const voto = e.target.closest('[data-voto]');
+  if (voto) { votarElong(voto.parentElement.dataset.votos, voto.dataset.voto); return true; }
   if (e.target.closest('#elEmpezar')) {
     prepararAudio(); mantenerPantalla();
     ses.el = { pasos: pasosElongacion(), i: -1, fase: 'prep', pausa: false };
