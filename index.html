@@ -596,7 +596,10 @@
     width: 100%; max-width: 480px; max-height: 94dvh; overflow-y: auto; background: var(--sheet); border-radius: 22px 22px 0 0;
     padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
   }
-  .clo-img { display: block; width: 100%; max-height: 38vh; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg); }
+  .clo-marco { position: relative; margin: 0 auto; width: min(100%, calc(38vh * var(--r, 1))); aspect-ratio: var(--r, 1); }
+  .clo-img { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); background: var(--bg); }
+  .clo-ok { position: absolute; border: 3px solid #1E8E3E; border-radius: 8px; pointer-events: none; }
+  .clo-ok svg { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: #1E8E3E; color: #fff; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
   .sheet-head h3 { margin: 0; font-size: 20px; }
   .photo-pick {
@@ -976,7 +979,7 @@
   <div class="sheet" role="dialog" aria-labelledby="cloTitulo">
     <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
-    <img id="cloImg" class="clo-img hidden" alt="Fotos de las comidas pendientes, con fecha, hora y tipo">
+    <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"><div id="cloOks"></div></div>
     <button class="btn-primary" id="cloCompartir">1 · Copiar la imagen</button>
     <button class="btn-primary" id="cloCopiar">1 · Copiar la imagen</button>
     <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">2 · Abrir Claude</a>
@@ -2956,20 +2959,22 @@ $('btnPerfil').onclick = async () => {
 // ---------- Fotos pendientes para el chat de Claude ----------
 // El chat no puede leer las fotos guardadas. Al tocar Analizar en Claude, las pendientes se juntan en una sola
 // imagen, cada una con su fecha, hora y tipo, y quedan copiadas para pegarlas en el chat.
-const CLO_MAX = 4;
+const CLO_MAX = 6;
 const clo = { blob: null, url: null };
 async function armarFotosPendientes() {
   const { data, error } = await sb.from('comidas').select('fecha,hora,tipo,nota,foto_path').is('analizada_en', null).not('foto_path', 'is', null).order('fecha').order('hora');
   if (error) throw error;
   if (!data.length) return null;
-  const lote = data.slice(0, CLO_MAX);
+  // Regla de Juan: se analiza de a un día. Va primero el día pendiente más viejo.
+  const dia = data[0].fecha, delDia = data.filter(c => c.fecha === dia), lote = delDia.slice(0, CLO_MAX);
+  const otros = [...new Set(data.map(c => c.fecha))].filter(f => f !== dia).map(f => ({ fecha: f, n: data.filter(c => c.fecha === f).length }));
   await firmarUrls(lote);
   const fotos = await Promise.all(lote.map(async c => {
     const r = await fetch(state.urls.get(c.foto_path));
     if (!r.ok) throw new Error('no se pudo leer una foto');
     return cargarImagen(await r.blob());
   }));
-  const col = lote.length === 1 ? 1 : 2, w = lote.length === 1 ? 1200 : 760, h = lote.length === 1 ? 1200 : 760, pie = 92, sep = 12;
+  const col = lote.length === 1 ? 1 : lote.length <= 4 ? 2 : 3, w = lote.length === 1 ? 1200 : 760, h = lote.length === 1 ? 1200 : 760, pie = 92, sep = 12;
   const cv = document.createElement('canvas'), filas = Math.ceil(lote.length / col);
   cv.width = col * w + (col - 1) * sep; cv.height = filas * (h + pie) + (filas - 1) * sep;
   const g = cv.getContext('2d');
@@ -2986,12 +2991,19 @@ async function armarFotosPendientes() {
   });
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('no se pudo armar la imagen');
-  return { blob, n: lote.length, total: data.length };
+  const celdas = lote.map((c, i) => [(i % col) * (w + sep) / cv.width, Math.floor(i / col) * (h + pie + sep) / cv.height, w / cv.width, (h + pie) / cv.height]);
+  return { blob, n: lote.length, celdas, prop: cv.width / cv.height, dia, faltan: delDia.length - lote.length, otros };
 }
 // El iPhone solo deja copiar si se pide en el momento del toque: por eso recibe la promesa y no espera a tener la imagen.
 function copiarImagen(promesa) {
   if (!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error('sin portapapeles'));
   try { return navigator.clipboard.write([new ClipboardItem({ 'image/png': promesa })]); } catch (e) { return Promise.reject(e); }
+}
+// Tilde sobre cada foto en la pantalla (no en la imagen copiada, para no tapar la comida) y aviso de que ya están copiadas.
+function marcarCopiadas() {
+  const p = v => (v * 100).toFixed(2) + '%';
+  $('cloOks').innerHTML = clo.celdas.map(([x, y, w, h]) => `<div class="clo-ok" style="left:${p(x)};top:${p(y)};width:${p(w)};height:${p(h)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>`).join('');
+  $('cloEstado').textContent = `✓ ${clo.cant} ${clo.celdas.length === 1 ? 'copiada' : 'copiadas'}. Ahora tocá Abrir Claude.${clo.resto}`;
 }
 function pintarPendientes() {
   $('btnClaudeTxt').innerHTML = 'Analizar en Claude' + (state.pendientes == null ? '' : ` · <b class="${state.pendientes ? 'hay' : ''}">${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}</b>`);
@@ -3015,7 +3027,7 @@ $('btnClaude').addEventListener('click', async e => {
   const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
-  $('cloImg').classList.add('hidden'); $('cloCopiar').classList.add('hidden'); $('cloCompartir').classList.add('hidden');
+  $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); $('cloCompartir').classList.add('hidden');
   $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = '2 · Abrir Claude';
   $('cloEstado').textContent = 'Juntando las fotos…';
   $('cloBg').classList.remove('hidden');
@@ -3026,24 +3038,27 @@ $('btnClaude').addEventListener('click', async e => {
     clo.blob = r.blob;
     if (clo.url) URL.revokeObjectURL(clo.url);
     clo.url = URL.createObjectURL(r.blob);
-    $('cloImg').src = clo.url; $('cloImg').classList.remove('hidden'); 
+    $('cloImg').src = clo.url; $('cloMarco').style.setProperty('--r', r.prop); $('cloMarco').classList.remove('hidden');
     const comp = puedeCompartir();
     $('cloCompartir').classList.toggle('hidden', !comp); $('cloCopiar').classList.toggle('hidden', comp);
-    const cant = r.n === 1 ? '1 foto' : `${r.n} fotos`;
-    const resto = r.total > r.n ? ` Con más de ${CLO_MAX}, van de a ${CLO_MAX}: después de analizar estas, tocá otra vez por ${r.total - r.n === 1 ? 'la que falta' : `las ${r.total - r.n} que faltan`}.` : '';
-    $('cloEstado').textContent = (await copia) ? `✓ ${cant} en una sola imagen, ya copiada.${resto}` : `${cant} en una sola imagen. ${comp ? 'Tocá Copiar la imagen y en el menú elegí Copiar.' : 'Tocá Copiar la imagen.'}${resto}`;
+    const cant = `${fechaCorta(r.dia)}: ${r.n === 1 ? '1 foto' : `${r.n} fotos`}`;
+    const nf = n => n === 1 ? '1 foto' : `${n} fotos`;
+    const resto = r.faltan ? ` De ese día ${r.faltan === 1 ? 'queda' : 'quedan'} ${nf(r.faltan)} para la próxima vuelta.` : r.otros.length ? ` Después sigue: ${r.otros.map(o => `${fechaCorta(o.fecha)} (${nf(o.n)})`).join(', ')}.` : '';
+    Object.assign(clo, { celdas: r.celdas, cant, resto });
+    if (await copia) marcarCopiadas();
+    else $('cloEstado').textContent = `${cant}. ${comp ? 'Tocá Copiar la imagen y en el menú elegí Copiar.' : 'Tocá Copiar la imagen.'}${resto}`;
   } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
 });
 $('cloCopiar').onclick = () => {
   if (!clo.blob) return;
-  copiarImagen(Promise.resolve(clo.blob)).then(() => { $('cloEstado').textContent = '✓ Imagen copiada. Ahora tocá Abrir Claude.'; }, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
+  copiarImagen(Promise.resolve(clo.blob)).then(marcarCopiadas, () => { $('cloEstado').textContent = 'No se pudo copiar. Mantené apretada la imagen y elegí Copiar.'; });
 };
 // En el iPhone copiar desde la página puede fallar: el menú Compartir del teléfono trae su propio Copiar y Guardar imagen.
 const archivoFotos = () => new File([clo.blob], 'comidas-pendientes.png', { type: 'image/png' });
 const puedeCompartir = () => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [archivoFotos()] }); } catch (e) { return false; } };
 $('cloCompartir').onclick = async () => {
   if (!clo.blob) return;
-  try { await navigator.share({ files: [archivoFotos()] }); $('cloEstado').textContent = 'Listo. Ahora tocá Abrir Claude.'; }
+  try { await navigator.share({ files: [archivoFotos()] }); marcarCopiadas(); }
   catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo compartir (${err.name}). Mantené apretada la imagen y elegí Copiar.`; }
 };
 $('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
