@@ -449,10 +449,12 @@
   /* ---------- Gym ---------- */
   .gym-plan { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
   .gym-plan-t { font-size: 20px; font-weight: 800; color: var(--accent); }
-  .gym-semana { display: grid; grid-template-columns: repeat(7, 22px); gap: 4px; }
-  .gs-d { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: var(--muted); }
+  .gym-semana { display: grid; grid-template-columns: repeat(7, 27px); }
+  .gs-d { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; font-size: 10px; font-weight: 700; color: var(--muted); }
   .gs-d i { width: 20px; height: 20px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; }
-  .gs-d.gym i { background: var(--c-gym); }
+  .gs-d i { font-style: normal; font-size: 11px; color: var(--text); }
+  .gs-d.plan i { background: color-mix(in srgb, var(--c-gym) 30%, transparent); }
+  .gs-d.gym i { background: var(--c-gym); color: var(--on-accent); }
   .gs-d.hoy b { color: var(--accent); }
   .gs-d .bici { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
   .gs-d .bici.on { background: var(--t-merienda); }
@@ -512,8 +514,13 @@
   .btn-gym { width: 100%; min-height: 54px; border-radius: var(--radius-md); background: var(--c-gym); color: var(--on-accent); font-weight: 800; font-size: 18px; }
   .descanso { text-align: center; padding: 20px 0; }
   .descanso .reloj.prep { color: var(--muted); }
-  .elong-lista { margin: 0; padding-left: 22px; color: var(--muted); line-height: 1.7; }
-  .elong-lista small { font-size: 12px; }
+  .elong-lista { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .elong-lista li { background: var(--card); border-radius: var(--radius-sm); padding: 8px 10px; text-align: center; font-size: 14px; font-weight: 600; }
+  .elong-lista small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .elong-lista li { padding: 0 0 8px; overflow: hidden; }
+  .elong-lista .elong-dib { margin-bottom: 6px; }
+  .elong-dib { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: #f4f5f7; }
+  .elong-dib.grande { max-width: 340px; margin: 0 auto; border-radius: var(--radius-sm); }
   .elong-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .descanso .reloj { font-size: 72px; font-weight: 800; color: var(--c-gym); font-variant-numeric: tabular-nums; line-height: 1; }
   .descanso p { color: var(--muted); margin: 8px 0 16px; }
@@ -751,8 +758,9 @@
           <div class="gym-plan-t" id="gymPlanT">3 días por semana</div>
           <div class="peso-sub" id="gymPlanSub"></div>
         </div>
-        <div class="gym-semana" id="gymSemana" aria-label="Esta semana"></div>
+        <div class="gym-semana" id="gymSemana" role="group" aria-label="Esta semana"></div>
       </div>
+      <p class="hint" style="margin:-12px 4px 20px">Tocá un día para programarlo y elegir la rutina.</p>
 
       <div class="section-h"><h2 id="gymHoyT">Hoy toca</h2><span id="gymHoySub"></span></div>
       <div class="card ej-list" id="gymLista"></div>
@@ -868,6 +876,7 @@
     <div>
       <div class="act-form-h"><span class="lbl-s" id="actFormT">Agregar actividad</span><button class="hidden" id="actCancelar">Cancelar</button></div>
       <div class="tipos" id="actTipos"></div>
+      <div class="hidden" id="actRutinaFila" style="margin-top:12px"><span class="lbl-s">Rutina</span><div class="tipos" id="actRutina" style="margin-top:6px"></div></div>
       <label class="act-fecha hidden" id="actFechaFila"><span>Fecha</span><input id="actFecha" class="field" type="date"></label>
     </div>
     <div class="act-add">
@@ -1810,6 +1819,7 @@ function sugerencia(item) {
 }
 function fmtPeso(n) { return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 }); }
 
+const siguienteRutina = d => ORDEN_DIAS.includes(d) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(d) + 1) % ORDEN_DIAS.length] : 'A';
 async function cargarGym() {
   const desde = sumarDias(hoyISO(), -120);
   const [s, r, p] = await Promise.all([
@@ -1826,7 +1836,10 @@ async function cargarGym() {
   gym.semana = primera ? Math.floor((deISO(hoyISO()) - deISO(primera)) / 864e5 / 7) + 1 : 1;
   // Día que toca: el siguiente al último terminado.
   const ult = gymHechas.find(x => ORDEN_DIAS.includes(x.rutina_dia));
-  gym.dia = ult && ORDEN_DIAS.includes(ult.rutina_dia) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(ult.rutina_dia) + 1) % 3] : 'A';
+  gym.dia = siguienteRutina(ult && ult.rutina_dia);
+  // Si para hoy hay un gym programado con rutina elegida, manda esa.
+  gym.planHoy = gym.sesiones.find(x => x.tipo === 'gym' && x.fecha === hoyISO() && x.planificada && !x.terminada) || null;
+  if (gym.planHoy && ORDEN_DIAS.includes(gym.planHoy.rutina_dia)) gym.dia = gym.planHoy.rutina_dia;
   renderGym();
 }
 
@@ -1840,8 +1853,11 @@ function renderGym() {
   const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   $('gymSemana').innerHTML = LETRAS.map((l, i) => {
     const f = sumarDias(lunes, i);
-    const g = semana.some(x => x.fecha === f && x.tipo === 'gym'), b = semana.some(x => x.fecha === f && x.tipo === 'bici');
-    return `<div class="gs-d ${g ? 'gym' : ''} ${f === hoy ? 'hoy' : ''}"><b>${l}</b><i></i><span class="bici ${b ? 'on' : ''}"></span></div>`;
+    const g = semana.find(x => x.fecha === f && x.tipo === 'gym'), b = semana.some(x => x.fecha === f && x.tipo === 'bici');
+    const p = !g && gym.sesiones.find(x => x.fecha === f && x.tipo === 'gym' && x.planificada && !x.terminada);
+    // Dentro del círculo va el número de la rutina (1, 2 o 3), si se sabe cuál fue o cuál va.
+    const n = ORDEN_DIAS.indexOf((g || p || {}).rutina_dia) + 1;
+    return `<button class="gs-d ${g ? 'gym' : p ? 'plan' : ''} ${f === hoy ? 'hoy' : ''}" data-gymdia="${f}" aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${g ? ', gym hecho' : p ? ', gym programado' : ''}${n ? ', Día ' + n : ''}"><b>${l}</b><i>${n || ''}</i><span class="bici ${b ? 'on' : ''}"></span></button>`;
   }).join('');
   $('gymSemana').setAttribute('aria-label', `Esta semana: ${nGym} días de gym y ${semana.filter(x => x.tipo === 'bici').length} de bici`);
 
@@ -1853,7 +1869,9 @@ function renderGym() {
     return `<button class="ej-row" data-ficha="${it.ej}"><span class="n">${i + 1}</span>
       <span class="t"><b>${EJ[it.ej].nombre}</b><span>${textoDosis(it)}</span>${s && s.texto && !s.primera ? `<span class="sug"> · ${esc(s.texto)}</span>` : ''}</span>
       <i data-lucide="chevron-right"></i></button>`;
-  }).join('');
+  }).join('') + `<button class="ej-row" data-elongar><span class="n">${r.items.length + 1}</span>
+      <span class="t"><b>Elongación</b><span>${ELONGACION.length} grupos · ${ELONG_SEG} s por lado · unos ${minElongacion()} min</span></span>
+      <i data-lucide="chevron-right"></i></button>`;
   const hechoHoy = gym.sesiones.some(x => x.fecha === hoy && x.tipo === 'gym' && x.terminada);
   $('gymNota').textContent = hechoHoy ? 'Hoy ya entrenaste. Si querés, podés hacer otra sesión.' : '';
   $('gymOtroDia').innerHTML = ORDEN_DIAS.map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}">${RUTINA[d].nombre}</button>`).join('');
@@ -1866,7 +1884,17 @@ function renderGym() {
   $('bFecha').max = hoy;
   lucide.createIcons();
 }
-$('gymLista').onclick = e => { const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha); };
+$('gymLista').onclick = e => {
+  if (e.target.closest('[data-elongar]')) { abrirElongacion(); return; }
+  const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
+};
+// Los círculos de la semana abren la misma hoja que el calendario del Resumen.
+$('gymSemana').onclick = async e => {
+  const b = e.target.closest('[data-gymdia]'); if (!b) return;
+  cal.mes = b.dataset.gymdia.slice(0, 7); cal.tipo = 'gym';
+  await cargarCalendario();
+  abrirDiaAct(b.dataset.gymdia);
+};
 $('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym.diaElegido = b.dataset.dia; renderGym(); } };
 
 $('btnBici').onclick = async () => {
@@ -1961,10 +1989,13 @@ $('btnEmpezar').onclick = async () => {
   prepararAudio(); mantenerPantalla();
   const dia = gym.diaElegido || gym.dia;
   $('btnEmpezar').disabled = true;
-  const { data, error } = await sb.from('sesiones').insert({ fecha: hoyISO(), tipo: 'gym', rutina_dia: dia, terminada: false }).select().single();
+  // Si hoy había un gym programado se usa ese registro, así no queda duplicado en el calendario.
+  const { data, error } = gym.planHoy
+    ? await sb.from('sesiones').update({ rutina_dia: dia }).eq('id', gym.planHoy.id).select().single()
+    : await sb.from('sesiones').insert({ fecha: hoyISO(), tipo: 'gym', rutina_dia: dia, terminada: false }).select().single();
   $('btnEmpezar').disabled = false;
   if (error) { toast('No se pudo empezar: ' + error.message); return; }
-  Object.assign(ses, { id: data.id, dia, items: RUTINA[dia].items, idx: 0, serie: 1, hechas: [], inicio: Date.now(), sensacion: 'justo' });
+  Object.assign(ses, { id: data.id, dia, items: RUTINA[dia].items, idx: 0, serie: 1, hechas: [], inicio: Date.now(), sensacion: 'justo', suelta: false, elongando: false });
   $('sesion').classList.remove('hidden');
   entrarEjercicio();
 };
@@ -1983,8 +2014,8 @@ function entrarEjercicio() {
 function renderEjercicio() {
   pararTimer();
   const it = ses.items[ses.idx], e = EJ[it.ej], d = dosis(it), s = sugerencia(it);
-  $('sesPaso').textContent = `Ejercicio ${ses.idx + 1} de ${ses.items.length}`;
-  $('sesBarra').style.width = (ses.idx / ses.items.length * 100) + '%';
+  $('sesPaso').textContent = `Ejercicio ${ses.idx + 1} de ${ses.items.length + 1}`;
+  $('sesBarra').style.width = (ses.idx / (ses.items.length + 1) * 100) + '%';
   const cab = `<div><h2 class="ses-nombre">${e.nombre}</h2><div class="ses-sub">${e.musc.map(m => MUSC_NOMBRE[m]).join(' · ')} · ${textoDosis(it)}</div></div>
     <div class="ficha-acc"><button class="chip-btn" data-leer="${it.ej}"><i data-lucide="volume-2"></i>Escuchar técnica</button>
       <button class="chip-btn" data-ficha="${it.ej}"><i data-lucide="info"></i>Ficha</button></div>`;
@@ -2026,7 +2057,7 @@ function leerSteppers() {
 }
 
 $('sesCuerpo').addEventListener('click', async e => {
-  if (clickElongacion(e)) return;
+  if (clickElongacion(e) || ses.elongando || ses.suelta) return;
   const it = ses.items[ses.idx], ej = EJ[it.ej], d = dosis(it);
   const leer = e.target.closest('[data-leer]'); if (leer) { leerTecnica(leer.dataset.leer); return; }
   const fic = e.target.closest('[data-ficha]'); if (fic) { abrirFicha(fic.dataset.ficha); return; }
@@ -2142,40 +2173,60 @@ function siguienteEjercicio() {
 }
 
 // ---------- Elongación guiada al final (estilo Freeletics) ----------
-// Cuerpo completo, piernas primero. 40 s por grupo y por lado, con 5 s para acomodarse entre uno y otro.
-// Cuidando la rodilla derecha: sin rodillas en el piso ni sentarse sobre los talones.
+// Enfocada en el tren inferior: 9 de los 11 grupos son de piernas, cadera y lumbar. 40 s por grupo y por lado, con 5 s para acomodarse.
+// Adaptada a la rodilla derecha: sin rodillas en el piso, sin sentarse sobre los talones y sin forzar la flexión.
+// img: figura 3D propia en la carpeta elongacion, con la zona que se estira en naranja.
 const ELONGACION = [
-  { n: 'Cuádriceps', lado: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
-  { n: 'Femorales', lado: true, c: 'Acostado boca arriba, subí la pierna estirada y sostenela con una toalla en el pie. La otra pierna apoyada.' },
-  { n: 'Glúteos', lado: true, c: 'Acostado boca arriba, cruzá el tobillo sobre la otra rodilla (un 4) y acercá las piernas al pecho sin forzar la rodilla.' },
-  { n: 'Aductores', lado: false, c: 'Sentado en el piso con las piernas abiertas y estiradas. Inclinate adelante con la espalda recta.' },
-  { n: 'Gemelos', lado: true, c: 'Manos en la pared, una pierna atrás estirada con el talón en el piso. Inclinate hacia la pared.' },
-  { n: 'Flexor de cadera', lado: true, c: 'De pie, apoyado en la pared, paso corto atrás con la pierna estirada. Empujá la cadera adelante apretando el glúteo.' },
-  { n: 'Pecho', lado: true, c: 'Antebrazo apoyado en el marco de una puerta o una columna, a la altura del hombro. Girá el cuerpo hacia el otro lado.' },
-  { n: 'Espalda', lado: false, c: 'Tomate de un caño o una máquina con los brazos estirados y llevá la cadera atrás, dejando caer el pecho.' },
-  { n: 'Hombros', lado: true, c: 'Cruzá el brazo estirado por delante del pecho y acercalo con la otra mano.' },
-  { n: 'Tríceps', lado: true, c: 'Llevá la mano detrás de la cabeza hacia la espalda y empujá el codo suave con la otra mano.' },
-  { n: 'Zona lumbar', lado: true, c: 'Acostado boca arriba, llevá una rodilla doblada hacia el otro lado y mirá al lado contrario. Hombros apoyados.' },
+  { n: 'Cuádriceps', img: 'cuadriceps', lado: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
+  { n: 'Femorales', img: 'femorales', lado: true, c: 'Acostado boca arriba, subí la pierna estirada y sostenela con una toalla en el pie. La otra pierna apoyada.' },
+  { n: 'Glúteos', img: 'gluteos', lado: true, c: 'Acostado boca arriba, cruzá el tobillo sobre la otra rodilla (un 4) y acercá las piernas al pecho sin forzar la rodilla.' },
+  { n: 'Cadera externa', img: 'abductores', lado: true, c: 'Acostado boca arriba, con la toalla en el pie, subí la pierna estirada y cruzala despacio hacia el otro lado. No gires la rodilla.' },
+  { n: 'Aductores', img: 'aductores', lado: false, c: 'Sentado en el piso con las piernas abiertas y estiradas. Inclinate adelante con la espalda recta.' },
+  { n: 'Flexor de cadera', img: 'flexor', lado: true, c: 'De pie, apoyado en la pared, paso corto atrás con la pierna estirada. Empujá la cadera adelante apretando el glúteo.' },
+  { n: 'Gemelos', img: 'gemelos', lado: true, c: 'Manos en la pared, una pierna atrás estirada con el talón en el piso. Inclinate hacia la pared.' },
+  { n: 'Sóleo', img: 'soleo', lado: true, c: 'Igual que gemelos, con el pie de atrás más cerca y esa rodilla apenas doblada. El talón sigue en el piso.' },
+  { n: 'Zona lumbar', img: 'lumbar', lado: true, c: 'Acostado boca arriba, llevá una rodilla doblada hacia el otro lado y mirá al lado contrario. Hombros apoyados.' },
+  { n: 'Espalda', img: 'espalda', lado: false, c: 'Tomate de un caño o una máquina con los brazos estirados y llevá la cadera atrás, dejando caer el pecho.' },
+  { n: 'Pecho', img: 'pecho', lado: true, c: 'Antebrazo apoyado en el marco de una puerta o una columna, a la altura del hombro. Girá el cuerpo hacia el otro lado.' },
 ];
+function dibujoElong(x, grande) {
+  return `<img class="elong-dib${grande ? ' grande' : ''}" src="elongacion/${x.img}.webp" width="640" height="480" alt="Estiramiento de ${x.n.toLowerCase()}">`;
+}
 const ELONG_SEG = 40, ELONG_PREP = 5;
 function pasosElongacion() {
   return ELONGACION.flatMap(x => x.lado ? [{ ...x, l: 'Lado derecho' }, { ...x, l: 'Lado izquierdo' }] : [{ ...x, l: '' }]);
 }
+function minElongacion() { return Math.round(pasosElongacion().length * (ELONG_SEG + ELONG_PREP) / 60); }
+// Suelta: desde la lista del día, sin empezar la sesión de gym. No se guarda como entrenamiento.
+function abrirElongacion() {
+  Object.assign(ses, { id: null, suelta: true });
+  $('sesion').classList.remove('hidden');
+  inicioElongacion();
+}
+function cerrarSesion() {
+  pararTimer();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  ses.elongando = false;
+  $('sesion').classList.add('hidden');
+  soltarPantalla();
+}
 function inicioElongacion() {
-  const pasos = pasosElongacion(), min = Math.round(pasos.length * (ELONG_SEG + ELONG_PREP) / 60);
-  $('sesPaso').textContent = 'Elongación';
-  $('sesBarra').style.width = '100%';
-  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">Cuerpo completo, piernas primero · ${ELONG_SEG} s por grupo y lado · unos ${min} min</div></div>
-    <ol class="elong-lista">${ELONGACION.map(x => `<li>${x.n}${x.lado ? ' <small>(cada lado)</small>' : ''}</li>`).join('')}</ol>
+  const min = minElongacion();
+  ses.elongando = true;
+  $('sesPaso').textContent = ses.suelta ? 'Elongación' : `Ejercicio ${ses.items.length + 1} de ${ses.items.length + 1}`;
+  $('sesBarra').style.width = ses.suelta ? '0' : '100%';
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">Enfocada en piernas y cadera · ${ELONG_SEG} s por grupo y lado · unos ${min} min</div></div>
     <p class="hint">Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá.</p>
     <button class="btn-gym" id="elEmpezar">Empezar elongación</button>
-    <button class="btn-secondary gym" id="elSaltarTodo">Saltar elongación</button>`;
+    ${ses.suelta ? '' : '<button class="btn-secondary gym" id="elSaltarTodo">Saltar elongación</button>'}
+    <ol class="elong-lista">${ELONGACION.map(x => `<li>${dibujoElong(x)}${x.n}<small>${x.lado ? 'cada lado' : 'una vez'}</small></li>`).join('')}</ol>`;
 }
 function pasoElongacion() {
   const el = ses.el, x = el.pasos[el.i], prep = el.fase === 'prep';
   $('sesBarra').style.width = (el.i / el.pasos.length * 100) + '%';
   $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${el.i + 1} de ${el.pasos.length}${prep ? ' · Preparate' : ''}</div>
       <h2 class="ses-nombre">${x.n}</h2><div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">${x.l}</div></div>
+    ${dibujoElong(x, true)}
     <div class="descanso"><div class="reloj${prep ? ' prep' : ''}" id="elReloj"></div><p>${esc(x.c)}</p></div>
     <div class="elong-btns"><button class="btn-secondary gym" id="elPausa"><i data-lucide="${el.pausa ? 'play' : 'pause'}"></i>${el.pausa ? 'Seguir' : 'Pausa'}</button>
       <button class="btn-secondary gym" id="elSaltar"><i data-lucide="skip-forward"></i>Siguiente</button></div>`;
@@ -2224,6 +2275,8 @@ function clickElongacion(e) {
 }
 
 function finSesion() {
+  if (ses.suelta) { cerrarSesion(); toast('Elongación completa'); return; }
+  ses.elongando = false;
   pararTimer();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('sesPaso').textContent = 'Sesión completa';
@@ -2239,7 +2292,7 @@ function finSesion() {
 
 async function terminarSesion() {
   const min = Math.max(1, Math.round((Date.now() - ses.inicio) / 60000));
-  const { error } = await sb.from('sesiones').update({ terminada: true, sensacion: ses.sensacion, duracion_min: min }).eq('id', ses.id);
+  const { error } = await sb.from('sesiones').update({ terminada: true, planificada: false, sensacion: ses.sensacion, duracion_min: min }).eq('id', ses.id);
   if (error) { toast('Error al guardar: ' + error.message); return; }
   $('sesion').classList.add('hidden');
   soltarPantalla();
@@ -2249,12 +2302,12 @@ async function terminarSesion() {
 }
 
 $('sesSalir').onclick = async () => {
-  const terminado = ['Sesión completa', 'Elongación'].includes($('sesPaso').textContent);
+  if (ses.suelta) { cerrarSesion(); return; }
+  // Salir durante la elongación lleva al cierre, para no perder la sesión ya hecha.
+  if (ses.elongando) { finSesion(); return; }
+  const terminado = $('sesPaso').textContent === 'Sesión completa';
   if (!terminado && !confirm('¿Salir de la sesión? Las series hechas quedan guardadas, pero la sesión queda sin terminar.')) return;
-  pararTimer();
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  $('sesion').classList.add('hidden');
-  soltarPantalla();
+  cerrarSesion();
   await cargarGym();
 };
 
@@ -2342,7 +2395,7 @@ const ACT = {
   bici:     { nombre: 'Bici fija', corto: 'Bici', color: 'var(--t-merienda)', icono: 'bike' },
   caminata: { nombre: 'Caminata',  corto: 'Cam',  color: 'var(--c-nutri)',    icono: 'footprints' },
 };
-const cal = { mes: hoyISO().slice(0, 7), ses: [], desde: '', hasta: '', dia: null, tipo: 'gym', repetir: false, edit: null, anio: false, sesAnio: [] };
+const cal = { mes: hoyISO().slice(0, 7), ses: [], desde: '', hasta: '', dia: null, tipo: 'gym', rutina: null, repetir: false, edit: null, anio: false, sesAnio: [] };
 // Feriados nacionales de Argentina (ley 27.399), calculados para cualquier año.
 // Trasladables (17/6, 17/8, 12/10, 20/11): martes o miércoles pasan al lunes anterior; jueves o viernes, al lunes siguiente.
 // Los puentes turísticos los fija el Gobierno cada año: se suman a mano en PUENTES.
@@ -2422,13 +2475,13 @@ function abrirDiaAct(f) {
 }
 // El mismo formulario sirve para agregar y para editar (tipo, minutos y fecha).
 function modoAgregar() {
-  cal.edit = null; cal.repetir = false;
+  cal.edit = null; cal.repetir = false; cal.rutina = null;
   $('actMin').value = ''; $('actError').textContent = '';
   renderDiaAct();
 }
 function modoEditar(id) {
   const a = cal.ses.find(x => x.id === id); if (!a) return;
-  cal.edit = id; cal.tipo = a.tipo;
+  cal.edit = id; cal.tipo = a.tipo; cal.rutina = a.rutina_dia || null;
   $('actMin').value = a.duracion_min || ''; $('actFecha').value = a.fecha; $('actError').textContent = '';
   renderDiaAct();
   $('actMin').focus();
@@ -2450,11 +2503,26 @@ function renderDiaAct() {
   $('actTipos').innerHTML = Object.entries(ACT).map(([t, a]) =>
     `<button class="tipo-chip act-tipo${cal.tipo === t ? ' sel' : ''}" style="--ev:${a.color}" data-acttipo="${t}">${a.nombre}</button>`).join('') +
     (ed ? '' : `<button class="tipo-chip act-rep${cal.repetir ? ' sel' : ''}" data-actrep aria-pressed="${cal.repetir}" aria-label="Repetir cada semana hasta fin de mes"><i data-lucide="repeat"></i>Repetir</button>`);
+  // Rutina del gym: sin elegir, es la que toque en la rotación.
+  $('actRutinaFila').classList.toggle('hidden', cal.tipo !== 'gym');
+  $('actRutina').innerHTML = [[null, puedeHacer && cal.dia < hoyISO() ? 'Sin indicar' : 'La que toque'], ...ORDEN_DIAS.map(d => [d, RUTINA[d].nombre])].map(([d, n]) =>
+    `<button class="tipo-chip act-tipo${cal.rutina === d ? ' sel' : ''}" style="--ev:var(--c-gym)" data-actrutina="${d || ''}" aria-pressed="${cal.rutina === d}">${n}</button>`).join('');
   lucide.createIcons();
 }
 function cerrarDiaAct() { $('actBg').classList.add('hidden'); cal.edit = null; }
 const fechaCorta = f => deISO(f).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
 
+// La hoja se abre desde Resumen o desde Gym: refresca las dos.
+async function refrescarActividades() {
+  await cargarCalendario();
+  if (!$('viewGym').classList.contains('hidden')) { gym.diaElegido = null; await cargarGym(); }
+}
+// Rutina que tocaba en una fecha: la siguiente a la última hecha hasta ese día.
+async function rutinaQueToca(fecha) {
+  const { data } = await sb.from('sesiones').select('rutina_dia').eq('tipo', 'gym').eq('terminada', true).in('rutina_dia', ORDEN_DIAS)
+    .lte('fecha', fecha).order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(1).maybeSingle();
+  return siguienteRutina(data && data.rutina_dia);
+}
 async function guardarActividad() {
   const min = Number(String($('actMin').value).trim());
   $('actError').textContent = '';
@@ -2466,7 +2534,7 @@ async function guardarActividad() {
     // Editar: cambia tipo, minutos y fecha. Si una hecha pasa a un día futuro, queda programada.
     const a = cal.ses.find(x => x.id === cal.edit), fecha = $('actFecha').value;
     if (!fecha) { $('actAgregar').disabled = false; $('actError').textContent = 'Elegí la fecha.'; return; }
-    const cambios = { tipo: cal.tipo, duracion_min: min, fecha };
+    const cambios = { tipo: cal.tipo, duracion_min: min, fecha, rutina_dia: cal.tipo === 'gym' ? cal.rutina : null };
     if (a.terminada && fecha > hoy) Object.assign(cambios, { terminada: false, planificada: true });
     ({ error } = await sb.from('sesiones').update(cambios).eq('id', cal.edit));
     msg = fecha !== a.fecha ? `${ACT[cal.tipo].nombre} movida al ${fechaCorta(fecha)}${esFeriado(fecha) ? ' (es feriado)' : ''}` : 'Cambios guardados';
@@ -2475,7 +2543,7 @@ async function guardarActividad() {
     const fechas = [cal.dia];
     if (cal.repetir) for (let f = sumarDias(cal.dia, 7); f.slice(0, 7) === cal.dia.slice(0, 7); f = sumarDias(f, 7)) fechas.push(f);
     // Hoy o un día futuro: queda programada (en claro) hasta tocar Hecha. Días pasados: queda hecha.
-    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, terminada: f < hoy, planificada: f >= hoy }));
+    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, rutina_dia: cal.tipo === 'gym' ? cal.rutina : null, terminada: f < hoy, planificada: f >= hoy }));
     ({ error } = await sb.from('sesiones').insert(filas));
     const fer = fechas.filter(esFeriado).map(f => deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }));
     msg = (fechas.length > 1 ? `${ACT[cal.tipo].nombre}: ${fechas.length} cargadas` : ACT[cal.tipo].nombre + (filas[0].planificada ? ' programada' : ' cargada'))
@@ -2485,7 +2553,7 @@ async function guardarActividad() {
   if (error) { $('actError').textContent = 'Error: ' + error.message; return; }
   cerrarDiaAct();
   toast(msg);
-  await cargarCalendario();
+  await refrescarActividades();
 }
 
 $('resEntreno').onclick = e => {
@@ -2503,6 +2571,7 @@ $('actTipos').onclick = e => {
   const b = e.target.closest('[data-acttipo]'); if (b) { cal.tipo = b.dataset.acttipo; renderDiaAct(); return; }
   if (e.target.closest('[data-actrep]')) { cal.repetir = !cal.repetir; renderDiaAct(); }
 };
+$('actRutina').onclick = e => { const b = e.target.closest('[data-actrutina]'); if (b) { cal.rutina = b.dataset.actrutina || null; renderDiaAct(); } };
 $('actAgregar').onclick = guardarActividad;
 $('actCancelar').onclick = modoAgregar;
 $('actMin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarActividad(); } });
@@ -2514,10 +2583,13 @@ $('actLista').onclick = async e => {
   const h = e.target.closest('[data-acthecha]');
   if (h) {
     if (h.dataset.enviando) return; h.dataset.enviando = '1';
-    const { error } = await sb.from('sesiones').update({ terminada: true, planificada: false }).eq('id', h.dataset.acthecha);
+    const a = cal.ses.find(x => x.id === h.dataset.acthecha), cambios = { terminada: true, planificada: false };
+    // Un gym programado como "La que toque" toma la rutina que seguía, así la rotación avanza.
+    if (a && a.tipo === 'gym' && !a.rutina_dia) cambios.rutina_dia = await rutinaQueToca(a.fecha);
+    const { error } = await sb.from('sesiones').update(cambios).eq('id', h.dataset.acthecha);
     if (error) { toast('Error: ' + error.message); delete h.dataset.enviando; return; }
-    toast('¡Hecha!');
-    await cargarCalendario(); return;
+    toast('¡Hecha!' + (cambios.rutina_dia ? ' · ' + RUTINA[cambios.rutina_dia].nombre : ''));
+    await refrescarActividades(); return;
   }
   const ed = e.target.closest('[data-actedit]');
   if (ed) { cal.edit === ed.dataset.actedit ? modoAgregar() : modoEditar(ed.dataset.actedit); return; }
@@ -2531,7 +2603,7 @@ $('actLista').onclick = async e => {
   const { error } = await sb.from('sesiones').delete().eq('id', b.dataset.actdel);
   if (error) { toast('Error al borrar: ' + error.message); b.disabled = false; return; }
   toast('Actividad borrada');
-  await cargarCalendario();
+  await refrescarActividades();
 };
 
 $('resNutri').onclick = async e => {
