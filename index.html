@@ -142,15 +142,24 @@
   .week { display: flex; align-items: center; gap: 4px; margin-bottom: 18px; }
   .week .nav { width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); }
   .week .nav svg { width: 18px; height: 18px; }
-  .days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-  .day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); }
+  /* Tira que se desliza con el dedo: entran 7 días y se frena siempre en un día entero */
+  .days { flex: 1; min-width: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .days::-webkit-scrollbar { display: none; }
+  @media (hover: none) { .week .nav { display: none; } }
+  #segHoy { touch-action: pan-y; } #segHoy .week, #segHoy .days, #segHoy .days * { touch-action: pan-x pan-y; }
+  #segHoy.cargando > :not(.week) { opacity: .4; pointer-events: none; }
+  @keyframes diaSig { from { transform: translateX(28px); opacity: .3; } } @keyframes diaAnt { from { transform: translateX(-28px); opacity: .3; } }
+  #segHoy.va-sig > :not(.week) { animation: diaSig .16s ease-out; } #segHoy.va-ant > :not(.week) { animation: diaAnt .16s ease-out; }
+  @media (prefers-reduced-motion: reduce) { #segHoy > * { animation: none !important; } }
+  .day { flex: 0 0 calc(100% / 7); scroll-snap-align: start; min-height: 64px; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); }
   .day .dl { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .day .dn { font-size: 15px; font-weight: 700; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+  .day .dn { font-size: 16px; font-weight: 700; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
   .day.sel .dn { background: var(--accent); color: var(--on-accent); }
   .day.hoy:not(.sel) .dn { color: var(--accent); }
   .day.futuro { opacity: .35; pointer-events: none; }
   .day .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
   .day.con-datos .dot { background: var(--accent); }
+  .day.incompleto .dot { background: var(--t-desayuno); }
 
   /* Tarjeta resumen con anillo */
   .card { background: var(--card); border-radius: var(--radius-lg); padding: 16px; }
@@ -193,6 +202,18 @@
   .t-merienda { color: var(--t-merienda); }
   .t-cena { color: var(--t-cena); }
   .t-colacion { color: var(--t-colacion); }
+
+  /* Almuerzo y cena son obligatorios: tarjeta de lo que falta y aviso al abrir */
+  .falta { padding: 12px; border: 1.5px dashed var(--border); background: none; }
+  .falta.vencida { border-color: var(--t-desayuno); }
+  .falta-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .falta-h b { font-size: 16px; } .falta-h span { color: var(--muted); font-size: 13px; }
+  .falta-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .falta-b button { min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-size: 14px; font-weight: 700; padding: 0 4px; }
+  .falta-b button.si { background: var(--c-nutri); color: var(--on-accent); }
+  .falta-b button:disabled { opacity: .5; }
+  .hd-falta { color: var(--t-desayuno) !important; font-weight: 700; display: block; }
+  .oblig-txt { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 
   /* Historial */
   .hist-day { display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%; text-align: left; }
@@ -613,6 +634,12 @@
   .photo-pick.has .ph { display: none; }
   .photo-pick svg { width: 34px; height: 34px; }
   .photo-pick .size { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+  /* Comida de un día anterior: el texto va primero y la cámara no se muestra (la galería queda abajo, por si aparece la foto) */
+  .sheet.solo-texto .photo-pick:not(.has) { display: none; }
+  .sheet.solo-texto .f-nota { order: -1; }
+  .sheet.solo-texto .sheet-head { order: -2; }
+  .sheet.solo-texto .btn-galeria { order: 1; margin-top: 0; }
+  .sheet.solo-texto #sheetError { order: 2; } .sheet.solo-texto #btnGuardar { order: 3; } .sheet.solo-texto #btnEliminar { order: 4; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .lbl-s { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
   .tipos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -929,7 +956,7 @@
 </div>
 
 <div class="sheet-bg hidden" id="sheetBg">
-  <div class="sheet">
+  <div class="sheet" id="sheetComida">
     <div class="sheet-head">
       <h3 id="sheetTitle">Nueva comida</h3>
       <button class="icon-btn" id="sheetClose"><i data-lucide="x"></i></button>
@@ -951,8 +978,8 @@
       <span class="lbl-s">Tipo</span>
       <div class="tipos" id="fTipos"></div>
     </div>
-    <div>
-      <label class="lbl-s" for="fNota">Qué comiste (con foto es opcional)</label>
+    <div class="f-nota">
+      <label class="lbl-s" for="fNota" id="fNotaLbl">Qué comiste (con foto es opcional)</label>
       <textarea id="fNota" class="field" placeholder="Ej: 2 bollos de pan (mediano), 1 banana (chico)"></textarea>
       <div class="tams" id="fTams" aria-label="Tamaño de lo último que escribiste">
         <button data-tam="chico">Chico</button><button data-tam="mediano">Mediano</button><button data-tam="grande">Grande</button>
@@ -983,6 +1010,14 @@
     <button class="btn-primary" id="cloCopiar">Copiar la imagen</button>
     <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Abrir Claude</a>
     <p class="hint" id="cloPasos" style="margin:0;text-align:center">En Claude: mantené apretado donde se escribe, <b>Pegar</b>, escribí <b>a</b> y mandalo.</p>
+  </div>
+</div>
+
+<div class="sheet-bg hidden" id="obligBg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="obligTitulo">
+    <div class="sheet-head"><h3 id="obligTitulo">Te falta registrar</h3></div>
+    <p class="oblig-txt">El almuerzo y la cena van todos los días. Si comiste y no lo anotaste, tocá Sin registro. Si no comiste, tocá No comí.</p>
+    <div class="meals" id="obligList"></div>
   </div>
 </div>
 
@@ -1046,12 +1081,13 @@ const CLAUDE_URL = 'https://claude.ai/project/01a2a339-0afd-7351-89cf-b69279d4e3
 
 if (ENTORNO === 'test') document.body.classList.add('env-test');
 
+// Orden de los botones a pedido de Juan: desayuno al final, porque hace ayuno.
 const TIPOS = [
-  { id: 'desayuno', nombre: 'Desayuno', corto: 'Des', color: 'var(--t-desayuno)' },
   { id: 'almuerzo', nombre: 'Almuerzo', corto: 'Alm', color: 'var(--t-almuerzo)' },
   { id: 'merienda', nombre: 'Merienda', corto: 'Mer', color: 'var(--t-merienda)' },
   { id: 'cena',     nombre: 'Cena',     corto: 'Cena', color: 'var(--t-cena)' },
   { id: 'colacion', nombre: 'Colación', corto: 'Cola', color: 'var(--t-colacion)' },
+  { id: 'desayuno', nombre: 'Desayuno', corto: 'Des', color: 'var(--t-desayuno)' },
 ];
 // En pantalla va el nombre corto; el completo queda para el visor y los lectores de pantalla.
 const TIPO = Object.fromEntries(TIPOS.map(t => [t.id, t]));
@@ -1062,7 +1098,9 @@ const state = {
   user: null,
   fechaSel: hoyISO(),
   comidasDia: [],
-  diasConDatos: new Set(),
+  semana: [],              // fecha, tipo y estado de los días de la tira (para los puntos)
+  dias: new Map(),         // fecha -> { comidas, plan, vasos } ya traídos, para cambiar de día al instante
+  tocado: 0,               // última vez que se marcó agua o una idea: una respuesta anterior no lo pisa
   urls: new Map(),         // foto_path -> signed URL
   editando: null,          // comida en edición (null = alta)
   fotoBlob: null,          // foto nueva ya comprimida
@@ -1115,8 +1153,11 @@ async function entrar(user) {
   try { if (user.email) localStorage.setItem('mailLogin', user.email); } catch (e) {}
   $('login').classList.add('hidden'); $('main').classList.remove('hidden');
   await cargarCatalogo();
+  state.dias.clear();
   await cargarDia();
+  precargarDias();
   if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) cargarResumen();
+  revisarFaltantes();
 }
 $('btnLogin').onclick = async () => {
   const email = $('loginEmail').value.trim(), password = $('loginPass').value;
@@ -1131,27 +1172,216 @@ $('btnLogin').onclick = async () => {
 $('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
 $('btnLogout').onclick = async () => { await sb.auth.signOut(); state.user = null; mostrarLogin(); };
 
+// ---------- Almuerzo y cena obligatorios ----------
+// Cada día tiene que tener almuerzo y cena: cargados, "sin registro" (comió y no lo anotó) o "no comí".
+// Las dos marcas son filas de comidas con estado, ya cerradas (analizada_en) para que no queden pendientes de analizar.
+const OBLIG = [
+  { tipo: 'almuerzo', art: 'el almuerzo', hora: '13:30' },
+  { tipo: 'cena', art: 'la cena', hora: '21:30' },
+];
+const OBLIG_DESDE = '2026-12-21';   // primer día con registros
+const ESTADO_TXT = { sin_registro: 'Sin registro', no_comi: 'No comí' };
+// Hoy el almuerzo se reclama desde las 16. La cena, recién al día siguiente después de las 5.
+function vencida(f, tipo) {
+  const hoy = hoyISO(), h = new Date().getHours();
+  if (f < OBLIG_DESDE || f > hoy) return false;
+  if (f === hoy) return tipo === 'almuerzo' && h >= 16;
+  return !(tipo === 'cena' && f === sumarDias(hoy, -1) && h < 5);
+}
+const sinCargar = (f, cs) => f < OBLIG_DESDE ? [] : OBLIG.filter(o => !cs.some(c => c.tipo === o.tipo));
+const reales = cs => cs.filter(c => !c.estado);
+// Texto de lo que falta o quedó sin registro. Vacío si el día está bien (o todavía en curso).
+function avisoDia(f, cs) {
+  const faltan = sinCargar(f, cs).filter(o => vencida(f, o.tipo)), sinReg = OBLIG.filter(o => cs.some(c => c.tipo === o.tipo && c.estado === 'sin_registro'));
+  const otras = cs.some(c => c.estado === 'sin_registro' && !OBLIG.some(o => o.tipo === c.tipo));
+  if (faltan.length) return `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${faltan.map(o => o.art).join(' y ')}`;
+  if (sinReg.length || otras) return `Día incompleto${sinReg.length ? ': ' + sinReg.map(o => o.tipo).join(' y ') + ' sin registro' : ''}`;
+  return '';
+}
+function faltaHtml(f, o, conFecha) {
+  const v = vencida(f, o.tipo);
+  return `<div class="card falta ${v ? 'vencida' : ''}" data-falta="${o.tipo}" data-ffecha="${f}">
+    <div class="falta-h"><b class="t-${o.tipo}">${conFecha || !v ? TIPO[o.tipo].nombre : 'Falta ' + o.art}</b><span>${conFecha ? fechaLarga(f) : v ? '' : 'Todavía sin cargar'}</span></div>
+    <div class="falta-b"><button class="si" data-fa="cargar">Cargar</button><button data-fa="sin_registro">Sin registro</button><button data-fa="no_comi">No comí</button></div></div>`;
+}
+async function marcarFalta(fecha, tipo, estado) {
+  // Por si se cargó desde otro teléfono mientras tanto.
+  const { count, error: e1 } = await sb.from('comidas').select('id', { count: 'exact', head: true }).eq('fecha', fecha).eq('tipo', tipo);
+  if (e1) throw e1;
+  if (count) return;
+  const { error } = await sb.from('comidas').insert({ fecha, tipo, estado, hora: OBLIG.find(o => o.tipo === tipo).hora,
+    kcal: estado === 'no_comi' ? 0 : null, analizada_en: new Date().toISOString() });
+  if (error) throw error;
+}
+async function tocarFalta(e) {
+  const b = e.target.closest('[data-fa]'); if (!b) return false;
+  const { falta: tipo, ffecha: fecha } = b.closest('.falta').dataset, enAviso = !$('obligBg').classList.contains('hidden');
+  if (b.dataset.fa === 'cargar') { $('obligBg').classList.add('hidden'); abrirHoja(null, { fecha, tipo, enAviso }); return true; }
+  b.closest('.falta-b').querySelectorAll('button').forEach(x => { x.disabled = true; });
+  try {
+    await marcarFalta(fecha, tipo, b.dataset.fa);
+    toast(`${TIPO[tipo].nombre}: ${ESTADO_TXT[b.dataset.fa].toLowerCase()}`);
+    await refrescarDia();
+    await revisarFaltantes();
+  } catch (err) {
+    // Sin conexión no se puede guardar: el aviso se corre para no trabar la app y vuelve la próxima vez.
+    $('obligBg').classList.add('hidden');
+    b.closest('.falta-b').querySelectorAll('button').forEach(x => { x.disabled = false; });
+    toast('No se pudo guardar: ' + (err.message || err));
+  }
+  return true;
+}
+async function refrescarDia() {
+  await cargarDia();
+  if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) await cargarResumen();
+}
+// Aviso al abrir: días anteriores sin almuerzo o cena (hasta 30 días atrás). No aparece en una sesión de gym ni sobre otra ventana.
+async function revisarFaltantes() {
+  const ocupada = () => !state.user || !$('sesion').classList.contains('hidden') || !$('viewer').classList.contains('hidden')
+    || [...document.querySelectorAll('.sheet-bg:not(.hidden)')].some(x => x.id !== 'obligBg');
+  if (ocupada()) return;
+  const ayer = sumarDias(hoyISO(), -1), tope = sumarDias(hoyISO(), -30), desde = tope > OBLIG_DESDE ? tope : OBLIG_DESDE;
+  const { data, error } = await sb.from('comidas').select('fecha,tipo').in('tipo', OBLIG.map(o => o.tipo)).gte('fecha', desde).lte('fecha', ayer);
+  if (error || ocupada()) return;
+  const lista = [];
+  for (let f = desde; f <= ayer; f = sumarDias(f, 1))
+    sinCargar(f, data.filter(c => c.fecha === f)).filter(o => vencida(f, o.tipo)).forEach(o => lista.push([f, o]));
+  $('obligList').innerHTML = lista.map(([f, o]) => faltaHtml(f, o, true)).join('');
+  $('obligBg').classList.toggle('hidden', !lista.length);
+}
+$('obligList').onclick = tocarFalta;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarFaltantes(); });
+
 // ---------- Vista Hoy ----------
-async function cargarDia() {
-  const f = state.fechaSel;
-  const lunes = inicioSemana(f), domingo = sumarDias(lunes, 6);
-  const [dia, semana, plan, agua, pend] = await Promise.all([
+// Trae un día de la base, lo guarda en memoria y lo devuelve.
+async function traerDia(f) {
+  const [dia, plan, agua] = await Promise.all([
     sb.from('comidas').select('*').eq('fecha', f).order('hora'),
-    sb.from('comidas').select('fecha').gte('fecha', lunes).lte('fecha', domingo),
     sb.from('plan_dia').select('tipo,idea,hecha').eq('fecha', f),
     sb.from('agua').select('vasos').eq('fecha', f).maybeSingle(),
-    sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null),
-    cargarMetaAgua(),
   ]);
-  if (dia.error) { toast('Error al cargar: ' + dia.error.message); return; }
-  state.comidasDia = dia.data;
+  if (dia.error) throw dia.error;
+  await firmarUrls(dia.data);
+  return { comidas: dia.data, plan: Object.fromEntries((plan.data || []).map(r => [r.tipo, r])), vasos: agua.data ? agua.data.vasos : 0 };
+}
+function aplicarDia(d) { state.comidasDia = d.comidas; nutri.planDia = d.plan; nutri.vasos = d.vasos; }
+const firmaDia = d => JSON.stringify([d.comidas, d.plan, d.vasos, d.comidas.map(c => state.urls.get(c.foto_path))]);
+
+// Carga completa: el día elegido, los puntos de la tira, los pendientes y la meta de agua.
+let pedidoDia = 0;
+async function cargarDia() {
+  const f = state.fechaSel, pedido = ++pedidoDia;
+  let dia, semana, pend;
+  try {
+    [dia, semana, pend] = await Promise.all([
+      traerDia(f),
+      sb.from('comidas').select('fecha,tipo,estado').gte('fecha', inicioTira()).lte('fecha', hoyISO()).order('fecha', { ascending: false }),
+      sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null),
+      cargarMetaAgua(),
+    ]);
+  } catch (err) { toast('Error al cargar: ' + (err.message || err)); return; }
+  state.dias.set(f, dia);
+  if (!semana.error) state.semana = semana.data;
   state.pendientes = pend.error ? null : pend.count; // de todos los días: el chat analiza todo lo pendiente junto
-  nutri.planDia = Object.fromEntries((plan.data || []).map(r => [r.tipo, r]));
-  nutri.vasos = agua.data ? agua.data.vasos : 0;
-  state.diasConDatos = new Set((semana.data || []).map(r => r.fecha));
-  await firmarUrls(state.comidasDia);
+  if (pedido !== pedidoDia || f !== state.fechaSel) { renderTira(); return; }   // mientras cargaba se eligió otro día
+  $('segHoy').classList.remove('cargando');
+  aplicarDia(dia);
+  renderTira();
   renderHoy();
 }
+// Cambio de día: se ve al instante con lo que hay en memoria y se actualiza por detrás.
+async function elegirDia(f, sentido) {
+  if (f > hoyISO()) return;
+  const pedido = ++pedidoDia, desde = Date.now(), guardado = state.dias.get(f);
+  state.fechaSel = f;
+  marcarDia();
+  const seg = $('segHoy');
+  seg.classList.remove('va-sig', 'va-ant');
+  if (sentido) { void seg.offsetWidth; seg.classList.add(sentido > 0 ? 'va-sig' : 'va-ant'); }
+  seg.classList.toggle('cargando', !guardado);
+  if (guardado) { aplicarDia(guardado); renderHoy(); }
+  const antes = guardado && firmaDia(guardado);
+  try {
+    const d = await traerDia(f);
+    if (state.tocado > desde) return;
+    state.dias.set(f, d);
+    if (pedido !== pedidoDia) return;
+    if (firmaDia(d) !== antes) { aplicarDia(d); renderHoy(); }
+    else aplicarDia(d);
+    seg.classList.remove('cargando');
+  } catch (err) { if (pedido === pedidoDia && !guardado) toast('Error al cargar: ' + (err.message || err)); }
+}
+// Las últimas dos semanas quedan en memoria al entrar.
+async function precargarDias() {
+  const desde = sumarDias(hoyISO(), -13), inicio = Date.now();
+  const [c, p, a] = await Promise.all([
+    sb.from('comidas').select('*').gte('fecha', desde).order('hora'),
+    sb.from('plan_dia').select('fecha,tipo,idea,hecha').gte('fecha', desde),
+    sb.from('agua').select('fecha,vasos').gte('fecha', desde),
+  ]);
+  if (c.error || p.error || a.error) return;
+  await firmarUrls(c.data);
+  if (state.tocado > inicio) return;
+  for (let f = desde; f <= hoyISO(); f = sumarDias(f, 1)) {
+    if (state.dias.has(f)) continue;
+    state.dias.set(f, { comidas: c.data.filter(x => x.fecha === f),
+      plan: Object.fromEntries(p.data.filter(x => x.fecha === f).map(({ tipo, idea, hecha }) => [tipo, { tipo, idea, hecha }])),
+      vasos: (a.data.find(x => x.fecha === f) || { vasos: 0 }).vasos });
+  }
+}
+
+// ---------- Tira de días ----------
+// Va desde una semana antes del primer registro (hasta 4 meses atrás) o desde el día elegido, si es más viejo.
+function inicioTira() {
+  const a = sumarDias(OBLIG_DESDE, -7), b = sumarDias(hoyISO(), -120), t = a > b ? a : b;
+  return inicioSemana(state.fechaSel < t ? state.fechaSel : t);
+}
+function renderTira() {
+  const hoy = hoyISO(), fin = sumarDias(inicioSemana(hoy), 6), tira = $('weekDays'), previo = tira.scrollLeft, inicio = tira.dataset.inicio;
+  const porDia = new Map();
+  state.semana.forEach(c => { if (!porDia.has(c.fecha)) porDia.set(c.fecha, []); porDia.get(c.fecha).push(c); });
+  let html = '';
+  for (let d = inicioTira(); d <= fin; d = sumarDias(d, 1)) {
+    const delDia = porDia.get(d) || [], x = deISO(d);
+    const cls = ['day', d === hoy && 'hoy', d > hoy && 'futuro', delDia.length && 'con-datos', avisoDia(d, delDia) && 'incompleto'].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-fecha="${d}" aria-label="${fechaLarga(d)}"><span class="dl">${DIAS_CORTOS[x.getDay()]}${x.getDate() === 1 ? ' ' + x.toLocaleDateString('es-AR', { month: 'short' }).slice(0, 3) : ''}</span><span class="dn">${x.getDate()}</span><span class="dot"></span></button>`;
+  }
+  tira.innerHTML = html;
+  tira.dataset.inicio = inicioTira();
+  if (inicio === tira.dataset.inicio) tira.scrollLeft = previo;
+  marcarDia(true);
+}
+function marcarDia(quieto) {
+  const tira = $('weekDays'), b = tira.querySelector(`[data-fecha="${state.fechaSel}"]`);
+  if (!b) { if (!quieto) renderTira(); return; }
+  tira.querySelectorAll('.day.sel').forEach(x => { if (x !== b) x.classList.remove('sel'); });
+  b.classList.add('sel');
+  mostrarDia(!quieto);
+}
+// Si el día elegido no se ve, corre la tira hasta su semana. Con la vista oculta no hay medidas: se llama de nuevo al mostrarla.
+function mostrarDia(suave) {
+  const tira = $('weekDays'), b = tira.querySelector('.day.sel');
+  if (!b || !tira.clientWidth) return;
+  const x = b.offsetLeft - tira.offsetLeft;
+  if (x >= tira.scrollLeft - 2 && x + b.offsetWidth <= tira.scrollLeft + tira.clientWidth + 2) return;
+  const lunes = tira.querySelector(`[data-fecha="${inicioSemana(state.fechaSel)}"]`) || b;
+  tira.scrollTo({ left: lunes.offsetLeft - tira.offsetLeft, behavior: suave ? 'smooth' : 'instant' });
+}
+// Deslizar el pulgar sobre la pantalla cambia de día: a la derecha el anterior, a la izquierda el siguiente.
+let desliz = null;
+$('viewNutricion').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  // Los bordes quedan para el gesto de volver del teléfono y la tira se desliza sola.
+  desliz = e.touches.length === 1 && nutri.seg === 'hoy' && !e.target.closest('.week, input, textarea') && t.clientX > 24 && t.clientX < innerWidth - 24 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+}, { passive: true });
+$('viewNutricion').addEventListener('touchend', e => {
+  if (!desliz) return;
+  const t = e.changedTouches[0], dx = t.clientX - desliz.x, dy = t.clientY - desliz.y, dur = Date.now() - desliz.t;
+  desliz = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.8 || dur > 800) return;
+  elegirDia(sumarDias(state.fechaSel, dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+}, { passive: true });
+$('viewNutricion').addEventListener('touchcancel', () => { desliz = null; }, { passive: true });
 function inicioSemana(s) { const d = deISO(s); const dow = (d.getDay() + 6) % 7; return sumarDias(s, -dow); }
 
 function renderHoy() {
@@ -1159,19 +1389,8 @@ function renderHoy() {
   $('hoyEyebrow').textContent = fechaLarga(f);
   $('hoyTitle').textContent = 'Comidas · ' + (f === hoy ? 'hoy' : f === sumarDias(hoy, -1) ? 'ayer' : deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }));
 
-  // Semana
-  const lunes = inicioSemana(f);
-  let html = '';
-  for (let i = 0; i < 7; i++) {
-    const d = sumarDias(lunes, i);
-    const cls = ['day', d === f && 'sel', d === hoy && 'hoy', d > hoy && 'futuro', state.diasConDatos.has(d) && 'con-datos'].filter(Boolean).join(' ');
-    html += `<button class="${cls}" data-fecha="${d}"><span class="dl">${DIAS_CORTOS[deISO(d).getDay()]}</span><span class="dn">${deISO(d).getDate()}</span><span class="dot"></span></button>`;
-  }
-  $('weekDays').innerHTML = html;
-  $('weekNext').style.visibility = sumarDias(lunes, 7) > hoy ? 'hidden' : 'visible';
-
   // Resumen
-  const cs = state.comidasDia;
+  const cs = reales(state.comidasDia), aviso = avisoDia(f, state.comidasDia);
   const analizadas = cs.filter(c => c.analizada_en);
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
   $('btnClaude').href = CLAUDE_URL;
@@ -1179,15 +1398,22 @@ function renderHoy() {
   pintarPendientes();
   renderIdeas();
   renderAgua();
-  const porc = porcionesDia(cs, f === hoy);
+  const porc = porcionesDia(cs, f === hoy, aviso);
   $('porcWrap').classList.toggle('hidden', !porc);
   $('porcCard').innerHTML = porc;
 
   // Lista
-  if (!cs.length) {
+  const faltan = sinCargar(f, state.comidasDia);
+  if (!state.comidasDia.length && !faltan.length) {
     $('mealList').innerHTML = `<div class="empty"><i data-lucide="camera"></i><div>Sin comidas cargadas.<br>Tocá <b>+</b> para sacar una foto o escribir qué comiste.</div></div>`;
   } else {
-    $('mealList').innerHTML = cs.map(c => {
+    // Lo que falta va en su lugar del día, según su hora habitual.
+    const items = [...state.comidasDia, ...faltan.map(o => ({ falta: o, hora: o.hora }))].sort((a, b) => a.hora.localeCompare(b.hora));
+    $('mealList').innerHTML = items.map(c => {
+      if (c.falta) return faltaHtml(f, c.falta);
+      if (c.estado) return `<div class="card meal" data-id="${c.id}"><div class="thumb"><i data-lucide="${c.estado === 'no_comi' ? 'circle-slash' : 'help-circle'}"></i></div>
+        <div class="info"><div class="tipo t-${c.tipo}">${TIPO[c.tipo].corto}</div><div class="nota">${c.estado === 'no_comi' ? 'Tocá si querés cambiarlo' : 'Tocá para completarla'}</div></div>
+        <div class="right"><span class="badge">${ESTADO_TXT[c.estado]}</span></div></div>`;
       const t = TIPO[c.tipo], url = c.foto_path && state.urls.get(c.foto_path);
       const thumb = url ? `<div class="thumb" style="background-image:url('${url}')" data-ver="${esc(url)}"></div>`
                         : `<div class="thumb">${dibujoHtml(c)}</div>`;
@@ -1285,6 +1511,7 @@ function renderIdeas() {
 
 async function guardarPlan(tipo, idea, hecha) {
   const fila = { fecha: state.fechaSel, tipo, idea, hecha };
+  state.tocado = Date.now();
   nutri.planDia[tipo] = fila;
   renderIdeas();
   const { error } = await sb.from('plan_dia').upsert(fila, { onConflict: 'user_id,fecha,tipo' });
@@ -1325,6 +1552,8 @@ $('vasos').onclick = async e => {
   const b = e.target.closest('[data-vaso]'); if (!b) return;
   const n = Number(b.dataset.vaso) * 2;
   nutri.vasos = nutri.vasos === n ? n - 2 : n;
+  state.tocado = Date.now();
+  if (state.dias.has(state.fechaSel)) state.dias.get(state.fechaSel).vasos = nutri.vasos;
   renderAgua();
   const { error } = await sb.from('agua').upsert({ fecha: state.fechaSel, vasos: nutri.vasos }, { onConflict: 'user_id,fecha' });
   if (error) toast('Error al guardar el agua: ' + error.message);
@@ -1335,6 +1564,7 @@ function cambiarSeg(seg) {
   nutri.seg = seg;
   document.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('active', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });
   $('segHoy').classList.toggle('hidden', seg !== 'hoy');
+  if (seg === 'hoy') mostrarDia(false);
   $('segAlimentos').classList.toggle('hidden', seg !== 'alimentos');
   $('segSuper').classList.toggle('hidden', seg !== 'super');
   $('btnAdd').classList.toggle('hidden', seg !== 'hoy');
@@ -1529,32 +1759,37 @@ $('prepClose').onclick = () => $('prepBg').classList.add('hidden');
 $('prepBg').onclick = e => { if (e.target === $('prepBg')) $('prepBg').classList.add('hidden'); };
 $('prepMomentos').onclick = e => { const b = e.target.closest('[data-momento]'); if (b) { nutri.prepMomento = b.dataset.momento; renderPrep(); } };
 
-$('weekDays').onclick = e => { const b = e.target.closest('.day'); if (b) { state.fechaSel = b.dataset.fecha; cargarDia(); } };
-$('weekPrev').onclick = () => { state.fechaSel = sumarDias(state.fechaSel, -7); cargarDia(); };
-$('weekNext').onclick = () => { const n = sumarDias(state.fechaSel, 7); state.fechaSel = n > hoyISO() ? hoyISO() : n; cargarDia(); };
+$('weekDays').onclick = e => { const b = e.target.closest('.day'); if (b) elegirDia(b.dataset.fecha); };
+// Flechas: solo con mouse, corren la tira una semana.
+$('weekPrev').onclick = () => $('weekDays').scrollBy({ left: -$('weekDays').clientWidth, behavior: 'smooth' });
+$('weekNext').onclick = () => $('weekDays').scrollBy({ left: $('weekDays').clientWidth, behavior: 'smooth' });
 $('mealList').onclick = e => {
   const ver = e.target.closest('[data-ver]');
   if (ver) { abrirVisor(ver.dataset.ver); return; }
+  if (e.target.closest('.falta')) { tocarFalta(e); return; }
   const m = e.target.closest('.meal'); if (m) abrirHoja(state.comidasDia.find(c => c.id === m.dataset.id));
 };
 
 // ---------- Historial ----------
 async function cargarHistorial() {
   const desde = sumarDias(hoyISO(), -29);
-  const { data, error } = await sb.from('comidas').select('fecha,tipo,kcal,analizada_en').gte('fecha', desde).order('fecha', { ascending: false });
+  const { data, error } = await sb.from('comidas').select('fecha,tipo,kcal,analizada_en,estado').gte('fecha', desde).order('fecha', { ascending: false });
   if (error) { toast('Error: ' + error.message); return; }
   const porDia = new Map();
   data.forEach(r => { if (!porDia.has(r.fecha)) porDia.set(r.fecha, []); porDia.get(r.fecha).push(r); });
+  // Los días sin nada cargado también se ven, porque les faltan el almuerzo y la cena.
+  for (let f = desde > OBLIG_DESDE ? desde : OBLIG_DESDE; f < hoyISO(); f = sumarDias(f, 1)) if (!porDia.has(f)) porDia.set(f, []);
   if (!porDia.size) { $('histList').innerHTML = `<div class="empty"><i data-lucide="calendar"></i><div>Todavía no hay comidas.</div></div>`; lucide.createIcons(); return; }
-  $('histList').innerHTML = [...porDia].map(([f, rs]) => {
+  $('histList').innerHTML = [...porDia].sort((a, b) => b[0].localeCompare(a[0])).map(([f, todas]) => {
+    const rs = reales(todas), aviso = avisoDia(f, todas);
     const an = rs.filter(r => r.analizada_en), kcal = an.reduce((a, r) => a + Number(r.kcal || 0), 0);
     const chips = TIPOS.filter(t => rs.some(r => r.tipo === t.id)).map(t => `<span class="chip t-${t.id}"></span>`).join('');
     return `<button class="card hist-day" data-fecha="${f}">
-      <div class="hd-date"><b>${fechaLarga(f)}</b><span>${rs.length} comida${rs.length > 1 ? 's' : ''} · ${an.length} analizada${an.length === 1 ? '' : 's'}</span></div>
+      <div class="hd-date"><b>${fechaLarga(f)}</b><span>${rs.length} comida${rs.length === 1 ? '' : 's'} · ${an.length} analizada${an.length === 1 ? '' : 's'}</span>${aviso ? `<span class="hd-falta">${aviso}</span>` : ''}</div>
       <div class="chips">${chips}</div><div class="hd-kcal">${an.length ? fmtNum(kcal) : '—'}</div></button>`;
   }).join('');
 }
-$('histList').onclick = e => { const b = e.target.closest('.hist-day'); if (b) { state.fechaSel = b.dataset.fecha; cambiarVista('nutricion'); cargarDia(); } };
+$('histList').onclick = e => { const b = e.target.closest('.hist-day'); if (b) { cambiarVista('nutricion'); elegirDia(b.dataset.fecha); } };
 
 // ---------- Galería: comidas por día, con foto o con un dibujo si solo están escritas ----------
 const GAL_PAGINA = 60;
@@ -1573,7 +1808,7 @@ async function cargarGaleria(desdeCero) {
   $('galTipos').innerHTML = [{ id: '', nombre: 'Todas', corto: 'Todas' }, ...TIPOS].map(t =>
     `<button class="tipo-chip ${t.id ? 't-' + t.id : ''} ${gal.tipo === t.id ? 'sel' : ''}" data-galtipo="${t.id}" aria-label="${t.nombre}">${t.corto}</button>`).join('');
   $('galOrden').textContent = gal.asc ? '↑ Más viejas' : '↓ Más nuevas';
-  let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,kcal,evaluacion,comentario,analizada_en')
+  let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,kcal,evaluacion,comentario,analizada_en').is('estado', null)
     .order('fecha', { ascending: gal.asc }).order('hora').order('id').range(gal.filas.length, gal.filas.length + GAL_PAGINA - 1);
   if (gal.tipo) q = q.eq('tipo', gal.tipo);
   const { data, error } = await q;
@@ -1649,6 +1884,7 @@ function cambiarVista(v) {
   Object.entries(VISTAS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== v));
   $('main').dataset.view = v;
   $(VISTAS[v]).scrollTop = 0;
+  if (v === 'nutricion') mostrarDia(false);
   if (v === 'hist') cambiarHist(gal.seg);
   if (v === 'perfil') cargarPerfil();
   if (v === 'gym') cargarGym();
@@ -2405,7 +2641,7 @@ async function cargarResumen() {
   const hoy = hoyISO(), ayer = sumarDias(hoy, -1);
   $('resumenEyebrow').textContent = fechaLarga(hoy);
   const [c, p, a] = await Promise.all([
-    sb.from('comidas').select('fecha,evaluacion,kcal,analizada_en,porciones').in('fecha', [ayer, hoy]),
+    sb.from('comidas').select('fecha,tipo,estado,evaluacion,kcal,analizada_en,porciones').in('fecha', [ayer, hoy]),
     sb.from('plan_dia').select('fecha,hecha').in('fecha', [ayer, hoy]),
     sb.from('agua').select('fecha,vasos').in('fecha', [ayer, hoy]),
     cargarCalendario(),
@@ -2418,8 +2654,9 @@ async function cargarResumen() {
   lucide.createIcons();
 }
 
-function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
-  const porc = porcionesDia(comidas, enCurso);
+function resumenDia(f, nombre, enCurso, todas, plan, vasos) {
+  const comidas = reales(todas), aviso = avisoDia(f, todas);
+  const porc = porcionesDia(comidas, enCurso, aviso);
   const hechas = plan.filter(x => x.hecha).length;
   const analizadas = comidas.filter(x => x.analizada_en);
   const kcal = analizadas.reduce((s, x) => s + Number(x.kcal || 0), 0);
@@ -2437,6 +2674,7 @@ function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
     <div class="res-fila"><i data-lucide="glass-water" style="color:var(--t-merienda)"></i>Agua<span class="v">${litros(vasos)} / ${litros(VASOS_META)} L</span></div>
     <div class="res-barra"><i style="width:${pct(vasos, VASOS_META)}%;background:var(--t-merienda)"></i></div>
     <div class="res-fila"><i data-lucide="camera" style="color:var(--t-cena)"></i>Comidas${comidas.length ? ` · ${comidas.length}` : ''}<span class="v">${comidasTxt}</span></div>
+    ${aviso ? `<div class="res-fila"><i data-lucide="alert-circle" style="color:var(--t-desayuno)"></i><span class="hd-falta">${aviso}</span></div>` : ''}
     ${kcal ? `<div class="res-fila"><i data-lucide="flame" style="color:var(--t-desayuno)"></i>Calorías analizadas<span class="v">${fmtNum(kcal)} kcal</span></div>` : ''}
     ${porc ? `<div class="res-fila"><i data-lucide="pie-chart" style="color:var(--c-nutri)"></i>Porciones vs plan</div><div class="res-porc">${porc}</div>` : ''}
   </button>`;
@@ -2448,7 +2686,7 @@ function resumenDia(f, nombre, enCurso, comidas, plan, vasos) {
 // lo que falta se muestra en gris: todavía hay tiempo de completarlo.
 const NOMBRE_CORTO = { lacteos: 'Lácteos', grasas: 'Grasas' };
 const fmtPorc = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
-function porcionesDia(comidas, enCurso) {
+function porcionesDia(comidas, enCurso, aviso) {
   const contadas = comidas.filter(c => c.analizada_en && c.porciones);
   if (!contadas.length) return '';
   const tot = {};
@@ -2474,7 +2712,8 @@ function porcionesDia(comidas, enCurso) {
   if (faltan.length) partes.push(`<b>${enCurso ? 'Faltan' : 'Faltó'}:</b> ${faltan.join(', ')}.`);
   if (!partes.length) partes.push('<b>Todo dentro del plan.</b>');
   const sinContar = comidas.length - contadas.length;
-  const nota = sinContar ? `<small>${sinContar} ${sinContar === 1 ? 'comida sin contar' : 'comidas sin contar'} (falta analizarla${sinContar === 1 ? '' : 's'}).</small>` : '';
+  const nota = (sinContar ? `<small>${sinContar} ${sinContar === 1 ? 'comida sin contar' : 'comidas sin contar'} (falta analizarla${sinContar === 1 ? '' : 's'}).</small>` : '')
+    + (aviso ? `<small>${aviso}. Los totales son parciales.</small>` : '');
   return filas + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
 }
 
@@ -2697,9 +2936,8 @@ $('actLista').onclick = async e => {
 
 $('resNutri').onclick = async e => {
   const b = e.target.closest('[data-irfecha]'); if (!b) return;
-  state.fechaSel = b.dataset.irfecha;
   cambiarVista('nutricion'); cambiarSeg('hoy');
-  await cargarDia();
+  await elegirDia(b.dataset.irfecha);
 };
 
 // ---------- Analíticas: una fila por indicador, una columna por fecha (la más nueva primero) ----------
@@ -3155,7 +3393,9 @@ let tipoManual = false;
 $('fTipos').addEventListener('click', () => { tipoManual = true; });
 $('fHora').addEventListener('change', () => { if (!tipoManual && !state.editando) elegirTipo(tipoPorHora($('fHora').value)); });
 
-function abrirHoja(comida) {
+// previo: fecha y tipo ya elegidos, cuando se entra por una comida que falta.
+function abrirHoja(comida, previo) {
+  state.volverA = previo && previo.enAviso ? state.fechaSel : null;
   state.editando = comida || null; state.fotoBlob = null; tipoManual = false;
   $('sheetError').textContent = '';
   $('sheetTitle').textContent = comida ? 'Editar comida' : 'Nueva comida';
@@ -3165,9 +3405,13 @@ function abrirHoja(comida) {
   $('fHora').value = comida ? comida.hora.slice(0, 5) : horaAhora();
   $('fNota').value = comida ? (comida.nota || '') : '';
   elegirTipo(comida ? comida.tipo : tipoPorHora($('fHora').value));
+  if (previo) {
+    $('fFecha').value = previo.fecha; tipoManual = true; elegirTipo(previo.tipo);
+    if (previo.fecha !== hoyISO()) $('fHora').value = OBLIG.find(o => o.tipo === previo.tipo).hora;
+  }
   const url = comida && comida.foto_path && state.urls.get(comida.foto_path);
   pintarFoto(url || null, null);
-  const an = comida && comida.analizada_en;
+  const an = comida && comida.analizada_en && !comida.estado;
   $('fAnalisis').classList.toggle('hidden', !an);
   if (an) {
     $('fAnalisisDesc').textContent = comida.descripcion || 'Estimación';
@@ -3176,9 +3420,15 @@ function abrirHoja(comida) {
     $('aCarb').textContent = fmtNum(comida.carbohidratos_g);
     $('aGras').textContent = fmtNum(comida.grasas_g);
   }
+  // Sin foto posible: se entró por una comida que falta, o por una marca, de un día que ya pasó.
+  const texto = !!(previo || (comida && comida.estado)) && $('fFecha').value < hoyISO();
+  $('sheetComida').classList.toggle('solo-texto', texto);
+  $('fNotaLbl').textContent = texto ? 'Escribí qué comiste' : 'Qué comiste (con foto es opcional)';
+  if (previo) $('sheetTitle').textContent = `${TIPO[previo.tipo].nombre} · ${fechaLarga(previo.fecha)}`;
   $('sheetBg').classList.remove('hidden');
+  if (texto) $('fNota').focus();
 }
-function cerrarHoja() { $('sheetBg').classList.add('hidden'); }
+function cerrarHoja() { $('sheetBg').classList.add('hidden'); revisarFaltantes(); }
 function pintarFoto(url, bytes) {
   $('photoPick').style.backgroundImage = url ? `url('${url}')` : '';
   $('photoPick').classList.toggle('has', !!url);
@@ -3233,17 +3483,21 @@ $('btnGuardar').onclick = async () => {
     // Si cambió lo escrito o la foto, el análisis ya no vale: vuelve a quedar pendiente.
     const reanalizar = !!(ed && ed.analizada_en && (state.fotoBlob || nota !== (ed.nota || null)));
     if (reanalizar) fila.analizada_en = null;
+    if (ed && ed.estado) { fila.estado = null; fila.kcal = null; }   // era una marca y ahora es una comida
     const res = ed ? await sb.from('comidas').update(fila).eq('id', ed.id)
                    : await sb.from('comidas').insert(fila);
     if (res.error) {
       if (state.fotoBlob) await sb.storage.from(BUCKET).remove([foto_path]);
       throw res.error;
     }
+    // Una comida cargada reemplaza a la marca de "sin registro" o "no comí" de ese día.
+    await sb.from('comidas').delete().eq('fecha', fecha).eq('tipo', state.tipoSel).not('estado', 'is', null);
     // Si se reemplazó la foto, borrar la anterior.
     if (ed && state.fotoBlob && ed.foto_path) await sb.storage.from(BUCKET).remove([ed.foto_path]);
+    const volver = state.volverA;
     cerrarHoja();
-    state.fechaSel = fecha;
-    await cargarDia();
+    state.fechaSel = volver || fecha;   // si vino del aviso, vuelve al día que estaba mirando
+    await refrescarDia();
     toast(reanalizar ? 'Actualizada, queda para analizar' : ed ? 'Comida actualizada' : 'Comida guardada');
   } catch (err) {
     $('sheetError').textContent = 'Error: ' + (err.message || err);
@@ -3252,7 +3506,7 @@ $('btnGuardar').onclick = async () => {
 
 $('btnEliminar').onclick = async () => {
   const ed = state.editando; if (!ed) return;
-  if (!confirm('¿Eliminar esta comida?')) return;
+  if (!confirm(ed.estado ? '¿Borrar esta marca? Te la va a volver a pedir.' : '¿Eliminar esta comida?')) return;
   const { error } = await sb.from('comidas').delete().eq('id', ed.id);
   if (error) { $('sheetError').textContent = 'Error: ' + error.message; return; }
   if (ed.foto_path) await sb.storage.from(BUCKET).remove([ed.foto_path]);
