@@ -67,6 +67,8 @@ create index if not exists comidas_user_fecha_idx on salud.comidas (user_id, fec
 -- Porciones por grupo que tenía la comida (las carga Claude al analizar la foto),
 -- ej.: {"vegetales":0.5,"proteinas":1,"almidones":2}. Se comparan con la meta diaria de cada grupo.
 alter table salud.comidas add column if not exists porciones jsonb;
+-- Hasta 3 fotos por comida, cada una con su dato: [{"path":"...","nota":"..."}]. foto_path guarda la primera y nota todo el texto junto.
+alter table salud.comidas add column if not exists fotos jsonb check (jsonb_typeof(fotos) = 'array' and jsonb_array_length(fotos) between 1 and 3);
 -- Almuerzo y cena son obligatorios: si no hay comida cargada, la fila lleva estado
 -- (sin_registro = comió y no lo anotó, no_comi = no comió). Vacío = comida normal.
 alter table salud.comidas add column if not exists estado text check (estado in ('sin_registro','no_comi'));
