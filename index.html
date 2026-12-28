@@ -154,6 +154,11 @@
   .day { flex: 0 0 calc(100% / 7); scroll-snap-align: start; min-height: 64px; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); }
   .day .dl { font-size: 11px; color: var(--muted); font-weight: 600; }
   .day .dn { font-size: 16px; font-weight: 700; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+  .day .dn { position: relative; }
+  .day .pn { position: absolute; top: -4px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; text-align: center; }
+  .pend-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -12px 2px 22px; color: var(--muted); font-size: 14px; }
+  .pend-otros button { min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; }
+  .pend-otros button b { color: var(--red); }
   .day.sel .dn { background: var(--accent); color: var(--on-accent); }
   .day.hoy:not(.sel) .dn { color: var(--accent); }
   .day.futuro { opacity: .35; pointer-events: none; }
@@ -761,6 +766,7 @@
         </div>
 
         <a class="btn-secondary" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none;margin-top:-10px"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
+        <div class="pend-otros hidden" id="pendOtros"></div>
         <div id="porcWrap" class="hidden">
           <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
           <div class="card" id="porcCard"></div>
@@ -1009,7 +1015,7 @@
 <!-- Fotos pendientes para Claude: van juntas en una sola imagen, ya copiada para pegar en el chat -->
 <div class="sheet-bg hidden" id="cloBg">
   <div class="sheet" role="dialog" aria-labelledby="cloTitulo">
-    <div class="sheet-head"><h3 id="cloTitulo">Fotos para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+    <div class="sheet-head"><h3 id="cloTitulo">Comidas para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
     <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"><div id="cloOks"></div></div>
     <button class="btn-primary" id="cloCopiar">Copiar la imagen</button>
@@ -1306,13 +1312,13 @@ async function cargarDia() {
     [dia, semana, pend] = await Promise.all([
       traerDia(f),
       sb.from('comidas').select('fecha,tipo,estado').gte('fecha', inicioTira()).lte('fecha', hoyISO()).order('fecha', { ascending: false }),
-      sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null),
+      sb.from('comidas').select('fecha').is('analizada_en', null).order('fecha'),
       cargarMetaAgua(),
     ]);
   } catch (err) { toast('Error al cargar: ' + (err.message || err)); return; }
   state.dias.set(f, dia);
   if (!semana.error) state.semana = semana.data;
-  state.pendientes = pend.error ? null : pend.count; // de todos los días: el chat analiza todo lo pendiente junto
+  state.pend = pend.error ? null : contarPorDia(pend.data);
   if (pedido !== pedidoDia || f !== state.fechaSel) { renderTira(); return; }   // mientras cargaba se eligió otro día
   $('segHoy').classList.remove('cargando');
   aplicarDia(dia);
@@ -1374,7 +1380,7 @@ function renderTira() {
   for (let d = inicioTira(); d <= fin; d = sumarDias(d, 1)) {
     const delDia = porDia.get(d) || [], x = deISO(d);
     const cls = ['day', d === hoy && 'hoy', d > hoy && 'futuro', delDia.length && 'con-datos', avisoDia(d, delDia) && 'incompleto'].filter(Boolean).join(' ');
-    html += `<button class="${cls}" data-fecha="${d}" aria-label="${fechaLarga(d)}"><span class="dl">${DIAS_CORTOS[x.getDay()]}${x.getDate() === 1 ? ' ' + x.toLocaleDateString('es-AR', { month: 'short' }).slice(0, 3) : ''}</span><span class="dn">${x.getDate()}</span><span class="dot"></span></button>`;
+    html += `<button class="${cls}" data-fecha="${d}" aria-label="${fechaLarga(d)}${state.pend && state.pend.get(d) ? `, ${state.pend.get(d)} sin analizar` : ''}"><span class="dl">${DIAS_CORTOS[x.getDay()]}${x.getDate() === 1 ? ' ' + x.toLocaleDateString('es-AR', { month: 'short' }).slice(0, 3) : ''}</span><span class="dn">${x.getDate()}${state.pend && state.pend.get(d) ? `<span class="pn">${state.pend.get(d)}</span>` : ''}</span><span class="dot"></span></button>`;
   }
   tira.innerHTML = html;
   tira.dataset.inicio = inicioTira();
@@ -3224,24 +3230,27 @@ $('btnPerfil').onclick = async () => {
 };
 
 // ---------- Fotos pendientes para el chat de Claude ----------
-// El chat no puede leer las fotos guardadas. Al tocar Analizar en Claude, las pendientes se juntan en una sola
-// imagen, cada una con su fecha, hora y tipo, y quedan copiadas para pegarlas en el chat.
-const CLO_MAX = 6;
+// El chat no puede leer las fotos guardadas. Al tocar Analizar, las pendientes del día abierto se juntan en una sola
+// imagen, cada una con su fecha, hora y tipo, y quedan copiadas para pegarlas en el chat. Las de solo texto van como una tarjeta escrita.
+const CLO_MAX = 9;
 const clo = { blob: null, url: null };
-async function armarFotosPendientes() {
-  const { data, error } = await sb.from('comidas').select('fecha,hora,tipo,nota,foto_path,fotos').is('analizada_en', null).not('foto_path', 'is', null).order('fecha').order('hora');
+async function armarFotosPendientes(dia) {
+  const { data, error } = await sb.from('comidas').select('fecha,hora,tipo,nota,foto_path,fotos').is('analizada_en', null).eq('fecha', dia).order('hora');
   if (error) throw error;
   if (!data.length) return null;
-  // Regla de Juan: se analiza de a un día. Va primero el día pendiente más viejo.
-  // Una comida puede tener hasta 3 fotos: van todas seguidas y nunca se parte entre dos imágenes.
-  const dia = data[0].fecha, delDia = data.filter(c => c.fecha === dia), lote = [];
-  const abrir = c => fotosDe(c).map((x, i, t) => ({ ...c, foto_path: x.path, fotos: null, nota: x.nota, cual: t.length > 1 ? ` · foto ${i + 1} de ${t.length}` : '' }));
-  for (const c of delDia) { const fs = abrir(c); if (lote.length + fs.length > CLO_MAX) break; lote.push(...fs); }
-  const totalDia = delDia.reduce((t, c) => t + fotosDe(c).length, 0);
-  const otros = [...new Set(data.map(c => c.fecha))].filter(f => f !== dia).map(f => ({ fecha: f, n: data.filter(c => c.fecha === f).reduce((t, c) => t + fotosDe(c).length, 0) }));
-  await firmarUrls(lote);
+  // Una comida puede ocupar hasta 3 lugares: van seguidos y nunca se parte entre dos imágenes.
+  const abrir = c => {
+    const fs = fotosDe(c), textos = renglonesDe(c).filter(x => !x.path && x.nota).map(x => x.nota);
+    const celdas = fs.map((x, i) => ({ ...c, path: x.path, nota: x.nota, cual: fs.length > 1 ? ` · foto ${i + 1} de ${fs.length}` : '' }));
+    if (textos.length || !fs.length) celdas.push({ ...c, path: null, nota: textos.join('\n'), cual: ' · solo texto' });
+    return celdas;
+  };
+  const lote = []; let comidas = 0;
+  for (const c of data) { const fs = abrir(c); if (lote.length + fs.length > CLO_MAX) break; lote.push(...fs); comidas++; }
+  await firmarUrls(data);
   const fotos = await Promise.all(lote.map(async c => {
-    const r = await fetch(state.urls.get(c.foto_path));
+    if (!c.path) return null;
+    const r = await fetch(state.urls.get(c.path));
     if (!r.ok) throw new Error('no se pudo leer una foto');
     return cargarImagen(await r.blob());
   }));
@@ -3252,18 +3261,35 @@ async function armarFotosPendientes() {
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   lote.forEach((c, i) => {
     const x = (i % col) * (w + sep), y = Math.floor(i / col) * (h + pie + sep), im = fotos[i];
-    const k = Math.min(w / im.width, h / im.height), iw = im.width * k, ih = im.height * k;
     g.fillStyle = '#111'; g.fillRect(x, y, w, pie);
     g.fillStyle = '#fff'; g.textBaseline = 'middle';
     g.font = 'bold 34px sans-serif'; g.fillText(`${TIPO[c.tipo].nombre} ${c.fecha.split('-').reverse().join('/')} ${c.hora.slice(0, 5)}${c.cual}`, x + 16, y + 28, w - 32);
-    g.font = '26px sans-serif'; g.fillText(c.nota ? 'Nota: ' + c.nota.replace(/\s+/g, ' ').slice(0, 90) : 'Sin nota', x + 16, y + 67, w - 32);
+    g.font = '26px sans-serif'; g.fillText(!c.path ? 'Sin foto' : c.nota ? 'Nota: ' + c.nota.replace(/\s+/g, ' ').slice(0, 90) : 'Sin nota', x + 16, y + 67, w - 32);
     g.fillStyle = '#eee'; g.fillRect(x, y + pie, w, h);
-    g.drawImage(im, x + (w - iw) / 2, y + pie + (h - ih) / 2, iw, ih);
+    if (im) {
+      const k = Math.min(w / im.width, h / im.height), iw = im.width * k, ih = im.height * k;
+      g.drawImage(im, x + (w - iw) / 2, y + pie + (h - ih) / 2, iw, ih);
+    } else {
+      // Sin foto: dibujos orientativos según lo escrito (los mismos de la lista) y debajo el texto.
+      g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '170px sans-serif'; g.fillText(dibujosDe(c).join(' '), x + w / 2, y + pie + 170, w - 60);
+      g.textAlign = 'left'; textoEnCelda(g, c.nota || '', x + 40, y + pie + 340, w - 80, h - 360);
+    }
   });
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('no se pudo armar la imagen');
   const celdas = lote.map((c, i) => [(i % col) * (w + sep) / cv.width, Math.floor(i / col) * (h + pie + sep) / cv.height, w / cv.width, (h + pie) / cv.height]);
-  return { blob, n: lote.length, celdas, prop: cv.width / cv.height, dia, faltan: totalDia - lote.length, otros };
+  return { blob, n: comidas, celdas, prop: cv.width / cv.height, faltan: data.length - comidas };
+}
+// Lo escrito, en renglones que entren en la celda. Si es muy largo se corta: la nota completa está en la base.
+function textoEnCelda(g, texto, x, y, ancho, alto) {
+  const paso = 58, lineas = [];
+  g.fillStyle = '#111'; g.font = '44px sans-serif';
+  texto.split('\n').forEach(p => {
+    let l = '';
+    p.split(/\s+/).forEach(pal => { const t = l ? l + ' ' + pal : pal; if (l && g.measureText(t).width > ancho) { lineas.push(l); l = pal; } else l = t; });
+    lineas.push(l);
+  });
+  lineas.slice(0, Math.floor(alto / paso)).forEach((l, i) => g.fillText(l, x, y + i * paso, ancho));
 }
 // El iPhone solo deja copiar si se pide en el momento del toque: por eso recibe la promesa y no espera a tener la imagen.
 function copiarImagen(promesa) {
@@ -3274,47 +3300,57 @@ function copiarImagen(promesa) {
 function marcarCopiadas() {
   const p = v => (v * 100).toFixed(2) + '%';
   $('cloOks').innerHTML = clo.celdas.map(([x, y, w, h]) => `<div class="clo-ok" style="left:${p(x)};top:${p(y)};width:${p(w)};height:${p(h)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>`).join('');
-  $('cloEstado').textContent = `✓ ${clo.cant} ${clo.celdas.length === 1 ? 'copiada' : 'copiadas'}. Ahora tocá Abrir Claude.${clo.resto}`;
+  $('cloEstado').textContent = `✓ ${clo.cant} ${clo.n === 1 ? 'copiada' : 'copiadas'}. Ahora tocá Abrir Claude.${clo.resto}`;
 }
+// Pendientes de analizar por día: { fecha: cantidad }. Se analiza de a un día, el que está abierto.
+const contarPorDia = filas => { const m = new Map(); filas.forEach(c => m.set(c.fecha, (m.get(c.fecha) || 0) + 1)); return m; };
+const diaCorto = (f, largo) => { const d = deISO(f), lejos = f.slice(0, 7) !== hoyISO().slice(0, 7); return `${d.toLocaleDateString('es-AR', { weekday: largo && !lejos ? 'long' : 'short' })} ${d.getDate()}${lejos ? '/' + (d.getMonth() + 1) : ''}`; };
 function pintarPendientes() {
-  $('btnClaudeTxt').innerHTML = 'Analizar en Claude' + (state.pendientes == null ? '' : ` · <b class="${state.pendientes ? 'hay' : ''}">${state.pendientes} ${state.pendientes === 1 ? 'pendiente' : 'pendientes'}</b>`);
+  const f = state.fechaSel, n = state.pend ? state.pend.get(f) || 0 : null;
+  $('btnClaudeTxt').innerHTML = n == null ? 'Analizar en Claude' : n ? `Analizar ${diaCorto(f, true)} · <b class="hay">${n} ${n === 1 ? 'pendiente' : 'pendientes'}</b>`
+    : reales(state.comidasDia).length ? `${mayus(diaCorto(f, true))} · todo analizado` : `${mayus(diaCorto(f, true))} · nada para analizar`;
+  // Los otros días que faltan, para saltar de uno a otro.
+  const otros = state.pend ? [...state.pend].filter(([d]) => d !== f) : [];
+  $('pendOtros').classList.toggle('hidden', !otros.length);
+  $('pendOtros').innerHTML = 'Faltan: ' + otros.slice(0, 6).map(([d, c]) => `<button data-pend="${d}" aria-label="${fechaLarga(d)}, ${c} sin analizar">${diaCorto(d)} · <b>${c}</b></button>`).join('') + (otros.length > 6 ? `y ${otros.length - 6} días más` : '');
 }
-// Vuelve a contar en la base, por si se analizó o se cargó algo desde otro teléfono.
+$('pendOtros').onclick = e => { const b = e.target.closest('[data-pend]'); if (b) elegirDia(b.dataset.pend, b.dataset.pend > state.fechaSel ? 1 : -1); };
+// Vuelve a contar en la base, por si se analizó o se cargó algo desde otro teléfono. Devuelve lo del día abierto.
 async function contarPendientes() {
-  const { count, error } = await sb.from('comidas').select('id', { count: 'exact', head: true }).is('analizada_en', null);
-  if (!error) { state.pendientes = count; pintarPendientes(); }
-  return error ? null : count;
+  const { data, error } = await sb.from('comidas').select('fecha').is('analizada_en', null).order('fecha');
+  if (error) return null;
+  state.pend = contarPorDia(data); renderTira(); pintarPendientes();
+  return state.pend.get(state.fechaSel) || 0;
 }
-const SIN_PENDIENTES = 'No hay comidas pendientes de analizar';
+const SIN_PENDIENTES = 'Este día no tiene comidas pendientes';
 $('btnClaude').addEventListener('click', async e => {
   e.preventDefault();
   // Regla de Juan: sin comidas pendientes no se abre Claude, solo avisa.
-  if (!state.pendientes) {
+  const dia = state.fechaSel;
+  if (!state.pend || !state.pend.get(dia)) {
     const n = await contarPendientes();
     toast(n == null ? 'No se pudo revisar si hay pendientes. Probá de nuevo.' : n ? 'Hay comidas pendientes nuevas: tocá otra vez.' : SIN_PENDIENTES);
     return;
   }
-  const armado = armarFotosPendientes();
-  const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin fotos'); return r.blob; })).then(() => true, () => false);
+  const armado = armarFotosPendientes(dia);
+  const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin pendientes'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
   $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); clo.menu = false;
   $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = 'Abrir Claude';
-  $('cloEstado').textContent = 'Juntando las fotos…';
+  $('cloEstado').textContent = 'Juntando las comidas del día…';
   $('cloBg').classList.remove('hidden');
   try {
     const r = await armado;
-    if (!r && await contarPendientes() === 0) { $('cloBg').classList.add('hidden'); toast(SIN_PENDIENTES); return; }
-    if (!r) { $('cloPasos').classList.add('hidden'); $('cloAbrir').textContent = 'Abrir Claude'; $('cloEstado').textContent = 'Lo pendiente no tiene fotos. Abrí Claude, escribí a y mandalo.'; return; }
+    if (!r) { $('cloBg').classList.add('hidden'); await cargarDia(); toast(SIN_PENDIENTES); return; }
     clo.blob = r.blob;
     if (clo.url) URL.revokeObjectURL(clo.url);
     clo.url = URL.createObjectURL(r.blob);
     $('cloImg').src = clo.url; $('cloMarco').style.setProperty('--r', r.prop); $('cloMarco').classList.remove('hidden');
     $('cloCopiar').classList.remove('hidden');
-    const cant = `${fechaCorta(r.dia)}: ${r.n === 1 ? '1 foto' : `${r.n} fotos`}`;
-    const nf = n => n === 1 ? '1 foto' : `${n} fotos`;
-    const resto = r.faltan ? ` De ese día ${r.faltan === 1 ? 'queda' : 'quedan'} ${nf(r.faltan)} para la próxima vuelta.` : r.otros.length ? ` Después sigue: ${r.otros.map(o => `${fechaCorta(o.fecha)} (${nf(o.n)})`).join(', ')}.` : '';
-    Object.assign(clo, { celdas: r.celdas, cant, resto });
+    const cant = `${mayus(diaCorto(dia, true))}: ${r.n === 1 ? '1 comida' : `${r.n} comidas`}`;
+    const resto = r.faltan ? ` ${r.faltan === 1 ? 'Queda 1 comida' : `Quedan ${r.faltan} comidas`} de este día para la próxima vuelta.` : '';
+    Object.assign(clo, { celdas: r.celdas, n: r.n, cant, resto });
     if (await copia) marcarCopiadas();
     else $('cloEstado').textContent = `${cant}. Tocá Copiar la imagen.${resto}`;
   } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
@@ -3337,6 +3373,12 @@ $('cloCopiar').onclick = async () => {
   try { await navigator.share({ files: [archivoFotos()] }); marcarCopiadas(); }
   catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo copiar directo (${clo.error}). Tocá otra vez Copiar la imagen y en el menú elegí Copiar.`; }
 };
+// Al volver de Claude se cierra esta hoja y se actualiza el día, para ver lo analizado y lo que falta.
+$('cloAbrir').addEventListener('click', () => { clo.fui = true; });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !clo.fui || !state.user) return;
+  clo.fui = false; $('cloBg').classList.add('hidden'); cargarDia();
+});
 $('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
 $('cloBg').addEventListener('click', e => { if (e.target === $('cloBg')) $('cloBg').classList.add('hidden'); });
 
