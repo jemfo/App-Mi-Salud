@@ -225,6 +225,63 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Respaldo de comidas (28/12/2026): cada alta, cambio o borrado deja una copia de la fila en comidas_historial.
+-- Alta y cambio guardan cómo quedó; borrado, cómo estaba. La app no la ve y las copias no se cambian ni se borran.
+-- Ver versiones:  select id, guardado_en, accion, datos from salud.comidas_historial where comida_id = '...' order by id;
+-- Recuperar una:  select salud.restaurar_comida(ID_DE_LA_VERSION);   (las fotos borradas de Storage no vuelven)
+-- ---------------------------------------------------------------------
+create table if not exists salud.comidas_historial (
+  id           bigint generated always as identity primary key,
+  comida_id    uuid not null,
+  accion       text not null check (accion in ('inicial','alta','cambio','borrado')),
+  datos        jsonb not null,
+  guardado_en  timestamptz not null default now()
+);
+create index if not exists comidas_historial_comida_idx on salud.comidas_historial (comida_id, id);
+alter table salud.comidas_historial enable row level security;
+revoke all on salud.comidas_historial from public, anon, authenticated;
+
+create or replace function salud.guardar_historial_comida() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    insert into salud.comidas_historial (comida_id, accion, datos) values (old.id, 'borrado', to_jsonb(old));
+  elsif tg_op = 'INSERT' then
+    insert into salud.comidas_historial (comida_id, accion, datos) values (new.id, 'alta', to_jsonb(new));
+  elsif new is distinct from old then
+    insert into salud.comidas_historial (comida_id, accion, datos) values (new.id, 'cambio', to_jsonb(new));
+  end if;
+  return null;
+end $$;
+drop trigger if exists comidas_historial_trg on salud.comidas;
+create trigger comidas_historial_trg after insert or update or delete on salud.comidas
+  for each row execute function salud.guardar_historial_comida();
+
+create or replace function salud.proteger_historial() returns trigger
+  language plpgsql set search_path = '' as $$
+begin raise exception 'El historial de comidas no se cambia ni se borra'; end $$;
+drop trigger if exists comidas_historial_fijo_trg on salud.comidas_historial;
+create trigger comidas_historial_fijo_trg before update or delete or truncate on salud.comidas_historial
+  for each statement execute function salud.proteger_historial();
+
+create or replace function salud.restaurar_comida(version bigint) returns uuid
+  language plpgsql set search_path = '' as $$
+declare h salud.comidas_historial;
+begin
+  select * into h from salud.comidas_historial where id = version;
+  if not found then raise exception 'No existe la versión %', version; end if;
+  delete from salud.comidas where id = h.comida_id;
+  insert into salud.comidas select (jsonb_populate_record(null::salud.comidas, h.datos)).*;
+  return h.comida_id;
+end $$;
+revoke execute on function salud.guardar_historial_comida(), salud.proteger_historial(), salud.restaurar_comida(bigint) from public, anon, authenticated;
+
+-- Copia inicial de lo que ya había (solo las comidas que todavía no tienen ninguna versión).
+insert into salud.comidas_historial (comida_id, accion, datos)
+select c.id, 'inicial', to_jsonb(c) from salud.comidas c
+where not exists (select 1 from salud.comidas_historial h where h.comida_id = c.id);
+
+-- ---------------------------------------------------------------------
 -- Ping: lo llama un GitHub Action cada 2 días para que el proyecto gratuito
 -- no se pause por falta de uso. Solo devuelve la hora, no lee ningún dato.
 -- ---------------------------------------------------------------------

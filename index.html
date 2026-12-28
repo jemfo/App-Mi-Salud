@@ -3526,14 +3526,14 @@ function abrirHoja(comida, previo) {
     $('aCarb').textContent = fmtNum(comida.carbohidratos_g);
     $('aGras').textContent = fmtNum(comida.grasas_g);
   }
-  // Sin foto posible: se entró por una comida que falta, o por una marca, de un día que ya pasó.
+  // Texto primero: se entró por una comida que falta, o por una marca, de un día que ya pasó.
   const texto = !!(previo || (comida && comida.estado)) && $('fFecha').value < hoyISO();
   const guardados = comida ? renglonesDe(comida) : [];
   state.ren = Array.from({ length: FOTOS_MAX }, (_, i) => {
     const x = guardados[i] || {};
     return { path: x.path || null, url: (x.path && state.urls.get(x.path)) || null, blob: null, nota: x.nota || '' };
   });
-  state.sinCamara = texto; state.renSel = 0;
+  state.renSel = 0;
   $('fNotaLbl').textContent = texto ? 'Escribí qué comiste' : 'Hasta 3 fotos y un dato de cada una';
   renderRenglones();
   if (previo) $('sheetTitle').textContent = `${TIPO[previo.tipo].nombre} · ${fechaLarga(previo.fecha)}`;
@@ -3551,8 +3551,8 @@ function renderRenglones() {
 }
 function pintarRen(i) {
   const x = state.ren[i], c = $('fFotos').querySelector(`[data-fila="${i}"] .f-cuadro`), n = i + 1;
-  c.innerHTML = `<button class="photo-pick ${tieneFoto(x) ? 'has' : ''}" data-foto="${i}" ${x.url ? `style="background-image:url('${x.url}')"` : ''} aria-label="${tieneFoto(x) ? 'Cambiar' : state.sinCamara ? 'Elegir' : 'Sacar'} la foto ${n}">
-      <i data-lucide="${state.sinCamara ? 'image' : 'camera'}"></i><span>Foto ${n}</span></button>
+  c.innerHTML = `<button class="photo-pick ${tieneFoto(x) ? 'has' : ''}" data-foto="${i}" ${x.url ? `style="background-image:url('${x.url}')"` : ''} aria-label="${tieneFoto(x) ? 'Cambiar' : 'Sacar'} la foto ${n}">
+      <i data-lucide="camera"></i><span>Foto ${n}</span></button>
     ${tieneFoto(x) ? `<button class="f-sacar" data-sacar="${i}" aria-label="Quitar la foto ${n}"><span><i data-lucide="x"></i></span></button>` : ''}`;
   lucide.createIcons();
 }
@@ -3564,7 +3564,7 @@ $('fFotos').onclick = e => {
   if (q) { const i = Number(q.dataset.sacar); Object.assign(state.ren[i], { path: null, url: null, blob: null }); pintarRen(i); return; }
   if (!f) return;
   state.renFoto = Number(f.dataset.foto);
-  $(state.sinCamara ? 'galeriaInput' : 'photoInput').click();
+  $('photoInput').click();   // siempre la cámara; la galería va por su botón
 };
 $('fFotos').oninput = e => { if (e.target.dataset.ren) state.ren[e.target.dataset.ren].nota = e.target.value; };
 // Los botones de tamaño se aplican al último campo en el que se escribió.
