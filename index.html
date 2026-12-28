@@ -636,6 +636,10 @@
   .clo-ok svg { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: #1E8E3E; color: #fff; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
   .sheet-head h3 { margin: 0; font-size: 20px; }
+  /* Día de la semana dentro del campo de fecha */
+  .f-dia { position: relative; }
+  .f-dia span { position: absolute; left: 14px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--accent); font-weight: 700; pointer-events: none; }
+  .f-dia .field { padding-left: 50px; padding-right: 8px; }
   /* Hasta 3 fotos por comida, cada una con su dato al lado */
   .f-fotos { display: flex; flex-direction: column; gap: 10px; }
   .f-ren { display: grid; grid-template-columns: 84px 1fr; gap: 10px; }
@@ -978,7 +982,7 @@
       <button class="icon-btn" id="sheetClose"><i data-lucide="x"></i></button>
     </div>
     <div class="row2">
-      <div><label class="lbl-s" for="fFecha">Fecha</label><input id="fFecha" class="field" type="date"></div>
+      <div><label class="lbl-s" for="fFecha">Fecha</label><div class="f-dia"><span id="fDia" aria-hidden="true"></span><input id="fFecha" class="field" type="date"></div></div>
       <div><label class="lbl-s" for="fHora">Hora</label><input id="fHora" class="field" type="time"></div>
     </div>
     <div>
@@ -1452,7 +1456,7 @@ function renderHoy() {
         <div class="right"><span class="badge">${ESTADO_TXT[c.estado]}</span></div></div>`;
       const t = TIPO[c.tipo], url = c.foto_path && state.urls.get(c.foto_path);
       const thumb = url ? `<div class="thumb" style="background-image:url('${url}')" data-ver="${c.id}">${masFotos(c)}</div>`
-                        : `<div class="thumb">${dibujoHtml(c)}</div>`;
+                        : `<div class="thumb" data-ver="${c.id}">${dibujoHtml(c)}</div>`;
       const EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' };
       const right = !c.analizada_en ? `<span class="badge">Sin analizar</span>`
         : (c.evaluacion ? `<span class="eval ${c.evaluacion}">${EVAL[c.evaluacion]}</span>` : '')
@@ -3537,10 +3541,14 @@ function abrirHoja(comida, previo) {
   $('fNotaLbl').textContent = texto ? 'Escribí qué comiste' : 'Hasta 3 fotos y un dato de cada una';
   renderRenglones();
   if (previo) $('sheetTitle').textContent = `${TIPO[previo.tipo].nombre} · ${fechaLarga(previo.fecha)}`;
+  pintarDia();
   $('sheetBg').classList.remove('hidden');
   if (texto) campoRen(0).focus();
 }
 function cerrarHoja() { $('sheetBg').classList.add('hidden'); revisarFaltantes(); }
+function pintarDia() { const f = $('fFecha').value; $('fDia').textContent = f ? deISO(f).toLocaleDateString('es-AR', { weekday: 'short' }) : ''; }
+$('fFecha').addEventListener('input', pintarDia);
+$('fFecha').addEventListener('change', pintarDia);
 const campoRen = i => $('fFotos').querySelector(`textarea[data-ren="${i}"]`);
 const tieneFoto = x => !!(x.blob || x.path);
 // Los renglones se arman una vez por apertura; después solo se repinta la foto, para no perder el cursor.
