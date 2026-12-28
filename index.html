@@ -156,9 +156,6 @@
   .day .dn { font-size: 16px; font-weight: 700; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
   .day .dn { position: relative; }
   .day .pn { position: absolute; top: -4px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; text-align: center; }
-  .pend-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -12px 2px 22px; color: var(--muted); font-size: 14px; }
-  .pend-otros button { min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; }
-  .pend-otros button b { color: var(--red); }
   .day.sel .dn { background: var(--accent); color: var(--on-accent); }
   .day.hoy:not(.sel) .dn { color: var(--accent); }
   .day.futuro { opacity: .35; pointer-events: none; }
@@ -770,7 +767,6 @@
         </div>
 
         <a class="btn-secondary" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none;margin-top:-10px"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
-        <div class="pend-otros hidden" id="pendOtros"></div>
         <div id="porcWrap" class="hidden">
           <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
           <div class="card" id="porcCard"></div>
@@ -1112,6 +1108,7 @@ const $ = id => document.getElementById(id);
 const state = {
   user: null,
   fechaSel: hoyISO(),
+  diaAbierto: hoyISO(),    // día en que se abrió la app: si cambia, hay que pasar a hoy
   comidasDia: [],
   semana: [],              // fecha, tipo y estado de los días de la tira (para los puntos)
   dias: new Map(),         // fecha -> { comidas, plan, vasos } ya traídos, para cambiar de día al instante
@@ -1290,7 +1287,25 @@ async function revisarFaltantes() {
 }
 $('obligList').onclick = tocarFalta;
 $('obligTodas').onclick = () => dejarTarjetas([...$('obligList').children]);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarFaltantes(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !pasarAHoy()) revisarFaltantes(); });
+window.addEventListener('pageshow', e => { if (e.persisted) pasarAHoy(); });
+// El teléfono deja la app abierta de un día para el otro. Al volver en un día nuevo se recarga, así todo arranca en hoy.
+// Con algo abierto (una comida a medio cargar, una sesión de gym) no se toca: se hace la próxima vez que se vuelva.
+function pasarAHoy() {
+  const hoy = hoyISO(), antes = state.diaAbierto;
+  if (hoy === antes) return false;
+  if (!state.user) { state.fechaSel = state.diaAbierto = hoy; return false; }
+  // Formulario nuevo que quedó abierto sin nada escrito: solo se le pone la fecha y la hora de ahora.
+  if (!$('sheetBg').classList.contains('hidden') && !state.editando && !state.conPrevio && $('fFecha').value === antes && state.ren.every(x => !tieneFoto(x) && !x.nota.trim())) {
+    $('fFecha').max = hoy; $('fFecha').value = hoy; $('fHora').value = horaAhora(); pintarDia();
+    if (!tipoManual) elegirTipo(tipoPorHora($('fHora').value));
+  }
+  const abierto = !$('sesion').classList.contains('hidden') || !$('viewer').classList.contains('hidden')
+    || [...document.querySelectorAll('.sheet-bg:not(.hidden)')].some(x => x.id !== 'obligBg');
+  if (abierto) return false;
+  location.reload();
+  return true;
+}
 
 // ---------- Vista Hoy ----------
 // Trae un día de la base, lo guarda en memoria y lo devuelve.
@@ -3313,12 +3328,7 @@ function pintarPendientes() {
   const f = state.fechaSel, n = state.pend ? state.pend.get(f) || 0 : null;
   $('btnClaudeTxt').innerHTML = n == null ? 'Analizar en Claude' : n ? `Analizar ${diaCorto(f, true)} · <b class="hay">${n} ${n === 1 ? 'pendiente' : 'pendientes'}</b>`
     : reales(state.comidasDia).length ? `${mayus(diaCorto(f, true))} · todo analizado` : `${mayus(diaCorto(f, true))} · nada para analizar`;
-  // Los otros días que faltan, para saltar de uno a otro.
-  const otros = state.pend ? [...state.pend].filter(([d]) => d !== f) : [];
-  $('pendOtros').classList.toggle('hidden', !otros.length);
-  $('pendOtros').innerHTML = 'Faltan: ' + otros.slice(0, 6).map(([d, c]) => `<button data-pend="${d}" aria-label="${fechaLarga(d)}, ${c} sin analizar">${diaCorto(d)} · <b>${c}</b></button>`).join('') + (otros.length > 6 ? `y ${otros.length - 6} días más` : '');
 }
-$('pendOtros').onclick = e => { const b = e.target.closest('[data-pend]'); if (b) elegirDia(b.dataset.pend, b.dataset.pend > state.fechaSel ? 1 : -1); };
 // Vuelve a contar en la base, por si se analizó o se cargó algo desde otro teléfono. Devuelve lo del día abierto.
 async function contarPendientes() {
   const { data, error } = await sb.from('comidas').select('fecha').is('analizada_en', null).order('fecha');
@@ -3508,6 +3518,7 @@ $('fHora').addEventListener('change', () => { if (!tipoManual && !state.editando
 
 // previo: fecha y tipo ya elegidos, cuando se entra por una comida que falta.
 function abrirHoja(comida, previo) {
+  state.conPrevio = !!previo;
   state.volverA = previo && previo.enAviso ? state.fechaSel : null;
   state.editando = comida || null; tipoManual = false;
   $('sheetError').textContent = '';
@@ -3564,7 +3575,10 @@ function pintarRen(i) {
     ${tieneFoto(x) ? `<button class="f-sacar" data-sacar="${i}" aria-label="Quitar la foto ${n}"><span><i data-lucide="x"></i></span></button>` : ''}`;
   lucide.createIcons();
 }
-$('btnAdd').onclick = () => abrirHoja(null);
+$('btnAdd').onclick = () => {
+  if (hoyISO() !== state.diaAbierto && state.fechaSel === state.diaAbierto) state.fechaSel = hoyISO();   // pasó la medianoche con la app en pantalla
+  abrirHoja(null);
+};
 $('sheetClose').onclick = cerrarHoja;
 $('sheetBg').onclick = e => { if (e.target === $('sheetBg')) cerrarHoja(); };
 $('fFotos').onclick = e => {
