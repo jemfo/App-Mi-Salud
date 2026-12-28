@@ -477,17 +477,6 @@
   .ana-head span { flex: none; width: 68px; box-sizing: border-box; text-align: right; padding: 0 8px; }
 
   /* ---------- Gym ---------- */
-  .gym-plan { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
-  .gym-plan-t { font-size: 20px; font-weight: 800; color: var(--accent); }
-  .gym-semana { display: grid; grid-template-columns: repeat(7, 27px); }
-  .gs-d { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; font-size: 10px; font-weight: 700; color: var(--muted); }
-  .gs-d i { width: 20px; height: 20px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; }
-  .gs-d i { font-style: normal; font-size: 11px; color: var(--text); }
-  .gs-d.plan i { background: color-mix(in srgb, var(--c-gym) 30%, transparent); }
-  .gs-d.gym i { background: var(--c-gym); color: var(--on-accent); }
-  .gs-d.hoy b { color: var(--accent); }
-  .gs-d .bici { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
-  .gs-d .bici.on { background: var(--t-merienda); }
 
   .ej-list { padding: 0 16px; margin-bottom: 10px; }
   .ej-row { display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; text-align: left; border-bottom: 1px solid var(--border); }
@@ -498,9 +487,9 @@
   .ej-row .t span { color: var(--muted); font-size: 13px; }
   .ej-row .sug { font-size: 12px; font-weight: 700; color: var(--accent); }
   .ej-row > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
-  .gym-nota { color: var(--accent); font-size: 14px; font-weight: 600; margin: 0 2px 12px; min-height: 1px; }
-  .gym-otro { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .gym-otro button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; }
+  .gym-nota { color: var(--accent); font-size: 14px; font-weight: 600; margin: 10px 2px 12px; min-height: 1px; }
+  .gym-otro { display: flex; gap: 8px; margin-bottom: 10px; }
+  .gym-otro button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; }
   .gym-otro button.sel { background: var(--accent); color: var(--on-accent); }
   .bici-card { display: flex; flex-direction: column; gap: 12px; }
   .bici-info { font-size: 15px; }
@@ -577,6 +566,7 @@
   .peso-graf { width: 100%; height: 80px; display: block; }
   .peso-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .peso-form > div, .row2 > div { min-width: 0; }
+  .bici-card .peso-form { grid-template-columns: 1.6fr 1fr; }
   .peso-form .field { background: var(--bg); height: 52px; }
   .peso-form + .error:empty, .peso-graf:empty { display: none; }
 
@@ -796,27 +786,17 @@
       </div>
       <div class="title">Gym</div>
 
-      <div class="card gym-plan">
-        <div>
-          <div class="lbl-s">Mi plan</div>
-          <div class="gym-plan-t" id="gymPlanT">3 días por semana</div>
-          <div class="peso-sub" id="gymPlanSub"></div>
-        </div>
-        <div class="gym-semana" id="gymSemana" role="group" aria-label="Esta semana"></div>
-      </div>
-      <p class="hint" style="margin:-12px 4px 20px">Tocá un día para programarlo y elegir la rutina.</p>
-
-      <div class="section-h"><h2 id="gymHoyT">Hoy toca</h2><span id="gymHoySub"></span></div>
-      <div class="card ej-list" id="gymLista"></div>
-      <div class="gym-nota" id="gymNota"></div>
-      <button class="btn-primary" id="btnEmpezar">Empezar sesión</button>
+      <div class="section-h"><h2 id="gymFoco"></h2></div>
       <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir otro día"></div>
+      <button class="btn-primary" id="btnEmpezar">Empezar sesión</button>
+      <div class="gym-nota" id="gymNota"></div>
+      <div class="card ej-list" id="gymLista"></div>
 
       <div class="section-h" style="margin-top:24px"><h2>Bici fija</h2><span id="biciSub"></span></div>
       <div class="card bici-card">
         <div class="bici-info" id="biciInfo">Sin registros esta semana</div>
         <div class="peso-form">
-          <div><label class="lbl-s" for="bFecha">Fecha</label><input id="bFecha" class="field" type="date"></div>
+          <div><label class="lbl-s" for="bFecha">Fecha</label><div class="f-dia"><span id="bDia" aria-hidden="true"></span><input id="bFecha" class="field" type="date"></div></div>
           <div><label class="lbl-s" for="bMin">Minutos</label><input id="bMin" class="field" type="text" inputmode="numeric" value="20"></div>
         </div>
         <div id="biciError" class="error"></div>
@@ -2092,7 +2072,7 @@ const RUTINA = {
 };
 const ORDEN_DIAS = ['A', 'B', 'C'];
 
-const gym = { sesiones: [], series: [], semana: 1, dia: 'A', diaElegido: null, perfil: null };
+const gym = { sesiones: [], series: [], dia: 'A', diaElegido: null };
 
 // Dosis de un ítem según la semana: series, rango de reps (o segundos/minutos) y descanso.
 function dosis(item) {
@@ -2138,18 +2118,14 @@ function fmtPeso(n) { return Number(n).toLocaleString('es-AR', { maximumFraction
 const siguienteRutina = d => ORDEN_DIAS.includes(d) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(d) + 1) % ORDEN_DIAS.length] : 'A';
 async function cargarGym() {
   const desde = sumarDias(hoyISO(), -120);
-  const [s, r, p] = await Promise.all([
+  const [s, r] = await Promise.all([
     sb.from('sesiones').select('*').gte('fecha', desde).order('fecha', { ascending: false }).order('creado_en', { ascending: false }),
     sb.from('series').select('sesion_id,ejercicio,serie,reps,peso_kg,creado_en').order('creado_en', { ascending: false }).limit(400),
-    sb.from('perfil').select('dias_gym,objetivo').maybeSingle(),
   ]);
   const err = s.error || r.error;
   if (err) { toast('Error al cargar gym: ' + err.message); return; }
-  gym.sesiones = s.data; gym.series = r.data; gym.perfil = p.data;
-  // Semana del plan: desde la primera sesión de gym registrada.
+  gym.sesiones = s.data; gym.series = r.data;
   const gymHechas = gym.sesiones.filter(x => x.tipo === 'gym' && x.terminada);
-  const primera = gymHechas.length ? gymHechas[gymHechas.length - 1].fecha : null;
-  gym.semana = primera ? Math.floor((deISO(hoyISO()) - deISO(primera)) / 864e5 / 7) + 1 : 1;
   // Día que toca: el siguiente al último terminado.
   const ult = gymHechas.find(x => ORDEN_DIAS.includes(x.rutina_dia));
   gym.dia = siguienteRutina(ult && ult.rutina_dia);
@@ -2160,26 +2136,10 @@ async function cargarGym() {
 }
 
 function renderGym() {
-  const dias = (gym.perfil && gym.perfil.dias_gym) || 3;
   const hoy = hoyISO(), lunes = inicioSemana(hoy);
   const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
-  const nGym = semana.filter(x => x.tipo === 'gym').length;
-  $('gymPlanT').textContent = `${nGym} de ${dias} días`;
-  $('gymPlanSub').textContent = `Semana ${gym.semana} del plan`;
-  const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  $('gymSemana').innerHTML = LETRAS.map((l, i) => {
-    const f = sumarDias(lunes, i);
-    const g = semana.find(x => x.fecha === f && x.tipo === 'gym'), b = semana.some(x => x.fecha === f && x.tipo === 'bici');
-    const p = !g && gym.sesiones.find(x => x.fecha === f && x.tipo === 'gym' && x.planificada && !x.terminada);
-    // Dentro del círculo va el número de la rutina (1, 2 o 3), si se sabe cuál fue o cuál va.
-    const n = ORDEN_DIAS.indexOf((g || p || {}).rutina_dia) + 1;
-    return `<button class="gs-d ${g ? 'gym' : p ? 'plan' : ''} ${f === hoy ? 'hoy' : ''}" data-gymdia="${f}" aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${g ? ', gym hecho' : p ? ', gym programado' : ''}${n ? ', Día ' + n : ''}"><b>${l}</b><i>${n || ''}</i><span class="bici ${b ? 'on' : ''}"></span></button>`;
-  }).join('');
-  $('gymSemana').setAttribute('aria-label', `Esta semana: ${nGym} días de gym y ${semana.filter(x => x.tipo === 'bici').length} de bici`);
-
   const dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
-  $('gymHoyT').textContent = (gym.diaElegido && gym.diaElegido !== gym.dia ? '' : 'Hoy toca: ') + r.nombre;
-  $('gymHoySub').textContent = r.foco;
+  $('gymFoco').textContent = r.foco;
   $('gymLista').innerHTML = r.items.map((it, i) => {
     const s = sugerencia(it);
     return `<button class="ej-row" data-ficha="${it.ej}"><span class="n">${i + 1}</span>
@@ -2198,18 +2158,12 @@ function renderGym() {
   $('biciInfo').textContent = bici.length ? `${bici.length} ${bici.length === 1 ? 'vez' : 'veces'} esta semana · ${minutos} min en total` : 'Sin registros esta semana';
   if (!$('bFecha').value) $('bFecha').value = hoy;
   $('bFecha').max = hoy;
+  pintarDia('bFecha', 'bDia');
   lucide.createIcons();
 }
 $('gymLista').onclick = e => {
   if (e.target.closest('[data-elongar]')) { abrirElongacion(); return; }
   const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
-};
-// Los círculos de la semana abren la misma hoja que el calendario del Resumen.
-$('gymSemana').onclick = async e => {
-  const b = e.target.closest('[data-gymdia]'); if (!b) return;
-  cal.mes = b.dataset.gymdia.slice(0, 7); cal.tipo = 'gym';
-  await cargarCalendario();
-  abrirDiaAct(b.dataset.gymdia);
 };
 $('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym.diaElegido = b.dataset.dia; renderGym(); } };
 
@@ -3497,9 +3451,8 @@ function abrirHoja(comida, previo) {
   if (texto) campoRen(0).focus();
 }
 function cerrarHoja() { $('sheetBg').classList.add('hidden'); revisarFaltantes(); }
-function pintarDia() { const f = $('fFecha').value; $('fDia').textContent = f ? deISO(f).toLocaleDateString('es-AR', { weekday: 'short' }) : ''; }
-$('fFecha').addEventListener('input', pintarDia);
-$('fFecha').addEventListener('change', pintarDia);
+function pintarDia(campo = 'fFecha', dia = 'fDia') { const f = $(campo).value; $(dia).textContent = f ? deISO(f).toLocaleDateString('es-AR', { weekday: 'short' }) : ''; }
+[['fFecha', 'fDia'], ['bFecha', 'bDia']].forEach(([c, d]) => ['input', 'change'].forEach(ev => $(c).addEventListener(ev, () => pintarDia(c, d))));
 const campoRen = i => $('fFotos').querySelector(`textarea[data-ren="${i}"]`);
 const tieneFoto = x => !!(x.blob || x.path);
 // Los renglones se arman una vez por apertura; después solo se repinta la foto, para no perder el cursor.
