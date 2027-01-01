@@ -29,6 +29,7 @@
     --sheet: #F2F2F7;
     --backdrop: rgba(0,0,0,.35);
     --on-accent: #FFFFFF;
+    --capa: #D9EDDF;
 
     /* Un color por sección */
     --c-resumen: #007AFF;
@@ -64,6 +65,7 @@
     --sheet: #111;
     --backdrop: rgba(0,0,0,.6);
     --on-accent: #000000;
+    --capa: #12301C;
 
     --c-resumen: #0A84FF;
     --c-nutri: #30D158;
@@ -259,8 +261,6 @@
   .viewer .ver-info { position: absolute; left: 0; right: 0; bottom: 0; max-height: 45%; overflow-y: auto; padding: 36px 18px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.85) 30px); color: #fff; font-size: 15px; line-height: 1.4; }
   .viewer .ver-info b { display: block; font-size: 17px; }
   .viewer .ver-info p { margin: 6px 0 0; }
-  .tams { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .tams button { flex: 1; min-height: 40px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; }
 
   /* Barra de pestañas: 5 pestañas, cada una con su color */
   .tabbar {
@@ -320,8 +320,14 @@
   #btnClaudeTxt { color: var(--text); }
   #btnClaudeTxt .hay { color: var(--c-nutri); }
 
+  /* Mi nutrición: agua y comidas del día sobre una capa propia, con las tarjetas encima */
+  .capa { margin: 0 -8px; padding: 16px 8px 10px; border-radius: var(--radius-lg); background: var(--capa); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .capa .section-h { margin: 0 6px 12px; }
+  .capa .falta { background: var(--card); }
+
   /* Agua: una sola fila de vasos de 500 ml, a todo el ancho */
-  .agua-card { padding: 6px 8px; margin-bottom: 12px; }
+  .agua-card { padding: 10px 8px 6px; margin-bottom: 10px; }
+  .agua-h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; color: var(--t-merienda); }
   .vasos { display: flex; }
   .vaso { flex: 1; height: 48px; display: grid; place-items: center; color: var(--card-2); }
   .vaso svg { width: 34px; height: 34px; }
@@ -392,7 +398,11 @@
   .porc-frase small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .res-porc { margin: 6px 0 2px 28px; }
   /* Calendario mensual de actividades (estilo agenda: eventos debajo de cada fecha) */
-  .cal { padding: 10px 8px 12px; }
+  /* El calendario ocupa todo el alto libre de la pantalla y casi todo el ancho, para que los números se lean bien. */
+  #viewResumen { display: flex; flex-direction: column; padding-bottom: calc(71px + env(safe-area-inset-bottom)); }   /* 61 px es la barra de pestañas */
+  #viewResumen > * { flex: none; }
+  #viewResumen > #resEntreno { flex: 1 0 auto; display: flex; margin: 0 -8px; }
+  .cal { padding: 10px 4px 6px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .cal-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
   .cal-h b { font-size: 18px; }
   .cal-h .icon-btn { background: var(--card-2); }
@@ -400,19 +410,19 @@
   .cal-h-r { display: flex; align-items: center; gap: 6px; }
   .cal-anio { height: 36px; padding: 0 12px; border-radius: 18px; background: var(--card-2); font-size: 14px; font-weight: 700; color: var(--muted); }
   .cal-anio.on { background: var(--c-resumen); color: #fff; }
-  .cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
-  .cal-d { min-height: 66px; padding: 3px 1px 4px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }
-  .cal-d > b { font-size: 13px; font-weight: 600; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; margin: 0 auto 1px; }
+  .cal-g { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: max-content; grid-auto-rows: minmax(62px, auto); align-content: stretch; }
+  .cal-dow { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+  .cal-d { padding: 4px 1px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }
+  .cal-d > b { font-size: 16px; font-weight: 600; width: 27px; height: 27px; line-height: 27px; border-radius: 50%; margin: 0 auto 1px; }
   .cal-d.hoy > b { background: var(--c-resumen); color: #fff; }
   .cal-d.dom > b { color: var(--red); }
   .cal-d.fer > b { color: var(--c-nutri); font-weight: 800; }
   .cal-d.fuera > b { opacity: .4; }
   .cal-d.hoy > b { color: #fff; }
-  .cal-ev { display: block; background: var(--ev); color: var(--on-accent); font-size: 10px; font-weight: 700; line-height: 1.3; padding: 1px 2px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .cal-ev { display: block; background: var(--ev); color: var(--on-accent); font-size: 12px; letter-spacing: -.03em; font-weight: 700; line-height: 1.3; padding: 2px 0; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .cal-d { position: relative; }
   .cal-d .pn { top: 0; right: 0; }
-  .cal-kcal { font-size: 11px; font-weight: 700; line-height: 1.35; border-radius: 4px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--muted); }
+  .cal-kcal { font-size: 16px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
   .cal-kcal.ok { background: color-mix(in srgb, var(--c-nutri) 18%, transparent); color: var(--c-nutri); }
   .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
   .cal-pie { text-align: center; margin: 10px 0 0; }
@@ -637,7 +647,6 @@
   .f-ren .f-sacar span { width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; display: grid; place-items: center; }
   .f-ren .f-sacar svg { width: 14px; height: 14px; }
   .f-ren textarea.field { height: 84px; min-height: 84px; padding: 10px 12px; }
-  #fTams { margin-top: 0; }
   .mas-f { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 700; }
   .btn-galeria { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-sm); background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; }
   .btn-galeria svg { width: 18px; height: 18px; color: var(--muted); }
@@ -647,11 +656,14 @@
   .tipo-chip { padding: 8px 13px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 14px; border: 1.5px solid transparent; }
   .tipo-chip.sel { border-color: currentColor; background: var(--card-2); }
   textarea.field { resize: none; min-height: 70px; }
-  .analisis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .analisis div { background: var(--card); border-radius: var(--radius-sm); padding: 8px; text-align: center; }
-  .analisis b { display: block; font-size: 18px; }
-  .analisis span { font-size: 11px; color: var(--muted); }
-  .btn-danger { color: var(--red); font-weight: 700; padding: 12px; }
+  #fAnalisis { padding: 14px 12px; border-radius: var(--radius-md); background: var(--card); }
+  #fAnalisisDesc { margin: 0 0 12px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+  .analisis { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 6px; text-align: center; }
+  .analisis b { display: block; font-size: 27px; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .analisis span { font-size: 13px; color: var(--muted); }
+  .f-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .f-bot > * { margin: 0; }
+  #sheetError:empty { display: none; }
 
   /* Visor de foto */
   .viewer { position: fixed; inset: 0; background: #000; z-index: 60; display: flex; align-items: center; justify-content: center; }
@@ -727,17 +739,17 @@
           <button class="btn-secondary" id="btnPrep"><i data-lucide="chef-hat"></i>Preparate algo con lo que hay en casa</button>
         </div>
 
-        <div class="section-h"><h2>Agua</h2><span id="aguaVal">0 / 2 L</span></div>
-        <div class="card agua-card"><div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 500 ml"></div></div>
-
         <a class="btn-secondary" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
         <div id="porcWrap" class="hidden">
           <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
           <div class="card" id="porcCard"></div>
         </div>
 
-        <div class="section-h"><h2 id="hoyTitle">Comidas</h2><span id="statAnalizadas"></span></div>
+        <div class="capa">
+        <div class="section-h"><h2 id="hoyTitle">Mi nutrición hoy</h2><span id="statAnalizadas"></span></div>
+        <div class="card agua-card"><div class="agua-h"><b>Agua</b><span id="aguaVal">0 / 2 L</span></div><div class="vasos" id="vasos" role="group" aria-label="Vasos de agua de 500 ml"></div></div>
         <div class="meals" id="mealList"></div>
+        </div>
       </div>
 
       <!-- Mis alimentos -->
@@ -939,8 +951,14 @@
       <span class="lbl-s">Tipo</span>
       <div class="tipos" id="fTipos"></div>
     </div>
-    <div class="tams" id="fTams" aria-label="Tamaño de lo último que escribiste">
-      <button data-tam="chico">Chico</button><button data-tam="mediano">Mediano</button><button data-tam="grande">Grande</button>
+    <div id="fAnalisis" class="hidden">
+      <p id="fAnalisisDesc"></p>
+      <div class="analisis">
+        <div><b class="t-cena" id="aKcal"></b><span>kcal</span></div>
+        <div><b class="t-almuerzo" id="aProt"></b><span>prot. g</span></div>
+        <div><b class="t-merienda" id="aCarb"></b><span>carb. g</span></div>
+        <div><b class="t-desayuno" id="aGras"></b><span>grasas g</span></div>
+      </div>
     </div>
     <div>
       <span class="lbl-s" id="fNotaLbl"></span>
@@ -949,19 +967,11 @@
     <!-- Con capture el teléfono abre la cámara directo; la galería usa otro input sin capture. -->
     <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
     <input type="file" id="galeriaInput" accept="image/*" multiple class="hidden">
-    <button class="btn-galeria" id="btnGaleria"><i data-lucide="image"></i>Elegir de la galería</button>
-    <div id="fAnalisis" class="hidden">
-      <span class="lbl-s" id="fAnalisisDesc"></span>
-      <div class="analisis">
-        <div><b class="t-cena" id="aKcal"></b><span>kcal</span></div>
-        <div><b class="t-almuerzo" id="aProt"></b><span>prot. g</span></div>
-        <div><b class="t-merienda" id="aCarb"></b><span>carb. g</span></div>
-        <div><b class="t-desayuno" id="aGras"></b><span>grasas g</span></div>
-      </div>
-    </div>
     <div id="sheetError" class="error"></div>
-    <button class="btn-primary" id="btnGuardar">Guardar</button>
-    <button class="btn-danger hidden" id="btnEliminar">Eliminar comida</button>
+    <div class="f-bot">
+      <button class="btn-galeria" id="btnGaleria" aria-label="Elegir de la galería"><i data-lucide="image"></i>Galería</button>
+      <button class="btn-primary" id="btnGuardar">Guardar</button>
+    </div>
   </div>
 </div>
 
@@ -1398,11 +1408,11 @@ function inicioSemana(s) { const d = deISO(s); const dow = (d.getDay() + 6) % 7;
 function renderHoy() {
   const f = state.fechaSel, hoy = hoyISO();
   $('hoyEyebrow').textContent = fechaLarga(f);
-  $('hoyTitle').textContent = 'Comidas · ' + (f === hoy ? 'hoy' : f === sumarDias(hoy, -1) ? 'ayer' : deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }));
 
   // Resumen
   const cs = reales(state.comidasDia), aviso = avisoDia(f, state.comidasDia);
   const analizadas = cs.filter(c => c.analizada_en);
+  $('hoyTitle').textContent = 'Mi nutrición ' + (f === hoy ? 'hoy' : f === sumarDias(hoy, -1) ? 'ayer' : f.slice(8) + '/' + f.slice(5, 7));
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
   $('btnClaude').href = CLAUDE_URL;
   // La cantidad va en verde solo si hay algo para analizar.
@@ -3342,9 +3352,12 @@ document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => {
 });
 
 // ---------- Fotos ----------
+// Los links de las fotos vencen a la hora: se renuevan a los 50 minutos, también al volver a la app y al abrir una comida.
 let urlsDesde = 0;
+const urlsViejas = () => Date.now() - urlsDesde > 50 * 60 * 1000;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.user && urlsViejas()) cargarDia(); });
 async function firmarUrls(comidas) {
-  if (Date.now() - urlsDesde > 50 * 60 * 1000) { state.urls.clear(); urlsDesde = Date.now(); }
+  if (urlsViejas()) { state.urls.clear(); urlsDesde = Date.now(); }
   const paths = comidas.flatMap(c => fotosDe(c).map(x => x.path)).filter(p => !state.urls.has(p));
   if (!paths.length) return;
   const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
@@ -3400,7 +3413,8 @@ function cargarConImg(file) {
 
 // Fotos de una comida: se pasan deslizando. Abajo van el dato de la foto que se ve y el análisis.
 const visor = { fotos: [], i: 0, comida: null };
-function abrirVisor(comida) {
+async function abrirVisor(comida) {
+  await firmarUrls([comida]);
   const fotos = fotosDe(comida).map(x => ({ url: state.urls.get(x.path), nota: x.nota })).filter(x => x.url);
   Object.assign(visor, { fotos, i: 0, comida });
   $('viewerFotos').classList.toggle('hidden', !fotos.length);
@@ -3449,7 +3463,6 @@ function abrirHoja(comida, previo) {
   state.editando = comida || null; tipoManual = false;
   $('sheetError').textContent = '';
   $('sheetTitle').textContent = comida ? 'Editar comida' : 'Nueva comida';
-  $('btnEliminar').classList.toggle('hidden', !comida);
   $('fFecha').value = comida ? comida.fecha : state.fechaSel;
   $('fFecha').max = hoyISO();
   $('fHora').value = comida ? comida.hora.slice(0, 5) : horaAhora();
@@ -3474,13 +3487,19 @@ function abrirHoja(comida, previo) {
     const x = guardados[i] || {};
     return { path: x.path || null, url: (x.path && state.urls.get(x.path)) || null, blob: null, nota: x.nota || '' };
   });
-  state.renSel = 0;
   $('fNotaLbl').textContent = texto ? 'Escribí qué comiste' : 'Hasta 3 fotos y un dato de cada una';
   renderRenglones();
   if (previo) $('sheetTitle').textContent = `${TIPO[previo.tipo].nombre} · ${fechaLarga(previo.fecha)}`;
   pintarDia();
   $('sheetBg').classList.remove('hidden');
   if (texto) campoRen(0).focus();
+  if (comida) renovarFotos(comida, state.ren);
+}
+// Con la app abierta hace rato el link de una foto puede estar vencido: se pide de nuevo y se repinta solo esa foto.
+async function renovarFotos(comida, ren) {
+  await firmarUrls([comida]);
+  if (state.ren !== ren) return;   // ya se abrió otra comida
+  ren.forEach((x, i) => { const u = x.path && state.urls.get(x.path); if (u && u !== x.url) { x.url = u; pintarRen(i); } });
 }
 function cerrarHoja() { $('sheetBg').classList.add('hidden'); revisarFaltantes(); }
 function pintarDia(campo = 'fFecha', dia = 'fDia') { const f = $(campo).value; $(dia).textContent = f ? deISO(f).toLocaleDateString('es-AR', { weekday: 'short' }) : ''; }
@@ -3514,10 +3533,6 @@ $('fFotos').onclick = e => {
   $('photoInput').click();   // siempre la cámara; la galería va por su botón
 };
 $('fFotos').oninput = e => { if (e.target.dataset.ren) state.ren[e.target.dataset.ren].nota = e.target.value; };
-// Los botones de tamaño se aplican al último campo en el que se escribió.
-$('fFotos').addEventListener('focusin', e => {
-  if (e.target.dataset.ren) state.renSel = Number(e.target.dataset.ren);
-});
 $('btnGaleria').onclick = () => { state.renFoto = null; $('galeriaInput').click(); };
 // La primera va al cuadro que se tocó y las demás a los que estén vacíos.
 $('photoInput').onchange = $('galeriaInput').onchange = async e => {
@@ -3540,26 +3555,14 @@ $('photoInput').onchange = $('galeriaInput').onchange = async e => {
   finally { $('btnGuardar').disabled = false; }
 };
 
-// Tamaño: se agrega entre paréntesis donde está el cursor. Si ya había uno ahí, lo cambia.
-$('fTams').onpointerdown = e => e.preventDefault();   // no cerrar el teclado del teléfono
-$('fTams').onclick = e => {
-  const b = e.target.closest('[data-tam]'); if (!b) return;
-  const n = campoRen(state.renSel), pos = n.selectionStart;
-  const antes = n.value.slice(0, pos).replace(/\s*\((chico|mediano|grande)\)\s*$/, '').replace(/[\s,]+$/, '');
-  if (!antes) { $('sheetError').textContent = 'Primero escribí qué comiste y después tocá el tamaño.'; n.focus(); return; }
-  $('sheetError').textContent = '';
-  const nuevo = `${antes} (${b.dataset.tam})`;
-  n.value = nuevo + n.value.slice(pos).replace(/^\s*\((chico|mediano|grande)\)/, '');
-  state.ren[state.renSel].nota = n.value;
-  n.focus(); n.setSelectionRange(nuevo.length, nuevo.length);
-};
-
 $('btnGuardar').onclick = async () => {
   const ed = state.editando;
   const fecha = $('fFecha').value, hora = $('fHora').value;
   const ren = state.ren.map(x => ({ ...x, nota: x.nota.trim() || null })).filter(x => tieneFoto(x) || x.nota);
   if (!fecha || !hora) { $('sheetError').textContent = 'Falta fecha u hora.'; return; }
   if (fecha > hoyISO()) { $('sheetError').textContent = 'La fecha no puede ser futura.'; return; }
+  // Sin botón de eliminar: una comida que se vacía (fotos y texto) y se guarda, se elimina.
+  if (!ren.length && ed && (ed.estado || renglonesDe(ed).length)) return eliminarComida(ed);
   if (!ren.length && !(ed && ed.descripcion)) { $('sheetError').textContent = 'Sacá una foto o escribí qué comiste.'; return; }
   $('btnGuardar').disabled = true; $('sheetError').textContent = 'Guardando…';
   const subidas = [], antes = ed ? fotosDe(ed).map(x => x.path) : [];
@@ -3602,15 +3605,14 @@ $('btnGuardar').onclick = async () => {
   } finally { $('btnGuardar').disabled = false; }
 };
 
-$('btnEliminar').onclick = async () => {
-  const ed = state.editando; if (!ed) return;
-  if (!confirm(ed.estado ? '¿Borrar esta marca? Te la va a volver a pedir.' : '¿Eliminar esta comida?')) return;
+async function eliminarComida(ed) {
+  if (!confirm(ed.estado ? '¿Borrar esta marca? Te la va a volver a pedir.' : 'La comida quedó vacía. ¿La elimino?')) return;
   const { error } = await sb.from('comidas').delete().eq('id', ed.id);
   if (error) { $('sheetError').textContent = 'Error: ' + error.message; return; }
   const suyas = fotosDe(ed).map(x => x.path);
   if (suyas.length) await sb.storage.from(BUCKET).remove(suyas);
-  cerrarHoja(); await cargarDia(); toast('Comida eliminada');
-};
+  cerrarHoja(); await refrescarDia(); toast(ed.estado ? 'Marca borrada' : 'Comida eliminada');
+}
 
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
 let temaGuardado = null; try { temaGuardado = localStorage.getItem('tema'); } catch (e) {}
