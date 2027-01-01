@@ -612,8 +612,10 @@
   }
   .clo-marco { position: relative; margin: 0 auto; width: min(100%, calc(38vh * var(--r, 1))); aspect-ratio: var(--r, 1); }
   .clo-img { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); background: var(--bg); }
-  .clo-ok { position: absolute; border: 3px solid #1E8E3E; border-radius: 8px; pointer-events: none; }
-  .clo-ok svg { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: #1E8E3E; color: #fff; }
+  .clo-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .clo-bot > * { margin: 0; min-width: 0; padding-left: 6px; padding-right: 6px; text-align: center; text-decoration: none; white-space: nowrap; }
+  .clo-bot .espera { background: var(--bg); color: var(--muted); }
+  .clo-bot .hecho { background: #1E8E3E; color: #fff; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
   .sheet-head h3 { margin: 0; font-size: 20px; }
   /* Día de la semana dentro del campo de fecha */
@@ -964,15 +966,17 @@
 </div>
 
 <!-- Preparate algo: ideas del plan con lo que hay en casa -->
-<!-- Fotos pendientes para Claude: van juntas en una sola imagen, ya copiada para pegar en el chat -->
+<!-- Fotos pendientes para Claude: van juntas en una sola imagen, que se copia con el botón -->
 <div class="sheet-bg hidden" id="cloBg">
   <div class="sheet" role="dialog" aria-labelledby="cloTitulo">
     <div class="sheet-head"><h3 id="cloTitulo">Comidas para Claude</h3><button class="icon-btn" id="cloCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <p id="cloEstado" role="status" style="margin:0;font-weight:700"></p>
-    <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"><div id="cloOks"></div></div>
-    <button class="btn-primary" id="cloCopiar">Copiar la imagen</button>
-    <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Abrir Claude</a>
-    <p class="hint" id="cloPasos" style="margin:0;text-align:center">En Claude: mantené apretado donde se escribe, <b>Pegar</b>, escribí <b>a</b> y mandalo.</p>
+    <div class="clo-marco hidden" id="cloMarco"><img id="cloImg" class="clo-img" alt="Fotos de las comidas pendientes, con fecha, hora y tipo"></div>
+    <div class="clo-bot">
+      <button class="btn-primary" id="cloCopiar">Copiar</button>
+      <a class="btn-primary" id="cloAbrir" target="_blank" rel="noopener">Abrir Claude</a>
+    </div>
+    <p class="hint" id="cloPasos" style="margin:0;text-align:center"></p>
   </div>
 </div>
 
@@ -1121,7 +1125,7 @@ async function entrar(user) {
   await cargarDia();
   precargarDias();
   if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) cargarResumen();
-  revisarFaltantes();
+  revisarFaltantes(); mirarClaude();
 }
 $('btnLogin').onclick = async () => {
   const email = $('loginEmail').value.trim(), password = $('loginPass').value;
@@ -3144,11 +3148,11 @@ $('btnPerfil').onclick = async () => {
 
 // ---------- Fotos pendientes para el chat de Claude ----------
 // El chat no puede leer las fotos guardadas. Al tocar Analizar, las pendientes del día abierto se juntan en una sola
-// imagen, cada una con su fecha, hora y tipo, y quedan copiadas para pegarlas en el chat. Las de solo texto van como una tarjeta escrita.
+// imagen, con el día arriba y cada una con su fecha, hora y tipo. Se copia recién al tocar Copiar. Las de solo texto van como una tarjeta escrita.
 const CLO_MAX = 9;
 const clo = { blob: null, url: null };
 async function armarFotosPendientes(dia) {
-  const { data, error } = await sb.from('comidas').select('fecha,hora,tipo,nota,foto_path,fotos').is('analizada_en', null).eq('fecha', dia).order('hora');
+  const { data, error } = await sb.from('comidas').select('id,fecha,hora,tipo,nota,foto_path,fotos').is('analizada_en', null).eq('fecha', dia).order('hora');
   if (error) throw error;
   if (!data.length) return null;
   // Una comida puede ocupar hasta 3 lugares: van seguidos y nunca se parte entre dos imágenes.
@@ -3167,13 +3171,17 @@ async function armarFotosPendientes(dia) {
     if (!r.ok) throw new Error('no se pudo leer una foto');
     return cargarImagen(await r.blob());
   }));
-  const col = lote.length === 1 ? 1 : lote.length <= 4 ? 2 : 3, w = lote.length === 1 ? 1200 : 760, h = lote.length === 1 ? 1200 : 760, pie = 92, sep = 12;
+  const col = lote.length === 1 ? 1 : lote.length <= 4 ? 2 : 3, w = lote.length === 1 ? 1200 : 760, h = lote.length === 1 ? 1200 : 760, pie = 92, sep = 12, tit = 96;
   const cv = document.createElement('canvas'), filas = Math.ceil(lote.length / col);
-  cv.width = col * w + (col - 1) * sep; cv.height = filas * (h + pie) + (filas - 1) * sep;
+  cv.width = col * w + (col - 1) * sep; cv.height = tit + filas * (h + pie) + (filas - 1) * sep;
   const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  // Franja con el día: se reconoce qué se está pegando, también en la miniatura del chat.
+  g.fillStyle = '#1E8E3E'; g.fillRect(0, 0, cv.width, tit);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = 'bold 54px sans-serif';
+  g.fillText(`${diaTitulo(dia)} · ${comidas === 1 ? '1 comida' : comidas + ' comidas'}`, 20, tit / 2 + 2, cv.width - 40);
   lote.forEach((c, i) => {
-    const x = (i % col) * (w + sep), y = Math.floor(i / col) * (h + pie + sep), im = fotos[i];
+    const x = (i % col) * (w + sep), y = tit + Math.floor(i / col) * (h + pie + sep), im = fotos[i];
     g.fillStyle = '#111'; g.fillRect(x, y, w, pie);
     g.fillStyle = '#fff'; g.textBaseline = 'middle';
     g.font = 'bold 34px sans-serif'; g.fillText(`${TIPO[c.tipo].nombre} ${c.fecha.split('-').reverse().join('/')} ${c.hora.slice(0, 5)}${c.cual}`, x + 16, y + 28, w - 32);
@@ -3190,8 +3198,7 @@ async function armarFotosPendientes(dia) {
   });
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('no se pudo armar la imagen');
-  const celdas = lote.map((c, i) => [(i % col) * (w + sep) / cv.width, Math.floor(i / col) * (h + pie + sep) / cv.height, w / cv.width, (h + pie) / cv.height]);
-  return { blob, n: comidas, celdas, prop: cv.width / cv.height, faltan: data.length - comidas };
+  return { blob, n: comidas, ids: data.slice(0, comidas).map(c => c.id), tipos: data.slice(0, comidas).map(c => TIPO[c.tipo].nombre), prop: cv.width / cv.height, faltan: data.length - comidas };
 }
 // Lo escrito, en renglones que entren en la celda. Si es muy largo se corta: la nota completa está en la base.
 function textoEnCelda(g, texto, x, y, ancho, alto) {
@@ -3204,16 +3211,17 @@ function textoEnCelda(g, texto, x, y, ancho, alto) {
   });
   lineas.slice(0, Math.floor(alto / paso)).forEach((l, i) => g.fillText(l, x, y + i * paso, ancho));
 }
-// El iPhone solo deja copiar si se pide en el momento del toque: por eso recibe la promesa y no espera a tener la imagen.
+// Día como título: Lunes 01/12/26
+const diaTitulo = f => { const [a, m, d] = f.split('-'); return `${mayus(deISO(f).toLocaleDateString('es-AR', { weekday: 'long' }))} ${d}/${m}/${a.slice(2)}`; };
+// El iPhone solo deja copiar si se pide en el momento del toque: la imagen ya tiene que estar armada.
 function copiarImagen(promesa) {
   if (!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error('sin portapapeles'));
   try { return navigator.clipboard.write([new ClipboardItem({ 'image/png': promesa })]); } catch (e) { return Promise.reject(e); }
 }
-// Tilde sobre cada foto en la pantalla (no en la imagen copiada, para no tapar la comida) y aviso de que ya están copiadas.
-function marcarCopiadas() {
-  const p = v => (v * 100).toFixed(2) + '%';
-  $('cloOks').innerHTML = clo.celdas.map(([x, y, w, h]) => `<div class="clo-ok" style="left:${p(x)};top:${p(y)};width:${p(w)};height:${p(h)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>`).join('');
-  $('cloEstado').textContent = `✓ ${clo.cant} ${clo.n === 1 ? 'copiada' : 'copiadas'}. Ahora tocá Abrir Claude.${clo.resto}`;
+// Un paso por vez: primero Copiar en azul y Abrir Claude en gris. Ya copiada, Copiar queda en verde y Abrir Claude pasa a azul.
+function pasoClaude(copiada) {
+  $('cloCopiar').textContent = copiada ? '✓ Copiada' : 'Copiar';
+  $('cloCopiar').classList.toggle('hecho', copiada); $('cloAbrir').classList.toggle('espera', !copiada);
 }
 // Pendientes de analizar por día: { fecha: cantidad }. Se analiza de a un día, el que está abierto.
 const contarPorDia = filas => { const m = new Map(); filas.forEach(c => m.set(c.fecha, (m.get(c.fecha) || 0) + 1)); return m; };
@@ -3241,26 +3249,25 @@ $('btnClaude').addEventListener('click', async e => {
     return;
   }
   const armado = armarFotosPendientes(dia);
-  const copia = copiarImagen(armado.then(r => { if (!r) throw new Error('sin pendientes'); return r.blob; })).then(() => true, () => false);
   clo.blob = null;
   $('cloAbrir').href = CLAUDE_URL;
-  $('cloMarco').classList.add('hidden'); $('cloOks').innerHTML = ''; $('cloCopiar').classList.add('hidden'); clo.menu = false;
-  $('cloPasos').classList.remove('hidden'); $('cloAbrir').textContent = 'Abrir Claude';
+  $('cloMarco').classList.add('hidden'); $('cloCopiar').disabled = true; clo.menu = false; pasoClaude(false);
   $('cloEstado').textContent = 'Juntando las comidas del día…';
+  // Un chat por día: si el día ya tiene algo analizado, se sigue en ese chat. Alcanza con pegar la imagen y mandarla, sin escribir nada.
+  const sigue = reales(state.comidasDia).some(c => c.analizada_en);
+  $('cloPasos').innerHTML = sigue ? `En Claude: entrá al chat del <b>${diaTitulo(dia)}</b>, <b>pegá</b> y mandá.`
+    : `En Claude: chat nuevo, <b>pegá</b> y mandá.`;
   $('cloBg').classList.remove('hidden');
   try {
     const r = await armado;
     if (!r) { $('cloBg').classList.add('hidden'); await cargarDia(); toast(SIN_PENDIENTES); return; }
-    clo.blob = r.blob;
+    clo.blob = r.blob; clo.ids = r.ids; clo.dia = dia;
     if (clo.url) URL.revokeObjectURL(clo.url);
     clo.url = URL.createObjectURL(r.blob);
     $('cloImg').src = clo.url; $('cloMarco').style.setProperty('--r', r.prop); $('cloMarco').classList.remove('hidden');
-    $('cloCopiar').classList.remove('hidden');
-    const cant = `${mayus(diaCorto(dia, true))}: ${r.n === 1 ? '1 comida' : `${r.n} comidas`}`;
+    $('cloCopiar').disabled = false;
     const resto = r.faltan ? ` ${r.faltan === 1 ? 'Queda 1 comida' : `Quedan ${r.faltan} comidas`} de este día para la próxima vuelta.` : '';
-    Object.assign(clo, { celdas: r.celdas, n: r.n, cant, resto });
-    if (await copia) marcarCopiadas();
-    else $('cloEstado').textContent = `${cant}. Tocá Copiar la imagen.${resto}`;
+    $('cloEstado').textContent = `${diaTitulo(dia)}: ${r.tipos.join(', ')}.${resto}`;
   } catch (err) { $('cloEstado').textContent = 'No se pudieron juntar las fotos: ' + err.message; }
 });
 const archivoFotos = () => new File([clo.blob], 'comidas-pendientes.png', { type: 'image/png' });
@@ -3271,22 +3278,47 @@ $('cloCopiar').onclick = async () => {
   if (!clo.menu) {
     try {
       await Promise.race([copiarImagen(Promise.resolve(clo.blob)), new Promise((_, no) => setTimeout(() => no(new Error('sin respuesta')), 3000))]);
-      return marcarCopiadas();
+      return pasoClaude(true);
     } catch (err) {
       clo.error = err.name === 'Error' ? err.message : err.name;
       if (!puedeCompartir()) { $('cloEstado').textContent = `No se pudo copiar (${clo.error}). Mantené apretada la imagen y elegí Copiar.`; return; }
       clo.menu = true;
     }
   }
-  try { await navigator.share({ files: [archivoFotos()] }); marcarCopiadas(); }
-  catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo copiar directo (${clo.error}). Tocá otra vez Copiar la imagen y en el menú elegí Copiar.`; }
+  try { await navigator.share({ files: [archivoFotos()] }); pasoClaude(true); }
+  catch (err) { if (err.name !== 'AbortError') $('cloEstado').textContent = `No se pudo copiar directo (${clo.error}). Tocá otra vez Copiar y en el menú elegí Copiar.`; }
 };
 // Al volver de Claude se cierra esta hoja y se actualiza el día, para ver lo analizado y lo que falta.
-$('cloAbrir').addEventListener('click', () => { clo.fui = true; });
+$('cloAbrir').addEventListener('click', () => { clo.fui = true; if (clo.blob) esperarClaude(clo.dia, clo.ids); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !clo.fui || !state.user) return;
   clo.fui = false; $('cloBg').classList.add('hidden'); cargarDia();
 });
+// Después de Abrir Claude la app mira cada 10 segundos, hasta 30 minutos, si esas comidas ya se analizaron, y se actualiza sola.
+// Solo consulta con la app a la vista. Queda en el dispositivo por si el teléfono la cierra mientras tanto: { dia, ids, hasta }.
+let relojClaude = 0;
+function guardarEspera(e) { try { e ? localStorage.setItem('esperaClaude', JSON.stringify(e)) : localStorage.removeItem('esperaClaude'); } catch (err) {} }
+function leerEspera() { try { const e = JSON.parse(localStorage.getItem('esperaClaude')); return e && Date.now() < e.hasta ? e : null; } catch (err) { return null; } }
+function esperarClaude(dia, ids) { guardarEspera({ dia, ids, hasta: Date.now() + 30 * 60e3 }); clearTimeout(relojClaude); relojClaude = setTimeout(mirarClaude, 10e3); }
+async function mirarClaude() {
+  clearTimeout(relojClaude);
+  const e = leerEspera();
+  if (!e) return guardarEspera(null);
+  if (!state.user || document.visibilityState !== 'visible') return;   // sigue al volver a la app
+  if ($('sesion').classList.contains('hidden')) {
+    const { data, error } = await sb.from('comidas').select('id,analizada_en').in('id', e.ids);
+    const ahora = leerEspera();
+    if (!ahora || ahora.hasta !== e.hasta) return;   // mientras consultaba se mandó otra tanda
+    if (!error) {
+      const faltan = data.filter(c => !c.analizada_en).map(c => c.id), listas = data.length - faltan.length;
+      guardarEspera(faltan.length ? { ...e, ids: faltan } : null);
+      if (listas) { await refrescarDia(); toast(`✓ ${diaTitulo(e.dia)}: ${listas === 1 ? '1 comida analizada' : listas + ' comidas analizadas'}`); }
+      if (!faltan.length) return;
+    }
+  }
+  clearTimeout(relojClaude); relojClaude = setTimeout(mirarClaude, 10e3);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mirarClaude(); });
 $('cloCerrar').onclick = () => $('cloBg').classList.add('hidden');
 $('cloBg').addEventListener('click', e => { if (e.target === $('cloBg')) $('cloBg').classList.add('hidden'); });
 
