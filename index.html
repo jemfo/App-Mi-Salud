@@ -441,7 +441,8 @@
   .act-fila .v { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
   .act-fila small { display: block; color: var(--muted); font-size: 12px; }
   .act-fila .nom .act-hecha { margin-left: auto; }
-  .act-fila .nom .act-hecha + .v { margin-left: 0; }
+  .act-fila .nom .act-hecha + .v, .act-fila .nom .act-ini + .act-hecha { margin-left: 0; }
+  .act-fila .act-ini { background: var(--t-merienda); color: var(--on-accent); }
   .act-hecha { flex: none; padding: 6px 10px; border-radius: 8px; background: var(--c-nutri); color: var(--on-accent); font-size: 13px; font-weight: 700; }
   .act-tipo.sel { color: var(--ev); }
   .tipo-chip.act-rep { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); padding: 8px 10px; margin-left: auto; }
@@ -2758,10 +2759,12 @@ function renderDiaAct() {
   const acts = cal.ses.filter(x => x.fecha === cal.dia && ACT[x.tipo]);
   if (cal.edit && !acts.some(x => x.id === cal.edit)) cal.edit = null;
   const puedeHacer = cal.dia <= hoyISO(), ed = !!cal.edit;
+  // Bici de hoy sin hacer: lleva Iniciar, y los minutos van debajo del nombre para que entre todo.
+  const ini = a => !a.terminada && a.tipo === 'bici' && a.fecha === hoyISO();
   $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
       <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
-        <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : '<small>Programada</small>'}</span>
-        ${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span><i class="lapiz" data-lucide="pencil"></i></button>
+        <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : `<small>${ini(a) && a.duracion_min ? fmtMin(a.duracion_min) : 'Programada'}</small>`}</span>
+        ${ini(a) ? `<span class="act-hecha act-ini" role="button" data-actini="${a.id}">Iniciar</span>` : ''}${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}${ini(a) ? '' : `<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span>`}<i class="lapiz" data-lucide="pencil"></i></button>
       <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
     : '';
   $('actLista').classList.toggle('hidden', !acts.length);
@@ -2854,21 +2857,25 @@ function guardarBici() { try { bici ? localStorage.setItem('biciReloj', JSON.str
 const biciProgramada = () => cal.ses.find(x => x.fecha === hoyISO() && x.tipo === 'bici' && !x.terminada);
 function minutosBici() {
   const t = $('actMin').value.trim();
-  return t ? Number(t) : Number((biciProgramada() || {}).duracion_min) || BICI_MIN;
+  return t ? Number(t) : BICI_MIN;
 }
+// Con una bici programada para hoy se empieza desde su fila (Iniciar), no desde el botón grande.
 function pintarBtnReloj() {
-  $('actReloj').classList.toggle('hidden', !!cal.edit || cal.tipo !== 'bici' || cal.dia !== hoyISO());
+  $('actReloj').classList.toggle('hidden', !!cal.edit || cal.tipo !== 'bici' || cal.dia !== hoyISO() || !!biciProgramada());
   const m = minutosBici();
   $('actRelojTxt').textContent = 'Empezar temporizador' + (Number.isInteger(m) && m > 0 ? ` · ${m} min` : '');
 }
 $('actReloj').onclick = () => {
   const min = minutosBici();
   if (!Number.isInteger(min) || min < 1 || min > 300) { $('actError').textContent = 'Escribí los minutos (de 1 a 300).'; return; }
-  prepararAudio(); cargarAlarma();
-  const p = biciProgramada();   // si había una programada para hoy se usa esa, así no queda duplicada
-  bici = { id: p ? p.id : crypto.randomUUID(), fecha: hoyISO(), min, fin: Date.now() + min * 60e3 };
-  guardarBici(); cerrarDiaAct(); mostrarBici();
+  empezarBici(crypto.randomUUID(), min);
 };
+// id: el de la programada, así no queda duplicada, o uno nuevo.
+function empezarBici(id, min) {
+  prepararAudio(); cargarAlarma();
+  bici = { id, fecha: hoyISO(), min, fin: Date.now() + min * 60e3 };
+  guardarBici(); cerrarDiaAct(); mostrarBici();
+}
 // Alarma: sonidos/alarma.wav (1 segundo) repetido hasta tocar Parar. Si el archivo no cargó, repite el pitido.
 const alarma = { buf: null, src: null, timer: null };
 async function cargarAlarma() {
@@ -2973,6 +2980,8 @@ $('actClose').onclick = cerrarDiaAct;
 $('actBg').onclick = e => { if (e.target === $('actBg')) cerrarDiaAct(); };
 // Borrar en dos toques (confirm() no anda en todos lados).
 $('actLista').onclick = async e => {
+  const ini = e.target.closest('[data-actini]');
+  if (ini) { const a = cal.ses.find(x => x.id === ini.dataset.actini); if (a) empezarBici(a.id, Number(a.duracion_min) || BICI_MIN); return; }
   // Hecha va dentro de la fila (a la izquierda de los minutos): se mira antes que editar.
   const h = e.target.closest('[data-acthecha]');
   if (h) {
