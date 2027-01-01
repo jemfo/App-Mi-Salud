@@ -520,6 +520,11 @@
   .espejo { transform: scaleX(-1); }
   .hi-mini { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
   .ses-sub.hi-lado { font-size: 18px; font-weight: 700; color: var(--c-gym); }
+  #sesCuerpo > .elong-dib.grande { max-width: 260px; }
+  #sesion.hiit #sesCuerpo > .elong-dib.grande { max-width: 340px; }
+  .ej-partes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ej-partes button { text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+  .ej-partes span { display: block; margin-top: 4px; text-transform: capitalize; }
   .st-grupo { padding: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--accent); }
   .elong-btns.st-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .st-btns button { flex-direction: column; gap: 4px; padding: 10px 4px; min-width: 0; }
@@ -2124,6 +2129,11 @@ const EJ = {
     errores: ['Ir tan rápido que no puedas hablar', 'Agarrarse de la cinta con inclinación', 'Cortarlo antes de tiempo'] },
 };
 
+// Animaciones de Gym: carpeta gym, mismo nombre que el ejercicio. Las de HIIT están en la carpeta hiit.
+['abd_altos', 'abd_bajos', 'press_banca', 'press_inclinado', 'apertura', 'triceps_polea', 'press_frances', 'camilla_femorales', 'gemelo_sentado',
+  'jalon', 'remo_polea', 'curl_barra', 'curl', 'sillon_cuadriceps', 'hip_thrust', 'face_pull', 'sentadilla_banco', 'prensa', 'femorales_sentado',
+  'aductores', 'abductores', 'press_hombros', 'vuelos'].forEach(k => { EJ[k].img = 'gym/' + k; });
+
 const MUSC_NOMBRE = { pecho: 'Pecho', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', abdomen: 'Abdomen', oblicuos: 'Oblicuos',
   cuadriceps: 'Cuádriceps', gluteos: 'Glúteos', isquios: 'Isquiotibiales', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', lumbares: 'Zona lumbar', pantorrillas: 'Pantorrillas', aductores: 'Aductores' };
 
@@ -2147,6 +2157,14 @@ const ORDEN_DIAS = ['A', 'B', 'C'];
 
 const gym = { sesiones: [], series: [], dia: 'A', diaElegido: null, hiitDia: 'H1', hiitElegido: null, modo: 'gym' };
 try { const m = localStorage.getItem('gymModo'); if (['hiit', 'stret'].includes(m)) gym.modo = m; } catch (e) {}
+
+// Dibujo del ejercicio. En un circuito van las partes juntas y cada una abre su ficha.
+function dibujoEj(id) {
+  const e = EJ[id];
+  if (e.partes) return `<div class="ej-partes">${e.partes.map(p => `<button data-ficha="${p.ej}" aria-label="Ficha de ${EJ[p.ej].nombre.toLowerCase()}">${dibujoHiit(EJ[p.ej].img, EJ[p.ej].nombre)}<span>${EJ[p.ej].nombre.replace('Abdominales ', '')}</span></button>`).join('')}</div>`;
+  return e.img ? dibujoHiit(e.img, e.nombre) : '';
+}
+const miniEj = id => { const e = EJ[id], img = e.partes ? EJ[e.partes[0].ej].img : e.img; return img ? miniHiit(img) : ''; };
 
 // Dosis de un ítem según la semana: series, rango de reps (o segundos/minutos) y descanso.
 function dosis(item) {
@@ -2229,10 +2247,10 @@ function renderGym() {
   $('gymFoco').textContent = r.foco;
   $('gymLista').innerHTML = r.items.map((it, i) => {
     const s = sugerencia(it);
-    return `<button class="ej-row" data-ficha="${it.ej}"><span class="n">${i + 1}</span>
+    return `<button class="ej-row" data-ficha="${it.ej}">${miniEj(it.ej)}
       <span class="t"><b>${EJ[it.ej].nombre}</b><span>${textoDosis(it)}</span>${s && s.texto && !s.primera ? `<span class="sug"> · ${esc(s.texto)}</span>` : ''}</span>
       <i data-lucide="chevron-right"></i></button>`;
-  }).join('') + `<button class="ej-row" data-elongar><span class="n">${r.items.length + 1}</span>
+  }).join('') + `<button class="ej-row" data-elongar><img class="hi-mini" src="elongacion/gluteos.webp" width="64" height="48" alt="">
       <span class="t"><b>Elongación</b><span>${ELONGACION.length} grupos · ${ELONG_SEG} s por lado · unos ${minElongacion()} min</span></span>
       <i data-lucide="chevron-right"></i></button>`;
   const hechoHoy = gym.sesiones.some(x => x.fecha === hoy && x.tipo === 'gym' && x.terminada);
@@ -2267,8 +2285,9 @@ const HIIT_CALOR = [
   { n: 'Giros de torso', img: 'giros', c: 'De pie, pies quietos, girá el torso de un lado al otro, suave.' },
   { n: 'Bisagra de cadera', img: 'bisagra', c: 'Manos en la cadera. Llevá la cola hacia atrás con la espalda recta y volvé apretando glúteos.' } ];
 // Animación del ejercicio. En los de un lado, el izquierdo se ve espejado.
-const dibujoHiit = (img, n, izq) => `<img class="elong-dib grande${izq ? ' espejo' : ''}" src="hiit/${img}.webp" width="560" height="420" alt="Cómo se hace: ${n.toLowerCase()}">`;
-const miniHiit = img => `<img class="hi-mini" src="hiit/${img}_mini.webp" width="64" height="48" alt="">`;
+const rutaDib = img => img.includes('/') ? img : 'hiit/' + img;
+const dibujoHiit = (img, n, izq) => `<img class="elong-dib grande${izq ? ' espejo' : ''}" src="${rutaDib(img)}.webp" width="560" height="420" alt="Cómo se hace: ${n.toLowerCase()}">`;
+const miniHiit = img => `<img class="hi-mini" src="${rutaDib(img)}_mini.webp" width="64" height="48" alt="">`;
 const HIIT_CALOR_SEG = 45, HIIT_PREP = 10, HIIT_PAUSA = 60, HIIT_ESTIRA = ['gluteos', 'femorales', 'flexor'];
 // ---------- Stret: rutina guiada de estiramientos ----------
 // Agrupados por posición (g), para no levantarse y acostarse a cada rato; inclinado penúltimo y paloma última (pedido de Juan).
@@ -2397,7 +2416,7 @@ function abrirFicha(id) {
   const e = EJ[id];
   $('fichaNombre').textContent = e.nombre;
   const video = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.nombre.replace(/^.*?: /, '') + ' técnica correcta');
-  $('fichaCuerpo').innerHTML = `${e.img ? dibujoHiit(e.img, e.nombre) : ''}
+  $('fichaCuerpo').innerHTML = `${dibujoEj(id)}
     <div class="ficha-musc">${svgCuerpo(e.musc)}<p><b>Trabaja</b>${e.musc.map(m => MUSC_NOMBRE[m]).join(', ')}</p></div>
     ${htmlTecnica(id)}
     <div class="ficha-acc">
@@ -2408,7 +2427,10 @@ function abrirFicha(id) {
   $('fichaBg').classList.remove('hidden');
   lucide.createIcons();
 }
-$('fichaCuerpo').addEventListener('click', e => { const b = e.target.closest('[data-leer]'); if (b) leerTecnica(b.dataset.leer); });
+$('fichaCuerpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-leer]'); if (b) { leerTecnica(b.dataset.leer); return; }
+  const f = e.target.closest('[data-ficha]'); if (f) { abrirFicha(f.dataset.ficha); $('fichaCuerpo').scrollTop = 0; }
+});
 $('fichaCuerpo').addEventListener('change', e => {
   const c = e.target.closest('[data-vozauto]'); if (!c) return;
   try { localStorage.setItem('voz:' + c.dataset.vozauto, c.checked ? '1' : '0'); } catch (err) {}
@@ -2493,7 +2515,7 @@ function renderEjercicio() {
       </div>
       <button class="btn-gym" id="sesSerie">Serie hecha ✓</button>`;
   }
-  $('sesCuerpo').innerHTML = cab + cuerpo + `<details class="tecnica-det"><summary>Técnica</summary><ol>${e.claves.map(c => `<li>${esc(c)}</li>`).join('')}</ol></details>`;
+  $('sesCuerpo').innerHTML = cab + dibujoEj(it.ej) + cuerpo + `<details class="tecnica-det"><summary>Técnica</summary><ol>${e.claves.map(c => `<li>${esc(c)}</li>`).join('')}</ol></details>`;
   lucide.createIcons();
 }
 
