@@ -422,7 +422,7 @@
   .cal-ev { display: block; background: var(--ev); color: var(--on-accent); font-size: 12px; letter-spacing: -.03em; font-weight: 700; line-height: 1.3; padding: 2px 0; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .cal-d { position: relative; }
   .cal-d .pn { top: 0; right: 0; }
-  .cal-kcal { font-size: 16px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
+  .cal-kcal { font-size: 14px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
   .cal-kcal.ok { background: color-mix(in srgb, var(--c-nutri) 18%, transparent); color: var(--c-nutri); }
   .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
   .cal-pie { text-align: center; margin: 10px 0 0; }
@@ -3186,15 +3186,15 @@ async function armarFotosPendientes(dia) {
   cv.width = col * w + (col - 1) * sep; cv.height = tit + filas * (h + pie) + (filas - 1) * sep;
   const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-  // Franja con el día: se reconoce qué se está pegando, también en la miniatura del chat.
+  // Franja con el día: se reconoce qué se está pegando y Claude la toma para el título del chat (uno por día).
   g.fillStyle = '#1E8E3E'; g.fillRect(0, 0, cv.width, tit);
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = 'bold 54px sans-serif';
-  g.fillText(`${diaTitulo(dia)} · ${comidas === 1 ? '1 comida' : comidas + ' comidas'}`, 20, tit / 2 + 2, cv.width - 40);
+  g.fillText(`Título del chat: ${diaTitulo(dia)}`, 20, tit / 2 + 2, cv.width - 40);
   lote.forEach((c, i) => {
     const x = (i % col) * (w + sep), y = tit + Math.floor(i / col) * (h + pie + sep), im = fotos[i];
     g.fillStyle = '#111'; g.fillRect(x, y, w, pie);
     g.fillStyle = '#fff'; g.textBaseline = 'middle';
-    g.font = 'bold 34px sans-serif'; g.fillText(`${TIPO[c.tipo].nombre} ${c.fecha.split('-').reverse().join('/')} ${c.hora.slice(0, 5)}${c.cual}`, x + 16, y + 28, w - 32);
+    g.font = 'bold 34px sans-serif'; g.fillText(`${TIPO[c.tipo].nombre} ${c.hora.slice(0, 5)}${c.cual}`, x + 16, y + 28, w - 32);
     g.font = '26px sans-serif'; g.fillText(!c.path ? 'Sin foto' : c.nota ? 'Nota: ' + c.nota.replace(/\s+/g, ' ').slice(0, 90) : 'Sin nota', x + 16, y + 67, w - 32);
     g.fillStyle = '#eee'; g.fillRect(x, y + pie, w, h);
     if (im) {
