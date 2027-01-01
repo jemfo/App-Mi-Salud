@@ -522,6 +522,7 @@
   .ses-sub.hi-lado { font-size: 18px; font-weight: 700; color: var(--c-gym); }
   #sesCuerpo > .elong-dib.grande { max-width: 260px; }
   #sesion.hiit #sesCuerpo > .elong-dib.grande { max-width: 340px; }
+  #sesion.hiit #sesCuerpo.estira > .elong-dib.grande { max-width: 230px; }
   .ej-partes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .ej-partes button { text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
   .ej-partes span { display: block; margin-top: 4px; text-transform: capitalize; }
@@ -2250,7 +2251,7 @@ function renderGym() {
     return `<button class="ej-row" data-ficha="${it.ej}">${miniEj(it.ej)}
       <span class="t"><b>${EJ[it.ej].nombre}</b><span>${textoDosis(it)}</span>${s && s.texto && !s.primera ? `<span class="sug"> · ${esc(s.texto)}</span>` : ''}</span>
       <i data-lucide="chevron-right"></i></button>`;
-  }).join('') + `<button class="ej-row" data-elongar><img class="hi-mini" src="elongacion/gluteos.webp" width="64" height="48" alt="">
+  }).join('') + `<button class="ej-row" data-elongar><img class="hi-mini" src="elongacion/femoral_pie.webp" width="64" height="48" alt="">
       <span class="t"><b>Elongación</b><span>${ELONGACION.length} grupos · ${ELONG_SEG} s por lado · unos ${minElongacion()} min</span></span>
       <i data-lucide="chevron-right"></i></button>`;
   const hechoHoy = gym.sesiones.some(x => x.fecha === hoy && x.tipo === 'gym' && x.terminada);
@@ -2260,6 +2261,7 @@ function renderGym() {
 }
 $('gymLista').onclick = e => {
   if (e.target.closest('[data-elongar]')) { abrirElongacion(); return; }
+  if (e.target.closest('[data-estira]')) { abrirEstiraHiit(); return; }
   const st = e.target.closest('[data-stret]'); if (st) { abrirFichaStret(Number(st.dataset.stret)); return; }
   const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
 };
@@ -2288,7 +2290,7 @@ const HIIT_CALOR = [
 const rutaDib = img => img.includes('/') ? img : 'hiit/' + img;
 const dibujoHiit = (img, n, izq) => `<img class="elong-dib grande${izq ? ' espejo' : ''}" src="${rutaDib(img)}.webp" width="560" height="420" alt="Cómo se hace: ${n.toLowerCase()}">`;
 const miniHiit = img => `<img class="hi-mini" src="${rutaDib(img)}_mini.webp" width="64" height="48" alt="">`;
-const HIIT_CALOR_SEG = 45, HIIT_PREP = 10, HIIT_PAUSA = 60, HIIT_ESTIRA = ['gluteos', 'femorales', 'flexor'];
+const HIIT_CALOR_SEG = 45, HIIT_PREP = 10, HIIT_PAUSA = 60;
 // ---------- Stret: rutina guiada de estiramientos ----------
 // Agrupados por posición (g), para no levantarse y acostarse a cada rato; inclinado penúltimo y paloma última (pedido de Juan).
 // El origen de cada uno está anotado en el contexto.
@@ -2354,8 +2356,7 @@ function pasosHiit(dia, nv) {
     });
     if (v < nv.v) p.push({ f: 'descanso', t: `Vuelta ${v} lista · Descanso`, seg: HIIT_PAUSA });
   }
-  ELONGACION.filter(x => HIIT_ESTIRA.includes(x.img)).forEach(x => ['Lado derecho', 'Lado izquierdo'].forEach(l =>
-    p.push({ f: 'estira', t: 'Estiramiento', seg: ELONG_SEG, n: x.n, c: x.c, img: x.img, l })));
+  pasosElongacion(ELONG_CASA).forEach(x => p.push({ f: 'estira', t: 'Estiramiento', seg: ELONG_SEG, ...x }));
   return p;
 }
 const minHiit = pasos => Math.round(pasos.reduce((a, x) => a + x.seg, 0) / 60);
@@ -2367,7 +2368,8 @@ function renderHiit() {
   $('gymLista').innerHTML = fila(miniHiit('marcha'), 'Entrada en calor', `${HIIT_CALOR.length} movimientos · ${Math.round(HIIT_CALOR.length * HIIT_CALOR_SEG / 60)} min`) +
     r.items.map((ej, i) => `<button class="ej-row" data-ficha="${ej}">${miniHiit(EJ[ej].img)}
       <span class="t"><b>${EJ[ej].nombre}</b><span>${nv.v} × ${nv.t} s</span></span><i data-lucide="chevron-right"></i></button>`).join('') +
-    fila('<img class="hi-mini" src="elongacion/gluteos.webp" width="64" height="48" alt="">', 'Estiramiento', `Glúteos, femorales y cadera · ${Math.round(HIIT_ESTIRA.length * 2 * ELONG_SEG / 60)} min`);
+    `<button class="ej-row" data-estira><img class="hi-mini" src="elongacion/gluteos.webp" width="64" height="48" alt="">
+      <span class="t"><b>Estiramiento</b><span>${ELONG_CASA.length} acostados · ${Math.round(ELONG_CASA.length * 2 * ELONG_SEG / 60)} min</span></span><i data-lucide="chevron-right"></i></button>`;
   $('gymNota').textContent = `${nv.v} vueltas · a tu ritmo · unos ${minHiit(pasosHiit(dia, nv))} min`;
   $('gymOtroDia').innerHTML = Object.keys(HIIT).map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}" aria-pressed="${d === dia}">${HIIT[d].nombre}</button>`).join('');
   lucide.createIcons();
@@ -2427,7 +2429,15 @@ function abrirFicha(id) {
   $('fichaBg').classList.remove('hidden');
   lucide.createIcons();
 }
+// Los estiramientos del cierre de HIIT, con Bien o Mal en cada uno.
+function abrirEstiraHiit() {
+  cargarVotosElong();
+  $('fichaNombre').textContent = 'Estiramiento de HIIT';
+  $('fichaCuerpo').innerHTML = `<p class="hint">Van al final de la sesión, en la colchoneta. Marcá Bien o Mal en cada uno y después vemos cuáles cambiar.</p>${listaElong(ELONG_CASA)}`;
+  $('fichaBg').classList.remove('hidden');
+}
 $('fichaCuerpo').addEventListener('click', e => {
+  const v = e.target.closest('[data-voto]'); if (v) { votarElong(v.parentElement.dataset.votos, v.dataset.voto); return; }
   const b = e.target.closest('[data-leer]'); if (b) { leerTecnica(b.dataset.leer); return; }
   const f = e.target.closest('[data-ficha]'); if (f) { abrirFicha(f.dataset.ficha); $('fichaCuerpo').scrollTop = 0; }
 });
@@ -2656,24 +2666,29 @@ function siguienteEjercicio() {
 }
 
 // ---------- Elongación guiada al final (estilo Freeletics) ----------
-// Enfocada en el tren inferior: 9 de los 11 grupos son de piernas, cadera y lumbar. 40 s por grupo y por lado, con 5 s para acomodarse.
-// Sin rodillas en el piso, sin sentarse sobre los talones y sin forzar la flexión.
-// img: figura 3D propia en la carpeta elongacion, con la zona que se estira en naranja.
+// Gym: todo de pie (el piso está sucio) y sin aparatos, de arriba hacia abajo. 40 s por grupo y por lado. Solo la paloma usa el cajón y va última.
+// img: figura 3D propia en la carpeta elongacion (o src), con la zona que se estira en naranja. izq: la figura muestra el lado izquierdo. lug: dónde se hace.
 const ELONGACION = [
-  { n: 'Cuádriceps', img: 'cuadriceps', lado: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
+  { n: 'Cuello', img: 'cuello', src: 'stret/cuello1', lug: 'De pie', lado: true, c: 'Llevá la oreja hacia el hombro con ayuda suave de la mano. El otro hombro queda abajo.' },
+  { n: 'Hombro', img: 'hombro_pie', lug: 'De pie', lado: true, c: 'Cruzá el brazo estirado por delante del pecho y acercalo con el otro. Hombro abajo, lejos de la oreja.' },
+  { n: 'Pecho', img: 'pecho_pie', lug: 'De pie', lado: false, c: 'Juntá las manos atrás, estirá los brazos y alejalos de la cola. Pecho arriba, sin arquear la cintura.' },
+  { n: 'Costado y espalda', img: 'costado_pie', lug: 'De pie', lado: true, c: 'Una mano en la cintura y el otro brazo por arriba de la cabeza. Inclinate de costado, sin irte adelante.' },
+  { n: 'Flexor de cadera', img: 'flexor_pie', lug: 'De pie', lado: true, c: 'Paso corto atrás con la pierna casi estirada. Manos en la cintura, apretá el glúteo y empujá la cadera adelante.' },
+  { n: 'Cuádriceps', img: 'cuad_pie', lug: 'De pie', lado: true, c: 'Tomá el pie por atrás y acercá el talón a la cola solo hasta donde no moleste la rodilla. Si perdés el equilibrio, apoyá una mano.' },
+  { n: 'Aductores', img: 'aductor_pie', lug: 'De pie', lado: true, c: 'Piernas bien abiertas. Llevá el peso hacia un lado doblando apenas esa rodilla y dejá la otra pierna estirada.' },
+  { n: 'Femorales', img: 'femoral_pie', lug: 'De pie', lado: true, c: 'Una pierna adelante estirada, talón apoyado y punta arriba. Llevá la cola atrás con la espalda recta y las manos en el otro muslo.' },
+  { n: 'Gemelos', img: 'gemelo_pie', lug: 'De pie', lado: true, c: 'Una pierna atrás estirada con el talón en el piso. Doblá apenas la de adelante y llevá el peso hacia ella.' },
+  { n: 'Paloma en el cajón', img: 'paloma_cajon', lug: 'En el cajón', lado: true, c: 'Subí la pierna doblada sobre el cajón, apoyá las manos y recostá el cuerpo hacia adelante. Si la rodilla molesta, aflojá.' },
+];
+// Acostados, para el cierre de HIIT en casa con la colchoneta.
+const ELONG_CASA = [
+  { n: 'Cuádriceps', img: 'cuadriceps', lado: true, izq: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
   { n: 'Femorales', img: 'femorales', lado: true, c: 'Acostado boca arriba, subí la pierna estirada y sostenela con una toalla en el pie. La otra pierna apoyada.' },
   { n: 'Glúteos', img: 'gluteos', lado: true, c: 'Acostado boca arriba, cruzá el tobillo sobre la otra rodilla (un 4) y acercá las piernas al pecho sin forzar la rodilla.' },
   { n: 'Cadera externa', img: 'abductores', lado: true, c: 'Acostado boca arriba, con la toalla en el pie, subí la pierna estirada y cruzala despacio hacia el otro lado. No gires la rodilla.' },
-  { n: 'Aductores', img: 'aductores', lado: false, c: 'Sentado en el piso con las piernas abiertas y estiradas. Inclinate adelante con la espalda recta.' },
-  { n: 'Flexor de cadera', img: 'flexor', lado: true, c: 'De pie, apoyado en la pared, paso corto atrás con la pierna estirada. Empujá la cadera adelante apretando el glúteo.' },
-  { n: 'Gemelos', img: 'gemelos', lado: true, c: 'Manos en la pared, una pierna atrás estirada con el talón en el piso. Inclinate hacia la pared.' },
-  { n: 'Sóleo', img: 'soleo', lado: true, c: 'Igual que gemelos, con el pie de atrás más cerca y esa rodilla apenas doblada. El talón sigue en el piso.' },
-  { n: 'Zona lumbar', img: 'lumbar', lado: true, c: 'Acostado boca arriba, llevá una rodilla doblada hacia el otro lado y mirá al lado contrario. Hombros apoyados.' },
-  { n: 'Espalda', img: 'espalda', lado: false, c: 'Tomate de un caño o una máquina con los brazos estirados y llevá la cadera atrás, dejando caer el pecho.' },
-  { n: 'Pecho', img: 'pecho', lado: true, c: 'Antebrazo apoyado en el marco de una puerta o una columna, a la altura del hombro. Girá el cuerpo hacia el otro lado.' },
 ];
 function dibujoElong(x, grande) {
-  return `<img class="elong-dib${grande ? ' grande' : ''}" src="elongacion/${x.img}.webp" width="640" height="480" alt="Estiramiento de ${x.n.toLowerCase()}">`;
+  return `<img class="elong-dib${grande ? ' grande' : ''}${x.espejo ? ' espejo' : ''}" src="${x.src || 'elongacion/' + x.img}.webp" width="640" height="480" alt="Estiramiento de ${x.n.toLowerCase()}">`;
 }
 // Bien o mal de cada estiramiento, para evaluar cuáles cambiar. Se guarda en la cuenta (user_metadata.elongacion)
 // como { cuadriceps: 'bien', ... }: es el mismo en todos los teléfonos. Tocar de nuevo la marca la borra.
@@ -2707,11 +2722,15 @@ function votarElong(img, voto) {
     toast('No se guardó la marca: ' + err.message);
   });
 }
-const ELONG_SEG = 40, ELONG_PREP = 5;
-function pasosElongacion() {
-  return ELONGACION.flatMap(x => x.lado ? [{ ...x, l: 'Lado derecho' }, { ...x, l: 'Lado izquierdo' }] : [{ ...x, l: '' }]);
+const ELONG_SEG = 40, ELONG_PREP = 5, ELONG_LUGAR = 10;   // segundos de estiramiento, para acomodarse y para cambiar de lugar
+function pasosElongacion(lista = ELONGACION) {
+  return lista.flatMap((x, i) => (x.lado ? ['Lado derecho', 'Lado izquierdo'] : ['']).map((l, k) => {
+    const cambia = !!x.lug && !k && (!i || lista[i - 1].lug !== x.lug);
+    return { ...x, l, espejo: !!l && (l === 'Lado izquierdo') !== !!x.izq, cambia, prep: cambia ? ELONG_LUGAR : ELONG_PREP };
+  }));
 }
-function minElongacion() { return Math.round(pasosElongacion().length * (ELONG_SEG + ELONG_PREP) / 60); }
+function minElongacion() { return Math.round(pasosElongacion().reduce((a, x) => a + ELONG_SEG + x.prep, 0) / 60); }
+const listaElong = lista => `<ol class="elong-lista">${lista.map(x => `<li>${dibujoElong(x)}${x.n}<small>${x.lug ? x.lug + ' · ' : ''}${x.lado ? 'cada lado' : 'una vez'}</small>${votoElong(x)}</li>`).join('')}</ol>`;
 // Suelta: desde la lista del día, sin empezar la sesión de gym. No se guarda como entrenamiento.
 function abrirElongacion() {
   Object.assign(ses, { id: null, suelta: true });
@@ -2721,7 +2740,7 @@ function abrirElongacion() {
 function cerrarSesion() {
   pararTimer();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  ses.elongando = false; ses.hi = null;
+  ses.elongando = false; ses.hi = null; $('sesCuerpo').classList.remove('estira');
   $('sesion').classList.add('hidden'); $('sesion').classList.remove('hiit', 'stret');
   soltarPantalla();
 }
@@ -2731,16 +2750,16 @@ function inicioElongacion() {
   ses.elongando = true;
   $('sesPaso').textContent = ses.suelta ? 'Elongación' : `Ejercicio ${ses.items.length + 1} de ${ses.items.length + 1}`;
   $('sesBarra').style.width = ses.suelta ? '0' : '100%';
-  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">Enfocada en piernas y cadera · ${ELONG_SEG} s por grupo y lado · unos ${min} min</div></div>
-    <p class="hint">Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá. Marcá Bien o Mal en cada uno y después vemos cuáles cambiar.</p>
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">Elongación</h2><div class="ses-sub">De pie y sin aparatos · ${ELONG_SEG} s por lado · unos ${min} min</div></div>
+    <p class="hint">Solo la paloma, al final, usa un cajón firme. Sin rebotes y sin dolor. Cuidá la rodilla derecha: si molesta, aflojá. Marcá Bien o Mal en cada uno y después vemos cuáles cambiar.</p>
     <button class="btn-gym" id="elEmpezar">Empezar elongación</button>
     ${ses.suelta ? '' : '<button class="btn-secondary gym" id="elSaltarTodo">Saltar elongación</button>'}
-    <ol class="elong-lista">${ELONGACION.map(x => `<li>${dibujoElong(x)}${x.n}<small>${x.lado ? 'cada lado' : 'una vez'}</small>${votoElong(x)}</li>`).join('')}</ol>`;
+    ${listaElong(ELONGACION)}`;
 }
 function pasoElongacion() {
   const el = ses.el, x = el.pasos[el.i], prep = el.fase === 'prep';
   $('sesBarra').style.width = (el.i / el.pasos.length * 100) + '%';
-  $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${el.i + 1} de ${el.pasos.length}${prep ? ' · Preparate' : ''}</div>
+  $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${el.i + 1} de ${el.pasos.length}${x.lug ? ' · ' + x.lug : ''}${prep ? ' · Preparate' : ''}</div>
       <h2 class="ses-nombre">${x.n}</h2><div class="ses-sub" style="font-size:17px;color:var(--text);font-weight:700">${x.l}</div></div>
     ${dibujoElong(x, true)}
     <div class="descanso"><div class="reloj${prep ? ' prep' : ''}" id="elReloj"></div><p>${esc(x.c)}</p></div>
@@ -2764,9 +2783,9 @@ function avanzarElongacion() {
   if (el.i >= el.pasos.length) { finSesion(); return; }
   el.fase = 'prep';
   anunciar(el.pasos[el.i]);
-  correrElongacion(ELONG_PREP);
+  correrElongacion(el.pasos[el.i].prep);
 }
-function anunciar(x) { decir(`${x.n}. ${x.l}`); }
+function anunciar(x) { decir(`${x.cambia ? x.lug + '. ' : ''}${x.n}. ${x.l}`); }
 function decir(texto, numero) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
@@ -2803,6 +2822,7 @@ function empezarHiit(dia, idPlan) {
   Object.assign(ses, { id: null, suelta: false, elongando: false, inicio: Date.now(), sensacion: 'justo',
     hi: { dia: d, id: idPlan || crypto.randomUUID(), fecha: hoyISO(), pasos: pasosHiit(d, nivelHiit()), i: -1, hecho: 0, resta: null, cierre: false } });
   $('sesion').classList.add('hiit'); $('sesion').classList.remove('hidden');
+  cargarVotosElong();
   $('sesPaso').textContent = 'HIIT · ' + HIIT[d].nombre;
   avanzarHiit();
 }
@@ -2852,10 +2872,12 @@ function pasoHiit() {
   const h = ses.hi, x = h.pasos[h.i], sig = h.pasos[h.i + 1], desc = x.f === 'descanso', pausa = h.resta != null;
   // En el descanso se muestra el ejercicio que viene, para ir acomodándose.
   const m = desc ? sig : x;
+  $('sesCuerpo').classList.toggle('estira', x.f === 'estira');
   $('sesBarra').style.width = (h.i / h.pasos.length * 100) + '%';
   $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${x.t}</div><h2 class="ses-nombre">${desc ? 'Sigue: ' : ''}${m.n}</h2>${m.l ? `<div class="ses-sub hi-lado">${m.l}</div>` : ''}</div>
     ${h.stret ? dibujoStret(m) : x.f === 'estira' ? dibujoElong(x, true) : dibujoHiit(m.ej ? EJ[m.ej].img : m.img, m.n, m.l === 'Lado izquierdo')}
     <div class="descanso"><div class="reloj hi-reloj${desc || pausa ? ' prep' : ''}" id="hiReloj">${mmss(pausa ? h.resta : x.seg)}</div><p>${esc(desc ? EJ[m.ej] ? EJ[m.ej].prep : m.c : m.c)}</p></div>
+    ${x.f === 'estira' ? votoElong(x, true) : ''}
     <div class="elong-btns${h.stret ? ' st-btns' : ''}"><button class="btn-secondary gym" id="hiPausa"><i data-lucide="${pausa ? 'play' : 'pause'}"></i>${pausa ? 'Seguir' : h.stret ? 'Pausar' : 'Pausa'}</button>
       <button class="btn-secondary gym" id="hiSaltar"><i data-lucide="skip-forward"></i>${h.stret ? 'Saltar' : 'Siguiente'}</button>
       ${h.stret ? '<button class="btn-secondary gym" id="stRepetir"><i data-lucide="rotate-ccw"></i>Repetir</button>' : ''}</div>
@@ -2910,7 +2932,9 @@ function salirHiit() {
 function clickHiit(e) {
   const h = ses.hi, toco = s => e.target.closest(s);
   if (!h) return false;
-  if (toco('#hiPausa')) { prepararAudio(); h.resta != null ? seguirHiit() : pausarHiit(); }
+  const voto = toco('[data-voto]');
+  if (voto) votarElong(voto.parentElement.dataset.votos, voto.dataset.voto);
+  else if (toco('#hiPausa')) { prepararAudio(); h.resta != null ? seguirHiit() : pausarHiit(); }
   else if (toco('#hiSaltar')) { prepararAudio(); h.stret ? saltarStret() : avanzarHiit(); }
   else if (toco('#stRepetir')) { prepararAudio(); repetirStret(); }
   else if (toco('#hiVoz')) {
