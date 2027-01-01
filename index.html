@@ -134,7 +134,10 @@
   .scroll { flex: 1; overflow-y: auto; padding: 12px 16px 110px; -webkit-overflow-scrolling: touch; }
   .top-row { display: flex; align-items: center; justify-content: space-between; padding-top: env(safe-area-inset-top); }
   .eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-  .title { font-size: 34px; font-weight: 800; margin: 2px 0 14px; }
+  .title { font-size: clamp(28px, 8.2vw, 34px); font-weight: 800; margin: 2px 0 14px; }
+  /* Las 5 páginas: título grande y botones en la misma fila, sin otro texto arriba. */
+  .top-row:has(> .title) { margin-bottom: 14px; }
+  .top-row > .title { margin: 0; line-height: 1.2; }
   .icon-btn {
     width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center;
   }
@@ -453,8 +456,9 @@
   .act-form-h button { color: var(--c-resumen); font-weight: 700; font-size: 14px; }
   .act-fecha { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; }
   .act-fecha .field { padding: 10px 12px; width: auto; flex: 1; }
-  .act-aviso { color: var(--c-nutri); font-weight: 700; font-size: 14px; margin: -6px 2px 0; }
   .act-add { display: flex; gap: 8px; }
+  #actReloj { background: var(--t-merienda); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #actReloj svg { width: 20px; height: 20px; }
   .act-add .field { padding: 11px 14px; }
   .act-add .btn-add { background: var(--c-resumen); }
 
@@ -498,11 +502,13 @@
   .ej-row .sug { font-size: 12px; font-weight: 700; color: var(--accent); }
   .ej-row > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
   .gym-nota { color: var(--accent); font-size: 14px; font-weight: 600; margin: 10px 2px 12px; min-height: 1px; }
+  .gym-nota:empty { display: none; }
+  .gym-h { align-items: center; margin-right: 0; }
+  .gym-h .btn-primary { width: 50%; min-height: 44px; padding: 8px; font-size: 16px; }
   .gym-otro { display: flex; gap: 8px; margin-bottom: 10px; }
-  .gym-otro button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; }
+  .gym-otro button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: var(--radius-md); background: var(--card); font-size: 16px; font-weight: 700; }
+  .gym-foco { margin: 0 2px 10px; text-align: center; font-size: 17px; font-weight: 700; color: var(--accent); }
   .gym-otro button.sel { background: var(--accent); color: var(--on-accent); }
-  .bici-card { display: flex; flex-direction: column; gap: 12px; }
-  .bici-info { font-size: 15px; }
   .btn-secondary.gym { color: var(--c-gym); background: var(--bg); margin: 0; }
 
   /* Ficha */
@@ -557,6 +563,11 @@
   .elong-voto button.sel[data-voto=mal] { color: var(--red); border-color: currentColor; }
   .elong-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .descanso .reloj { font-size: 72px; font-weight: 800; color: var(--c-gym); font-variant-numeric: tabular-nums; line-height: 1; }
+  .btn-secondary.bici { background: var(--card); color: var(--t-merienda); }
+  .btn-gym.bici { background: var(--t-merienda); }
+  .btn-gym.bici-parar { min-height: 120px; font-size: 26px; }
+  .bici-reloj .reloj { white-space: nowrap; }
+  .bici-reloj .reloj { font-size: 88px; color: var(--t-merienda); }
   .descanso p { color: var(--muted); margin: 8px 0 16px; }
   .sensaciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .sensaciones button { min-height: 56px; border-radius: var(--radius-md); background: var(--card); font-weight: 700; font-size: 16px; border: 2px solid transparent; }
@@ -576,7 +587,6 @@
   .peso-graf { width: 100%; height: 80px; display: block; }
   .peso-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .peso-form > div, .row2 > div { min-width: 0; }
-  .bici-card .peso-form { grid-template-columns: 1.6fr 1fr; }
   .peso-form .field { background: var(--bg); height: 52px; }
   .peso-form + .error:empty, .peso-graf:empty { display: none; }
 
@@ -695,13 +705,12 @@
     <!-- Resumen -->
     <div class="scroll" id="viewResumen">
       <div class="top-row">
-        <div class="eyebrow" id="resumenEyebrow"></div>
+        <div class="title">Resumen</div>
         <div class="top-actions">
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="title">Resumen</div>
       <div class="section-h"><h2>Mi entrenamiento y nutrición</h2></div>
       <div id="resEntreno"></div>
       <p class="hint cal-pie">Tocá un día para cargar un entrenamiento</p>
@@ -710,14 +719,13 @@
     <!-- Nutrición (incluye el registro de comidas con foto de la Fase 1) -->
     <div class="scroll hidden" id="viewNutricion">
       <div class="top-row">
-        <div class="eyebrow" id="hoyEyebrow"></div>
+        <div class="title">Nutrición</div>
         <div class="top-actions">
           <button class="icon-btn" id="btnHist" aria-label="Historial de comidas"><i data-lucide="history"></i></button>
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="title">Nutrición</div>
 
       <div class="seg" role="tablist" aria-label="Secciones de nutrición">
         <button role="tab" class="active" data-seg="hoy">Hoy</button>
@@ -792,43 +800,30 @@
     <!-- Gym -->
     <div class="scroll hidden" id="viewGym">
       <div class="top-row">
-        <div class="eyebrow">Entrenamiento</div>
+        <div class="title">Entrenamiento</div>
         <div class="top-actions">
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="title">Gym</div>
-
-      <div class="section-h"><h2 id="gymFoco"></h2></div>
+      <div class="section-h gym-h"><h2>Gym</h2><button class="btn-primary" id="btnEmpezar">Empezar sesión</button></div>
       <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir otro día"></div>
-      <button class="btn-primary" id="btnEmpezar">Empezar sesión</button>
+      <p class="gym-foco" id="gymFoco" aria-live="polite"></p>
       <div class="gym-nota" id="gymNota"></div>
       <div class="card ej-list" id="gymLista"></div>
 
-      <div class="section-h" style="margin-top:24px"><h2>Bici fija</h2><span id="biciSub"></span></div>
-      <div class="card bici-card">
-        <div class="bici-info" id="biciInfo">Sin registros esta semana</div>
-        <div class="peso-form">
-          <div><label class="lbl-s" for="bFecha">Fecha</label><div class="f-dia"><span id="bDia" aria-hidden="true"></span><input id="bFecha" class="field" type="date"></div></div>
-          <div><label class="lbl-s" for="bMin">Minutos</label><input id="bMin" class="field" type="text" inputmode="numeric" value="20"></div>
-        </div>
-        <div id="biciError" class="error"></div>
-        <button class="btn-secondary gym" id="btnBici"><i data-lucide="bike"></i>Registrar bici</button>
-      </div>
     </div>
 
     <!-- Perfil -->
     <div class="scroll hidden" id="viewPerfil">
       <div class="top-row">
-        <div class="eyebrow">Mis datos</div>
+        <div class="title">Perfil</div>
         <div class="top-actions">
           <button class="icon-btn" id="btnLogout" aria-label="Salir"><i data-lucide="log-out"></i></button>
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="title">Perfil</div>
       <!-- Peso: último registro, evolución y alta rápida -->
       <div class="card peso-card">
         <div class="peso-head">
@@ -888,13 +883,12 @@
     <!-- Analíticas (siempre la última) -->
     <div class="scroll hidden" id="viewAnaliticas">
       <div class="top-row">
-        <div class="eyebrow">Laboratorio</div>
+        <div class="title">Analíticas</div>
         <div class="top-actions">
           <button class="icon-btn theme-btn" aria-label="Cambiar modo claro u oscuro"><i data-lucide="moon"></i></button>
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="title">Analíticas</div>
       <div id="anaResumen"></div>
       <div id="anaTabla"></div>
     </div>
@@ -921,7 +915,6 @@
       <h3 id="actTitulo">Actividades</h3>
       <button class="icon-btn" id="actClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
     </div>
-    <div class="act-aviso hidden" id="actAviso">Feriado: si tenías algo programado, tocalo para cambiarle la fecha, o borralo.</div>
     <div class="card" id="actLista" style="padding:4px 14px"></div>
     <div>
       <div class="act-form-h"><span class="lbl-s" id="actFormT">Agregar actividad</span><button class="hidden" id="actCancelar">Cancelar</button></div>
@@ -929,6 +922,7 @@
       <div class="hidden" id="actRutinaFila" style="margin-top:12px"><span class="lbl-s">Rutina</span><div class="tipos" id="actRutina" style="margin-top:6px"></div></div>
       <label class="act-fecha hidden" id="actFechaFila"><span>Fecha</span><input id="actFecha" class="field" type="date"></label>
     </div>
+    <button class="btn-primary hidden" id="actReloj"><i data-lucide="timer"></i><span id="actRelojTxt"></span></button>
     <div class="act-add">
       <input id="actMin" class="field" type="text" inputmode="numeric" placeholder="Minutos" aria-label="Minutos">
       <button class="btn-add" id="actAgregar">Agregar</button>
@@ -1135,7 +1129,7 @@ async function entrar(user) {
   await cargarDia();
   precargarDias();
   if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) cargarResumen();
-  revisarFaltantes(); mirarClaude();
+  retomarBici(); revisarFaltantes(); mirarClaude();
 }
 $('btnLogin').onclick = async () => {
   const email = $('loginEmail').value.trim(), password = $('loginPass').value;
@@ -1407,7 +1401,6 @@ function inicioSemana(s) { const d = deISO(s); const dow = (d.getDay() + 6) % 7;
 
 function renderHoy() {
   const f = state.fechaSel, hoy = hoyISO();
-  $('hoyEyebrow').textContent = fechaLarga(f);
 
   // Resumen
   const cs = reales(state.comidasDia), aviso = avisoDia(f, state.comidasDia);
@@ -1916,7 +1909,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => cambiarVista(t.
 $('btnHist').onclick = () => cambiarVista('hist');
 $('histBack').onclick = () => cambiarVista('nutricion');
 
-// ---------- Gym: plan de 3 días, fichas, modo entrenando, progresión y bici ----------
+// ---------- Gym: plan de 3 días, fichas, modo entrenando y progresión ----------
 // Las fichas son propias (no las de la app del gimnasio, que tienen errores) y genéricas: van en el código.
 // Lo que hace el usuario (sesiones y series) se guarda en Supabase.
 
@@ -2150,9 +2143,7 @@ async function cargarGym() {
 }
 
 function renderGym() {
-  const hoy = hoyISO(), lunes = inicioSemana(hoy);
-  const semana = gym.sesiones.filter(x => x.fecha >= lunes && x.terminada);
-  const dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
+  const hoy = hoyISO(), dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
   $('gymFoco').textContent = r.foco;
   $('gymLista').innerHTML = r.items.map((it, i) => {
     const s = sugerencia(it);
@@ -2164,15 +2155,7 @@ function renderGym() {
       <i data-lucide="chevron-right"></i></button>`;
   const hechoHoy = gym.sesiones.some(x => x.fecha === hoy && x.tipo === 'gym' && x.terminada);
   $('gymNota').textContent = hechoHoy ? 'Hoy ya entrenaste. Si querés, podés hacer otra sesión.' : '';
-  $('gymOtroDia').innerHTML = ORDEN_DIAS.map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}">${RUTINA[d].nombre}</button>`).join('');
-
-  // Bici de esta semana
-  const bici = semana.filter(x => x.tipo === 'bici');
-  const minutos = bici.reduce((a, x) => a + Number(x.duracion_min || 0), 0);
-  $('biciInfo').textContent = bici.length ? `${bici.length} ${bici.length === 1 ? 'vez' : 'veces'} esta semana · ${minutos} min en total` : 'Sin registros esta semana';
-  if (!$('bFecha').value) $('bFecha').value = hoy;
-  $('bFecha').max = hoy;
-  pintarDia('bFecha', 'bDia');
+  $('gymOtroDia').innerHTML = ORDEN_DIAS.map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}" aria-pressed="${d === dia}">${RUTINA[d].nombre}</button>`).join('');
   lucide.createIcons();
 }
 $('gymLista').onclick = e => {
@@ -2180,19 +2163,6 @@ $('gymLista').onclick = e => {
   const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
 };
 $('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym.diaElegido = b.dataset.dia; renderGym(); } };
-
-$('btnBici').onclick = async () => {
-  const fecha = $('bFecha').value, min = Number(String($('bMin').value).trim());
-  $('biciError').textContent = '';
-  if (!fecha || fecha > hoyISO()) { $('biciError').textContent = 'Elegí una fecha válida (no futura).'; return; }
-  if (!Number.isInteger(min) || min < 1 || min > 300) { $('biciError').textContent = 'Escribí los minutos (de 1 a 300).'; return; }
-  $('btnBici').disabled = true;
-  const { error } = await sb.from('sesiones').insert({ fecha, tipo: 'bici', duracion_min: min, terminada: true });
-  $('btnBici').disabled = false;
-  if (error) { $('biciError').textContent = 'Error: ' + error.message; return; }
-  toast('Bici registrada');
-  await cargarGym();
-};
 
 // ---------- Ficha del ejercicio ----------
 // Mapa de músculos simple: frente (izquierda) y espalda (derecha).
@@ -2341,7 +2311,7 @@ function leerSteppers() {
 }
 
 $('sesCuerpo').addEventListener('click', async e => {
-  if (clickElongacion(e) || ses.elongando || ses.suelta) return;
+  if (clickBici(e) || clickElongacion(e) || ses.elongando || ses.suelta) return;
   const it = ses.items[ses.idx], ej = EJ[it.ej], d = dosis(it);
   const leer = e.target.closest('[data-leer]'); if (leer) { leerTecnica(leer.dataset.leer); return; }
   const fic = e.target.closest('[data-ficha]'); if (fic) { abrirFicha(fic.dataset.ficha); return; }
@@ -2622,6 +2592,9 @@ async function terminarSesion() {
 }
 
 $('sesSalir').onclick = async () => {
+  if (bici && bici.guardando) return;
+  if (bici) { if (confirm('¿Salir sin registrar la bici?')) salirBici(); return; }
+  if ($('sesPaso').textContent === 'Bici fija') { cerrarSesion(); return; }
   if (ses.suelta) { cerrarSesion(); return; }
   // Salir durante la elongación lleva al cierre, para no perder la sesión ya hecha.
   if (ses.elongando) { finSesion(); return; }
@@ -2633,7 +2606,6 @@ $('sesSalir').onclick = async () => {
 
 // ---------- Resumen: primero nutrición (hoy y ayer), después entrenamiento ----------
 async function cargarResumen() {
-  $('resumenEyebrow').textContent = fechaLarga(hoyISO());
   await cargarCalendario();
 }
 
@@ -2766,7 +2738,6 @@ function renderCalendario() {
 function abrirDiaAct(f) {
   cal.dia = f;
   $('actTitulo').textContent = deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-  $('actAviso').classList.toggle('hidden', !esFeriado(f));
   modoAgregar();
   $('actBg').classList.remove('hidden');
 }
@@ -2792,7 +2763,8 @@ function renderDiaAct() {
         <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : '<small>Programada</small>'}</span>
         ${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span><i class="lapiz" data-lucide="pencil"></i></button>
       <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
-    : '<p class="hint" style="margin:12px 0">Sin actividades este día.</p>';
+    : '';
+  $('actLista').classList.toggle('hidden', !acts.length);
   $('actFormT').textContent = ed ? 'Editar actividad' : 'Agregar actividad';
   $('actCancelar').classList.toggle('hidden', !ed);
   $('actFechaFila').classList.toggle('hidden', !ed);
@@ -2804,6 +2776,7 @@ function renderDiaAct() {
   $('actRutinaFila').classList.toggle('hidden', cal.tipo !== 'gym');
   $('actRutina').innerHTML = [[null, puedeHacer && cal.dia < hoyISO() ? 'Sin indicar' : 'La que toque'], ...ORDEN_DIAS.map(d => [d, RUTINA[d].nombre])].map(([d, n]) =>
     `<button class="tipo-chip act-tipo${cal.rutina === d ? ' sel' : ''}" style="--ev:var(--c-gym)" data-actrutina="${d || ''}" aria-pressed="${cal.rutina === d}">${n}</button>`).join('');
+  pintarBtnReloj();
   lucide.createIcons();
 }
 function cerrarDiaAct() { $('actBg').classList.add('hidden'); cal.edit = null; }
@@ -2870,6 +2843,130 @@ $('actTipos').onclick = e => {
 };
 $('actRutina').onclick = e => { const b = e.target.closest('[data-actrutina]'); if (b) { cal.rutina = b.dataset.actrutina || null; renderDiaAct(); } };
 $('actAgregar').onclick = guardarActividad;
+$('actMin').addEventListener('input', pintarBtnReloj);
+
+// ---------- Temporizador de bici: cuenta los minutos, avisa con sonido y registra la bici solo ----------
+// Se abre desde el día de hoy con Bici fija elegida. Va por la hora del reloj, así sigue bien aunque se pase a otra app,
+// y queda en el dispositivo ('biciReloj') por si el teléfono la cierra en el medio.
+const BICI_MIN = 20;
+let bici = null;   // { id, fecha, min, fin, resta (segundos, solo en pausa) }
+function guardarBici() { try { bici ? localStorage.setItem('biciReloj', JSON.stringify(bici)) : localStorage.removeItem('biciReloj'); } catch (e) {} }
+const biciProgramada = () => cal.ses.find(x => x.fecha === hoyISO() && x.tipo === 'bici' && !x.terminada);
+function minutosBici() {
+  const t = $('actMin').value.trim();
+  return t ? Number(t) : Number((biciProgramada() || {}).duracion_min) || BICI_MIN;
+}
+function pintarBtnReloj() {
+  $('actReloj').classList.toggle('hidden', !!cal.edit || cal.tipo !== 'bici' || cal.dia !== hoyISO());
+  const m = minutosBici();
+  $('actRelojTxt').textContent = 'Empezar temporizador' + (Number.isInteger(m) && m > 0 ? ` · ${m} min` : '');
+}
+$('actReloj').onclick = () => {
+  const min = minutosBici();
+  if (!Number.isInteger(min) || min < 1 || min > 300) { $('actError').textContent = 'Escribí los minutos (de 1 a 300).'; return; }
+  prepararAudio(); cargarAlarma();
+  const p = biciProgramada();   // si había una programada para hoy se usa esa, así no queda duplicada
+  bici = { id: p ? p.id : crypto.randomUUID(), fecha: hoyISO(), min, fin: Date.now() + min * 60e3 };
+  guardarBici(); cerrarDiaAct(); mostrarBici();
+};
+// Alarma: sonidos/alarma.wav (1 segundo) repetido hasta tocar Parar. Si el archivo no cargó, repite el pitido.
+const alarma = { buf: null, src: null, timer: null };
+async function cargarAlarma() {
+  if (alarma.buf || !audioCtx) return;
+  try { alarma.buf = await audioCtx.decodeAudioData(await (await fetch('sonidos/alarma.wav')).arrayBuffer()); } catch (e) {}
+}
+function empezarAlarma() {
+  if (alarma.timer) return;
+  prepararAudio();
+  const golpe = () => {
+    prepararAudio();   // por si el teléfono frenó el audio
+    if (!alarma.src && alarma.buf) try {
+      alarma.src = audioCtx.createBufferSource();
+      alarma.src.buffer = alarma.buf; alarma.src.loop = true;
+      alarma.src.connect(audioCtx.destination); alarma.src.start();
+    } catch (e) { alarma.src = null; }
+    if (!alarma.src) sonar(true);
+    else if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+  };
+  alarma.timer = setInterval(golpe, 2000);
+  cargarAlarma().then(() => { if (alarma.timer) golpe(); });
+}
+function pararAlarma() {
+  clearInterval(alarma.timer); alarma.timer = null;
+  try { if (alarma.src) alarma.src.stop(); } catch (e) {}
+  alarma.src = null;
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+// Cierre del temporizador: con la alarma sonando, lo único que se puede tocar es Parar.
+function pintarFinBici(html) {
+  const suena = !!alarma.timer;
+  $('sesSalir').classList.toggle('hidden', suena);
+  $('sesCuerpo').innerHTML = suena ? '<div class="descanso bici-reloj"><div class="reloj">¡Tiempo!</div></div><button class="btn-gym bici bici-parar" id="biciParar">Parar alarma</button>' : html;
+  finBici = html;
+}
+let finBici = '';
+const restaBici = () => bici.resta != null ? bici.resta : Math.max(0, Math.round((bici.fin - Date.now()) / 1000));
+function mostrarBici() {
+  Object.assign(ses, { id: null, suelta: false, elongando: false });
+  mantenerPantalla();
+  $('sesion').classList.remove('hidden');
+  $('sesPaso').textContent = 'Bici fija'; $('sesBarra').style.width = '0';
+  const resta = restaBici(), pausa = bici.resta != null;
+  $('sesCuerpo').innerHTML = `<div class="descanso bici-reloj"><div class="lbl-s">${pausa ? 'En pausa' : 'Te quedan'}</div><div class="reloj" id="sesReloj">${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}</div>
+      <p>de ${bici.min} min</p></div>
+    <div class="elong-btns"><button class="btn-secondary bici" id="biciPausa"><i data-lucide="${pausa ? 'play' : 'pause'}"></i>${pausa ? 'Seguir' : 'Pausa'}</button>
+      <button class="btn-secondary bici" id="biciFin"><i data-lucide="square"></i>Terminar ya</button></div>
+    <button class="btn-secondary bici" id="biciProbar"><i data-lucide="bell"></i><span>${alarma.timer ? 'Parar alarma' : 'Probar alarma'}</span></button>`;
+  lucide.createIcons();
+  if (bici.hecho || (!pausa && resta <= 0)) { registrarBici(bici.hecho || bici.min); return; }
+  if (!pausa) iniciarTimer(resta, 'sesReloj', () => { pararAlarma(); empezarAlarma(); registrarBici(bici.min); });
+}
+async function registrarBici(min) {
+  pararTimer();
+  if (bici.guardando) return;
+  Object.assign(bici, { guardando: true, hecho: min }); guardarBici();
+  pintarFinBici('<p class="hint">Guardando…</p>');
+  // Con id propio (o el de la programada): si se repite el guardado, no se duplica.
+  const { error } = await sb.from('sesiones').upsert({ id: bici.id, fecha: bici.fecha, tipo: 'bici', duracion_min: min, terminada: true, planificada: false });
+  if (error) {
+    bici.guardando = false; guardarBici();
+    pintarFinBici(`<p class="error">No se pudo guardar: ${esc(error.message)}</p><button class="btn-gym bici" id="biciOtra">Reintentar</button>`);
+    return;
+  }
+  bici = null; guardarBici();
+  pintarFinBici(`<div><h2 class="ses-nombre">¡Bien ahí!</h2><div class="ses-sub">${min} min de bici registrados</div></div><button class="btn-gym bici" id="biciListo">Listo</button>`);
+  refrescarActividades();
+}
+// Devuelve true si el toque era del temporizador.
+function clickBici(e) {
+  if (e.target.closest('#biciParar')) { pararAlarma(); pintarFinBici(finBici); return true; }
+  const pr = e.target.closest('#biciProbar');
+  if (pr) { alarma.timer ? pararAlarma() : empezarAlarma(); pr.querySelector('span').textContent = alarma.timer ? 'Parar alarma' : 'Probar alarma'; return true; }
+  if (e.target.closest('#biciListo')) { cerrarSesion(); return true; }
+  if (!bici) return $('sesPaso').textContent === 'Bici fija';
+  if (e.target.closest('#biciOtra')) { registrarBici(bici.hecho); return true; }
+  if (e.target.closest('#biciPausa')) {
+    prepararAudio();
+    if (bici.resta != null) { bici.fin = Date.now() + bici.resta * 1000; delete bici.resta; }
+    else { bici.resta = Math.max(1, restaBici()); pararTimer(); }
+    guardarBici(); mostrarBici(); return true;
+  }
+  if (e.target.closest('#biciFin')) {
+    pararAlarma();
+    const hechos = Math.round((bici.min * 60 - restaBici()) / 60);
+    if (hechos < 1) { salirBici('Menos de un minuto: no se registró'); return true; }
+    registrarBici(hechos); return true;
+  }
+  return true;
+}
+function salirBici(aviso) { pararAlarma(); bici = null; guardarBici(); cerrarSesion(); if (aviso) toast(aviso); }
+// Al abrir la app: retoma el que quedó andando, o lo registra si el tiempo ya se cumplió.
+function retomarBici() {
+  try { bici = JSON.parse(localStorage.getItem('biciReloj')); } catch (e) { bici = null; }
+  if (!bici) return;
+  bici.guardando = false;
+  mostrarBici();
+}
 $('actCancelar').onclick = modoAgregar;
 $('actMin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarActividad(); } });
 $('actClose').onclick = cerrarDiaAct;
@@ -3503,7 +3600,7 @@ async function renovarFotos(comida, ren) {
 }
 function cerrarHoja() { $('sheetBg').classList.add('hidden'); revisarFaltantes(); }
 function pintarDia(campo = 'fFecha', dia = 'fDia') { const f = $(campo).value; $(dia).textContent = f ? deISO(f).toLocaleDateString('es-AR', { weekday: 'short' }) : ''; }
-[['fFecha', 'fDia'], ['bFecha', 'bDia']].forEach(([c, d]) => ['input', 'change'].forEach(ev => $(c).addEventListener(ev, () => pintarDia(c, d))));
+[['fFecha', 'fDia']].forEach(([c, d]) => ['input', 'change'].forEach(ev => $(c).addEventListener(ev, () => pintarDia(c, d))));
 const campoRen = i => $('fFotos').querySelector(`textarea[data-ren="${i}"]`);
 const tieneFoto = x => !!(x.blob || x.path);
 // Los renglones se arman una vez por apertura; después solo se repinta la foto, para no perder el cursor.
@@ -3617,7 +3714,6 @@ async function eliminarComida(ed) {
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
 let temaGuardado = null; try { temaGuardado = localStorage.getItem('tema'); } catch (e) {}
 aplicarTema(temaGuardado === 'dark' ? 'dark' : 'light');
-$('resumenEyebrow').textContent = fechaLarga(hoyISO());
 iniciar();
 </script>
 </body>
