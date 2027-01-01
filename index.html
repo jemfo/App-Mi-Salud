@@ -36,6 +36,7 @@
     --c-nutri: #1E8E3E;
     --c-gym: #C25E00;
     --c-perfil: #8944AB;
+    --c-stret: #00766C;
     --c-anal: #D70015;
     --red: #D70015;
 
@@ -71,6 +72,7 @@
     --c-nutri: #30D158;
     --c-gym: #FF9F0A;
     --c-perfil: #BF5AF2;
+    --c-stret: #40C8B8;
     --c-anal: #FF453A;
     --red: #FF453A;
 
@@ -430,8 +432,8 @@
   .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
   .cal-pie { text-align: center; margin: 10px 0 0; }
   .cal-ev.plan { background: color-mix(in srgb, var(--ev) 22%, transparent); color: var(--ev); }
-  .cal-tots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; padding: 0 2px; }
-  .cal-tot { background: var(--card-2); border-radius: 12px; padding: 8px 7px 7px; display: flex; flex-direction: column; gap: 1px; }
+  .cal-tots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; padding: 0 2px; }
+  .cal-tot { background: var(--card-2); border-radius: 12px; padding: 8px 5px 7px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .cal-tot .n { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ev); }
   .cal-tot b svg { width: 16px; height: 16px; color: var(--ev); }
   .cal-tot b { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -510,14 +512,19 @@
   .gym-modo button { flex: 1; min-height: 44px; padding: 0 4px; font-size: 22px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; }
   .gym-modo .sel { color: var(--accent); border-bottom-color: var(--accent); }
   #viewGym.hiit, #sesion.hiit { --c-gym: var(--c-perfil); --accent: var(--c-perfil); }
-  .hiit .gym-nota { text-align: center; margin-top: -4px; color: var(--muted); }
+  #viewGym.stret, #sesion.stret { --c-gym: var(--c-stret); --accent: var(--c-stret); }
+  .stret .gym-nota, .hiit .gym-nota { text-align: center; margin-top: -4px; color: var(--muted); }
   .hi-reloj { transition: transform .2s; }
   .descanso .hi-reloj.final { color: var(--red); transform: scale(1.3); }
   .espejo { transform: scaleX(-1); }
   .hi-mini { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
   .ses-sub.hi-lado { font-size: 18px; font-weight: 700; color: var(--c-gym); }
-  #sesion.hiit .btn-secondary.gym { background: var(--card); }
-  .gym-h .btn-primary { width: 50%; flex: none; min-height: 44px; padding: 8px; font-size: 16px; }
+  .st-grupo { padding: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .elong-btns.st-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-btns button { flex-direction: column; gap: 4px; padding: 10px 4px; min-width: 0; }
+  #sesion.stret .elong-dib.grande { max-width: 290px; }
+  #sesion.stret .btn-secondary.gym, #sesion.hiit .btn-secondary.gym { background: var(--card); }
+  .gym-h .btn-primary { width: auto; flex: none; min-height: 44px; padding: 8px 18px; font-size: 16px; }
   .gym-otro { display: flex; gap: 8px; margin-bottom: 10px; }
   .gym-otro button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: var(--radius-md); background: var(--card); font-size: 16px; font-weight: 700; }
   .gym-foco { margin: 0 2px 10px; text-align: center; font-size: 17px; font-weight: 700; color: var(--accent); }
@@ -819,7 +826,7 @@
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="section-h gym-h"><div class="gym-modo" id="gymModo" role="group" aria-label="Tipo de entrenamiento"><button data-modo="gym" class="sel" aria-pressed="true">Gym</button><button data-modo="hiit" aria-pressed="false">HIIT</button></div><button class="btn-primary" id="btnEmpezar">Empezar sesión</button></div>
+      <div class="section-h gym-h"><div class="gym-modo" id="gymModo" role="group" aria-label="Tipo de entrenamiento"><button data-modo="gym" class="sel" aria-pressed="true">Gym</button><button data-modo="hiit" aria-pressed="false">HIIT</button><button data-modo="stret" aria-pressed="false">Stret</button></div><button class="btn-primary" id="btnEmpezar" aria-label="Empezar sesión">Empezar</button></div>
       <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir rutina"></div>
       <p class="gym-foco" id="gymFoco" aria-live="polite"></p>
       <div class="gym-nota" id="gymNota"></div>
@@ -1060,12 +1067,12 @@ const CONFIGURADA = SUPABASE_URL.startsWith('https://');
 // Todas las consultas van al esquema `salud`.
 const sb = window.supabase.createClient(CONFIGURADA ? SUPABASE_URL : 'https://sin-configurar.supabase.co', CONFIGURADA ? SUPABASE_ANON_KEY : 'x', { db: { schema: 'salud' } });
 const BUCKET = 'salud-fotos';
-// Proyecto de Claude "Analizar Mi Salud": el botón solo lo abre; el análisis lo hace el chat sobre Supabase.
+// Proyecto de Claude "Analizar Nutrición": el botón solo lo abre; el análisis lo hace el chat sobre Supabase.
 const CLAUDE_URL = 'https://claude.ai/project/01a2a339-0afd-7351-89cf-b69279d4e34e';
 
 if (ENTORNO === 'test') document.body.classList.add('env-test');
 
-// Orden de los botones a pedido de Juan: desayuno al final, porque hace ayuno.
+// Orden de los botones a pedido de Juan: desayuno al final.
 const TIPOS = [
   { id: 'almuerzo', nombre: 'Almuerzo', corto: 'Alm', color: 'var(--t-almuerzo)' },
   { id: 'merienda', nombre: 'Merienda', corto: 'Mer', color: 'var(--t-merienda)' },
@@ -1972,7 +1979,7 @@ const EJ = {
     prep: 'Polea a la altura de la cara con la soga. Tomala con las palmas hacia abajo y da un paso atrás para tensar.',
     claves: ['Tirá la soga hacia la cara separando las manos', 'Codos altos, a la altura de los hombros', 'Juntá los omóplatos al final', 'Volvé lento'],
     errores: ['Codos bajos: se vuelve un remo', 'Tirar con el cuerpo hacia atrás', 'Usar demasiado peso'] },
-  // HIIT en casa: con cajón, colchoneta y mochila. img: animación en la carpeta hiit. Sin saltos y sin apoyar las rodillas (rodilla derecha operada).
+  // HIIT en casa: con cajón, colchoneta y mochila. img: animación en la carpeta hiit. Sin saltos y sin apoyar las rodillas.
   h_silla: { nombre: 'Sentadilla al cajón', img: 'sentadilla', musc: ['cuadriceps', 'gluteos'], tipo: 'hiit', equipo: 'corporal',
     prep: 'Cajón firme detrás tuyo, a una altura en que al sentarte la rodilla quede en 90° o menos. Si es bajo, sumá un almohadón. Pies al ancho de hombros, brazos al frente.',
     claves: ['Llevá la cadera atrás hasta rozar el cajón, sin dejarte caer', 'Rodillas en la línea de los pies', 'Subí empujando con todo el pie y apretando glúteos', 'Si la rodilla molesta, bajá menos'],
@@ -2122,7 +2129,7 @@ const MUSC_NOMBRE = { pecho: 'Pecho', hombros: 'Hombros', biceps: 'Bíceps', tri
 // Rutina (22/12/2026): basada en la del gimnasio de Juan. 3 días que rotan A → B → C.
 // Arranca con abdominales (son la entrada en calor: va caminando al gimnasio, 15 min).
 // principal: 4 series de 8 a 10 con 2 min de descanso. El resto: 3 de 10 a 12 con 75 s.
-// Rodilla derecha operada (osteotomía tibial valgizante): piernas sin pasar de 90° con peso, pesos moderados y sin dolor.
+// Piernas: sin pasar de 90° con peso, pesos moderados y sin dolor.
 // Al final de cada día va la elongación guiada (ELONGACION).
 const RUTINA = {
   A: { nombre: 'Día 1', foco: 'Pecho, tríceps y femorales', items: [
@@ -2138,7 +2145,7 @@ const RUTINA = {
 const ORDEN_DIAS = ['A', 'B', 'C'];
 
 const gym = { sesiones: [], series: [], dia: 'A', diaElegido: null, hiitDia: 'H1', hiitElegido: null, modo: 'gym' };
-try { if (localStorage.getItem('gymModo') === 'hiit') gym.modo = 'hiit'; } catch (e) {}
+try { const m = localStorage.getItem('gymModo'); if (['hiit', 'stret'].includes(m)) gym.modo = m; } catch (e) {}
 
 // Dosis de un ítem según la semana: series, rango de reps (o segundos/minutos) y descanso.
 function dosis(item) {
@@ -2206,14 +2213,17 @@ async function cargarGym() {
   gym.hiitDia = siguienteRutina(ultH && ultH.rutina_dia, 'hiit');
   gym.hiitPlan = gym.sesiones.find(x => x.tipo === 'hiit' && x.fecha === hoyISO() && x.planificada && !x.terminada) || null;
   if (gym.hiitPlan && HIIT[gym.hiitPlan.rutina_dia]) gym.hiitDia = gym.hiitPlan.rutina_dia;
+  gym.stretPlan = gym.sesiones.find(x => x.tipo === 'stret' && x.fecha === hoyISO() && x.planificada && !x.terminada) || null;
   renderGym();
 }
 
 function renderGym() {
   const hiit = gym.modo === 'hiit';
-  $('viewGym').classList.toggle('hiit', hiit);
+  $('viewGym').classList.toggle('hiit', hiit); $('viewGym').classList.toggle('stret', gym.modo === 'stret');
+  $('gymOtroDia').classList.toggle('hidden', gym.modo === 'stret');
   document.querySelectorAll('#gymModo button').forEach(b => { const on = b.dataset.modo === gym.modo; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
   if (hiit) { renderHiit(); return; }
+  if (gym.modo === 'stret') { renderStret(); return; }
   const hoy = hoyISO(), dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
   $('gymFoco').textContent = r.foco;
   $('gymLista').innerHTML = r.items.map((it, i) => {
@@ -2231,6 +2241,7 @@ function renderGym() {
 }
 $('gymLista').onclick = e => {
   if (e.target.closest('[data-elongar]')) { abrirElongacion(); return; }
+  const st = e.target.closest('[data-stret]'); if (st) { abrirFichaStret(Number(st.dataset.stret)); return; }
   const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
 };
 $('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym[gym.modo === 'hiit' ? 'hiitElegido' : 'diaElegido'] = b.dataset.dia; renderGym(); } };
@@ -2258,6 +2269,48 @@ const HIIT_CALOR = [
 const dibujoHiit = (img, n, izq) => `<img class="elong-dib grande${izq ? ' espejo' : ''}" src="hiit/${img}.webp" width="560" height="420" alt="Cómo se hace: ${n.toLowerCase()}">`;
 const miniHiit = img => `<img class="hi-mini" src="hiit/${img}_mini.webp" width="64" height="48" alt="">`;
 const HIIT_CALOR_SEG = 45, HIIT_PREP = 10, HIIT_PAUSA = 60, HIIT_ESTIRA = ['gluteos', 'femorales', 'flexor'];
+// ---------- Stret: rutina guiada de estiramientos ----------
+// Agrupados por posición (g), para no levantarse y acostarse a cada rato; inclinado penúltimo y paloma última (pedido de Juan).
+// El origen de cada uno está anotado en el contexto.
+// lado: se hace con los dos. izq: la figura muestra el lado izquierdo (el derecho va espejado).
+// solo: se hace de un solo lado. La paloma va en silla.
+const STRET = [
+  { g: 'Sentado en la colchoneta', n: 'Cuello de costado', src: 'stret/cuello1', lado: true, z: 'Costado del cuello', c: 'Sentado, llevá la oreja hacia el hombro y mirá apenas hacia arriba. La mano acompaña, no tira.' },
+  { g: 'Sentado en la colchoneta', n: 'Cuello y trapecio', src: 'stret/cuello2', lado: true, z: 'Nuca y trapecio', c: 'Llevá la cabeza en diagonal hacia adelante, como mirando la axila. El otro hombro queda abajo y relajado.' },
+  { g: 'Sentado en la colchoneta', n: 'Giro sentado', src: 'stret/giro', lado: true, z: 'Glúteo y espalda', c: 'Cruzá el pie por encima de la otra pierna y girá el torso hacia la rodilla doblada, con la espalda derecha.' },
+  { g: 'Sentado en la colchoneta', n: 'Abrazar la pierna', src: 'stret/abrazo', lado: true, z: 'Glúteo', c: 'Sentado, sostené la pierna con los dos brazos y acercala al pecho. Que no haga fuerza la rodilla.' },
+  { g: 'Sentado en la colchoneta', n: 'Planta del pie', src: 'stret/planta', lado: true, z: 'Planta del pie y talón', c: 'Sentado, apoyá el tobillo sobre la otra pierna y llevá los dedos del pie hacia vos con la mano, suave, hasta sentir la planta.' },
+  { g: 'Acostado', n: 'Rodilla cruzada', src: 'elongacion/lumbar', lado: true, izq: true, z: 'Glúteo y zona lumbar', c: 'Acostado, llevá la rodilla doblada hacia el otro lado con la mano. Los dos hombros quedan apoyados.' },
+  { g: 'Acostado', n: 'Figura 4', src: 'elongacion/gluteos', lado: true, z: 'Glúteo profundo', c: 'Acostado, cruzá el tobillo sobre la otra rodilla y acercá las piernas al pecho, sin forzar.' },
+  { g: 'Acostado', n: 'Femoral con cinta', src: 'elongacion/femorales', lado: true, z: 'Parte de atrás de la pierna', c: 'Acostado, cinta o toalla en el pie. Subí la pierna estirada y empujá el talón hacia el techo.' },
+  { g: 'Con la silla', n: 'Inclinado con apoyo', src: 'stret/silla', z: 'Espalda y femorales', c: 'Manos en la silla o el cajón, firme. Llevá la cola atrás con la espalda larga. A la mitad, alejá un poco los pies.' },
+  { g: 'Con la silla', n: 'Paloma en silla', src: 'stret/palomasilla', lado: true, z: 'Glúteo y cadera', c: 'Sentado en una silla firme, apoyá el tobillo sobre la otra rodilla e inclinate hacia adelante con la espalda recta. No empujes la rodilla con la mano.' },
+];
+const STRET_SEG = 45, STRET_CAMBIO = 8, STRET_GRUPO = 12;   // segundos para cambiar, y para cambiar de posición
+function pasosStret() {
+  const p = [];
+  STRET.forEach((x, i) => (x.lado ? ['Lado derecho', 'Lado izquierdo'] : [x.solo || '']).forEach((l, k) => {
+    p.push({ f: 'descanso', t: !p.length ? 'Preparate' : k ? 'Cambiá de lado' : STRET[i - 1].g !== x.g ? x.g : 'Cambiá de ejercicio',
+      seg: !p.length || (!k && STRET[i - 1].g !== x.g) ? STRET_GRUPO : STRET_CAMBIO },
+      { ...x, f: 'trabajo', t: `${i + 1} de ${STRET.length}`, seg: STRET_SEG, l, espejo: !!x.lado && (l === 'Lado izquierdo') !== !!x.izq });
+  }));
+  return p;
+}
+const dibujoStret = x => `<img class="elong-dib grande${x.espejo ? ' espejo' : ''}" src="${x.src}.webp" width="560" height="420" alt="Estiramiento: ${x.n.toLowerCase()}">`;
+function renderStret() {
+  $('gymFoco').textContent = 'Cuello, espalda, cadera y pies';
+  $('gymNota').textContent = `${STRET_SEG} s cada uno · unos ${minHiit(pasosStret())} min`;
+  $('gymLista').innerHTML = STRET.map((x, i) => `${i && STRET[i - 1].g === x.g ? '' : `<div class="st-grupo">${x.g}</div>`}<button class="ej-row" data-stret="${i}"><img class="hi-mini" src="${x.src}.webp" width="64" height="48" alt="">
+      <span class="t"><b>${x.n}</b><span>${x.z}${x.lado ? ' · cada lado' : x.solo ? ' · solo izquierda' : ''}</span></span><i data-lucide="chevron-right"></i></button>`).join('');
+  $('gymOtroDia').innerHTML = '';
+  lucide.createIcons();
+}
+function abrirFichaStret(i) {
+  const x = STRET[i];
+  $('fichaNombre').textContent = x.n;
+  $('fichaCuerpo').innerHTML = `${dibujoStret(x)}<p><b>${x.z}</b></p><p>${x.c}</p>${x.aviso ? `<p>${x.aviso}</p>` : ''}<p class="hint">Llegá hasta sentir tensión, nunca dolor, y respirá lento.</p>`;
+  $('fichaBg').classList.remove('hidden');
+}
 // Nivel según lo que contestó al cerrar cada sesión: Fácil sube, Difícil baja y 4 Justo seguidos suben.
 function nivelHiit() {
   let n = 1, justos = 0;
@@ -2377,6 +2430,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('btnEmpezar').onclick = async () => {
+  if (gym.modo === 'stret') { empezarStret(gym.stretPlan && gym.stretPlan.id); return; }
   if (gym.modo === 'hiit') { empezarHiit(gym.hiitElegido, gym.hiitPlan && gym.hiitPlan.id); return; }
   prepararAudio(); mantenerPantalla();
   const dia = gym.diaElegido || gym.dia;
@@ -2580,7 +2634,7 @@ function siguienteEjercicio() {
 
 // ---------- Elongación guiada al final (estilo Freeletics) ----------
 // Enfocada en el tren inferior: 9 de los 11 grupos son de piernas, cadera y lumbar. 40 s por grupo y por lado, con 5 s para acomodarse.
-// Adaptada a la rodilla derecha: sin rodillas en el piso, sin sentarse sobre los talones y sin forzar la flexión.
+// Sin rodillas en el piso, sin sentarse sobre los talones y sin forzar la flexión.
 // img: figura 3D propia en la carpeta elongacion, con la zona que se estira en naranja.
 const ELONGACION = [
   { n: 'Cuádriceps', img: 'cuadriceps', lado: true, c: 'Acostado de costado, tomá el pie de arriba y llevá el talón hacia la cola sin forzar. Si no llegás, usá una toalla.' },
@@ -2645,7 +2699,7 @@ function cerrarSesion() {
   pararTimer();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   ses.elongando = false; ses.hi = null;
-  $('sesion').classList.add('hidden'); $('sesion').classList.remove('hiit');
+  $('sesion').classList.add('hidden'); $('sesion').classList.remove('hiit', 'stret');
   soltarPantalla();
 }
 function inicioElongacion() {
@@ -2729,12 +2783,33 @@ function empezarHiit(dia, idPlan) {
   $('sesPaso').textContent = 'HIIT · ' + HIIT[d].nombre;
   avanzarHiit();
 }
+function empezarStret(idPlan) {
+  prepararAudio(); mantenerPantalla();
+  Object.assign(ses, { id: null, suelta: false, elongando: false, inicio: Date.now(), sensacion: 'justo',
+    hi: { stret: true, id: idPlan || crypto.randomUUID(), fecha: hoyISO(), pasos: pasosStret(), i: -1, hecho: 0, resta: null, cierre: false } });
+  $('sesion').classList.add('stret'); $('sesion').classList.remove('hidden');
+  $('sesPaso').textContent = 'Stret';
+  avanzarHiit();
+}
+// Saltar: durante el cambio saltea el que se está mostrando. Repetir: vuelve a empezar el actual o, durante el cambio, el que recién terminó.
+function saltarStret() {
+  const h = ses.hi;
+  if (h.pasos[h.i].f === 'descanso') { h.hecho += segPasoHiit(); h.i++; h.resta = h.pasos[h.i].seg; }
+  avanzarHiit();
+}
+function repetirStret() {
+  const h = ses.hi, atras = h.pasos[h.i].f === 'descanso' && h.i > 0 ? 2 : 1;
+  h.hecho += segPasoHiit(); h.i -= atras; h.resta = 0;
+  const x = h.pasos[h.i];
+  h.resta = x ? x.seg : null;
+  avanzarHiit();
+}
 function avanzarHiit() {
   const h = ses.hi;
   pararTimer(); h.hecho += segPasoHiit(); h.i++; h.resta = null;
   const x = h.pasos[h.i], sig = h.pasos[h.i + 1];
   if (!x) { cierreHiit(); return; }
-  if (vozHiit()) decir(x.f === 'descanso' ? `${x.t.replace(' · ', '. ')}. Sigue ${sig.n}${sig.l ? ', ' + sig.l : ''}` : x.cambio ? 'Cambiá de lado' : x.f === 'trabajo' ? 'Dale' : `${x.n}${x.l ? '. ' + x.l : ''}`);
+  if (vozHiit()) decir(h.stret && x.f === 'trabajo' ? 'Empezá' : x.f === 'descanso' ? `${x.t.replace(' · ', '. ')}. Sigue ${sig.n}${sig.l ? ', ' + sig.l : ''}` : x.cambio ? 'Cambiá de lado' : x.f === 'trabajo' ? 'Dale' : `${x.n}${x.l ? '. ' + x.l : ''}`);
   correrHiit(x.seg);
 }
 function correrHiit(seg) {
@@ -2745,7 +2820,7 @@ function correrHiit(seg) {
 // En los pasos cortos arranca en 5. En el estiramiento no va.
 function cuentaHiit(resta) {
   const x = ses.hi.pasos[ses.hi.i];
-  if (x.f === 'estira' || resta > (x.seg <= HIIT_PREP ? 5 : 10)) return;
+  if (x.f === 'estira' || resta > (x.seg <= STRET_GRUPO ? 5 : 10)) return;
   $('hiReloj').classList.add('final');
   resta <= 3 && vozHiit() ? decir(String(resta), true) : tic();
 }
@@ -2756,12 +2831,14 @@ function pasoHiit() {
   const m = desc ? sig : x;
   $('sesBarra').style.width = (h.i / h.pasos.length * 100) + '%';
   $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${x.t}</div><h2 class="ses-nombre">${desc ? 'Sigue: ' : ''}${m.n}</h2>${m.l ? `<div class="ses-sub hi-lado">${m.l}</div>` : ''}</div>
-    ${x.f === 'estira' ? dibujoElong(x, true) : dibujoHiit(m.ej ? EJ[m.ej].img : m.img, m.n, m.l === 'Lado izquierdo')}
+    ${h.stret ? dibujoStret(m) : x.f === 'estira' ? dibujoElong(x, true) : dibujoHiit(m.ej ? EJ[m.ej].img : m.img, m.n, m.l === 'Lado izquierdo')}
     <div class="descanso"><div class="reloj hi-reloj${desc || pausa ? ' prep' : ''}" id="hiReloj">${mmss(pausa ? h.resta : x.seg)}</div><p>${esc(desc ? EJ[m.ej] ? EJ[m.ej].prep : m.c : m.c)}</p></div>
-    <div class="elong-btns"><button class="btn-secondary gym" id="hiPausa"><i data-lucide="${pausa ? 'play' : 'pause'}"></i>${pausa ? 'Seguir' : 'Pausa'}</button>
-      <button class="btn-secondary gym" id="hiSaltar"><i data-lucide="skip-forward"></i>Siguiente</button></div>
+    <div class="elong-btns${h.stret ? ' st-btns' : ''}"><button class="btn-secondary gym" id="hiPausa"><i data-lucide="${pausa ? 'play' : 'pause'}"></i>${pausa ? 'Seguir' : h.stret ? 'Pausar' : 'Pausa'}</button>
+      <button class="btn-secondary gym" id="hiSaltar"><i data-lucide="skip-forward"></i>${h.stret ? 'Saltar' : 'Siguiente'}</button>
+      ${h.stret ? '<button class="btn-secondary gym" id="stRepetir"><i data-lucide="rotate-ccw"></i>Repetir</button>' : ''}</div>
     <div class="elong-btns"><button class="btn-secondary gym" id="hiVoz"><i data-lucide="${vozHiit() ? 'volume-2' : 'volume-x'}"></i>${vozHiit() ? 'Voz sí' : 'Voz no'}</button>
-      ${m.ej ? `<button class="btn-secondary gym" data-ficha="${m.ej}"><i data-lucide="info"></i>Técnica</button>` : ''}</div>`;
+      ${m.ej ? `<button class="btn-secondary gym" data-ficha="${m.ej}"><i data-lucide="info"></i>Técnica</button>` : ''}</div>
+    ${m.aviso ? `<p class="hint">${m.aviso}</p>` : ''}`;
   lucide.createIcons();
 }
 function pausarHiit() {
@@ -2780,10 +2857,10 @@ function cierreHiit() {
   pararTimer();
   h.cierre = true; h.min = Math.max(1, Math.round((h.hecho + segPasoHiit()) / 60)); ses.sensacion = 'justo';
   if (completa) { $('sesBarra').style.width = '100%'; if (vozHiit()) decir('Terminaste. Bien ahí.'); }
-  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">${completa ? '¡Bien ahí!' : '¿Terminás acá?'}</h2><div class="ses-sub">${HIIT[h.dia].nombre} · ${h.min} min${completa ? '' : ' hechos'}</div></div>
-    <div><div class="lbl-s">¿Cómo te resultó?</div>
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">${completa ? '¡Bien ahí!' : '¿Terminás acá?'}</h2><div class="ses-sub">${h.stret ? 'Stret' : HIIT[h.dia].nombre} · ${h.min} min${completa ? '' : ' hechos'}</div></div>
+    ${h.stret ? '' : `<div><div class="lbl-s">¿Cómo te resultó?</div>
     <div class="sensaciones"><button data-sens="facil">Fácil</button><button data-sens="justo" class="sel">Justo</button><button data-sens="dificil">Difícil</button></div>
-    <p class="hint" style="margin-top:8px">La próxima sesión se ajusta según tu respuesta.</p></div>
+    <p class="hint" style="margin-top:8px">La próxima sesión se ajusta según tu respuesta.</p></div>`}
     <button class="btn-gym" id="hiGuardar">Guardar sesión</button>
     ${completa ? '' : '<button class="btn-secondary gym" id="hiSeguir">Seguir entrenando</button>'}
     <button class="btn-secondary gym" id="hiDescartar">Salir sin guardar</button>`;
@@ -2791,8 +2868,8 @@ function cierreHiit() {
 async function guardarHiit() {
   const h = ses.hi, b = $('hiGuardar');
   b.disabled = true;
-  const { error } = await sb.from('sesiones').upsert({ id: h.id, fecha: h.fecha, tipo: 'hiit', rutina_dia: h.dia, duracion_min: h.min,
-    sensacion: ses.sensacion, terminada: true, planificada: false });
+  const { error } = await sb.from('sesiones').upsert({ id: h.id, fecha: h.fecha, tipo: h.stret ? 'stret' : 'hiit', rutina_dia: h.stret ? null : h.dia, duracion_min: h.min,
+    sensacion: h.stret ? null : ses.sensacion, terminada: true, planificada: false });
   if (error) { b.disabled = false; toast('Error al guardar: ' + error.message); return; }
   cerrarSesion(); gym.hiitElegido = null;
   toast('Sesión guardada');
@@ -2811,7 +2888,8 @@ function clickHiit(e) {
   const h = ses.hi, toco = s => e.target.closest(s);
   if (!h) return false;
   if (toco('#hiPausa')) { prepararAudio(); h.resta != null ? seguirHiit() : pausarHiit(); }
-  else if (toco('#hiSaltar')) { prepararAudio(); avanzarHiit(); }
+  else if (toco('#hiSaltar')) { prepararAudio(); h.stret ? saltarStret() : avanzarHiit(); }
+  else if (toco('#stRepetir')) { prepararAudio(); repetirStret(); }
   else if (toco('#hiVoz')) {
     try { localStorage.setItem('hiitVoz', vozHiit() ? '0' : '1'); } catch (err) {}
     if (!vozHiit() && 'speechSynthesis' in window) speechSynthesis.cancel();
@@ -2912,8 +2990,9 @@ function porcionesDia(comidas, enCurso, aviso) {
 const ACT = {
   gym:      { nombre: 'Gym',       corto: 'Gym',  color: 'var(--c-gym)',      icono: 'dumbbell' },
   hiit:     { nombre: 'HIIT',      corto: 'HIIT', color: 'var(--c-perfil)',   icono: 'timer' },
-  bici:     { nombre: 'Bici fija', corto: 'Bici', color: 'var(--t-merienda)', icono: 'bike' },
-  caminata: { nombre: 'Caminata',  corto: 'Cam',  color: 'var(--c-nutri)',    icono: 'footprints' },
+  stret:    { nombre: 'Stret',     corto: 'Str',  color: 'var(--c-stret)',    icono: 'person-standing' },
+  bici:     { nombre: 'Bici fija', breve: 'Bici', corto: 'Bici', color: 'var(--t-merienda)', icono: 'bike' },
+  caminata: { nombre: 'Caminata',  breve: 'Camin.', corto: 'Cam',  color: 'var(--c-nutri)',    icono: 'footprints' },
 };
 const cal = { mes: hoyISO().slice(0, 7), ses: [], desde: '', hasta: '', dia: null, tipo: 'gym', rutina: null, repetir: false, edit: null, anio: false, sesAnio: [] };
 // Feriados nacionales de Argentina (ley 27.399), calculados para cualquier año.
@@ -2992,7 +3071,7 @@ function renderCalendario() {
       <b>${titulo.charAt(0).toUpperCase() + titulo.slice(1)}</b>
       <div class="cal-h-r"><button class="cal-anio${cal.anio ? ' on' : ''}" data-calanio aria-pressed="${cal.anio}">Año</button>
       <button class="icon-btn" data-calmes="1" aria-label="Mes siguiente"><i data-lucide="chevron-right"></i></button></div></div>
-    <div class="cal-tots" aria-label="Hecho en ${cal.anio ? 'el año ' + y : 'el mes'}">${tots.map(x => `<div class="cal-tot" style="--ev:${x.a.color}"><span class="n">${x.a.nombre}</span>
+    <div class="cal-tots" aria-label="Hecho en ${cal.anio ? 'el año ' + y : 'el mes'}">${tots.map(x => `<div class="cal-tot" style="--ev:${x.a.color}"><span class="n">${x.a.breve || x.a.nombre}</span>
       <b>${x.n}<i data-lucide="${x.a.icono}"></i></b><small>${x.min ? fmtMin(x.min) : x.n === 1 ? 'vez' : 'veces'}${cal.anio ? ' en ' + y : ''}</small></div>`).join('')}</div>
     <div class="cal-g">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, k) => `<div class="cal-dow"${k === 6 ? ' style="color:var(--red)"' : ''}>${d}</div>`).join('')}${celdas}</div></div>`;
   lucide.createIcons();
@@ -3022,7 +3101,7 @@ function renderDiaAct() {
   if (cal.edit && !acts.some(x => x.id === cal.edit)) cal.edit = null;
   const puedeHacer = cal.dia <= hoyISO(), ed = !!cal.edit;
   // Bici o HIIT de hoy sin hacer: lleva Iniciar, y los minutos van debajo del nombre para que entre todo.
-  const ini = a => !a.terminada && ['bici', 'hiit'].includes(a.tipo) && a.fecha === hoyISO();
+  const ini = a => !a.terminada && ['bici', 'hiit', 'stret'].includes(a.tipo) && a.fecha === hoyISO();
   $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
       <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
         <span>${ACT[a.tipo].nombre}${!ini(a) && nombreRutina(a.rutina_dia) ? ' · ' + nombreRutina(a.rutina_dia) : ''}${a.terminada ? '' : `<small>${ini(a) ? [nombreRutina(a.rutina_dia), a.duracion_min && fmtMin(a.duracion_min)].filter(Boolean).join('<br>') : 'Programada'}</small>`}</span>
@@ -3247,6 +3326,7 @@ $('actLista').onclick = async e => {
   if (ini) { const a = cal.ses.find(x => x.id === ini.dataset.actini); if (!a) return;
     if (a.tipo === 'bici') { empezarBici(a.id, Number(a.duracion_min) || BICI_MIN); return; }
     cerrarDiaAct(); prepararAudio(); if (vozHiit()) decir(' ');   // el iPhone pide que la voz arranque con el toque
+    if (a.tipo === 'stret') { empezarStret(a.id); return; }
     // El nivel y la rutina que toca salen del historial, que carga Entrenamiento.
     await cargarGym(); empezarHiit(HIIT[a.rutina_dia] ? a.rutina_dia : gym.hiitDia, a.id); return; }
   // Hecha va dentro de la fila (a la izquierda de los minutos): se mira antes que editar.
