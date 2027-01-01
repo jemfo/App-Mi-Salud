@@ -430,11 +430,11 @@
   .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
   .cal-pie { text-align: center; margin: 10px 0 0; }
   .cal-ev.plan { background: color-mix(in srgb, var(--ev) 22%, transparent); color: var(--ev); }
-  .cal-tots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; padding: 0 2px; }
-  .cal-tot { background: var(--card-2); border-radius: 12px; padding: 8px 8px 7px; display: flex; flex-direction: column; gap: 1px; }
+  .cal-tots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; padding: 0 2px; }
+  .cal-tot { background: var(--card-2); border-radius: 12px; padding: 8px 7px 7px; display: flex; flex-direction: column; gap: 1px; }
   .cal-tot .n { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ev); }
-  .cal-tot .n svg { width: 14px; height: 14px; }
-  .cal-tot b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cal-tot b svg { width: 16px; height: 16px; color: var(--ev); }
+  .cal-tot b { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .cal-tot small { color: var(--muted); font-size: 12px; min-height: 15px; }
   .act-fila { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--border); font-size: 16px; }
   .act-fila:last-child { border-bottom: 0; }
@@ -495,6 +495,7 @@
 
   .ej-list { padding: 0 16px; margin-bottom: 10px; }
   .ej-row { display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; text-align: left; border-bottom: 1px solid var(--border); }
+  div.ej-row { padding: 1px 6px; }
   .ej-row:last-child { border-bottom: 0; }
   .ej-row .n { width: 26px; height: 26px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
   .ej-row .t { flex: 1; min-width: 0; padding: 8px 0; }
@@ -504,8 +505,19 @@
   .ej-row > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
   .gym-nota { color: var(--accent); font-size: 14px; font-weight: 600; margin: 10px 2px 12px; min-height: 1px; }
   .gym-nota:empty { display: none; }
-  .gym-h { align-items: center; margin-right: 0; }
-  .gym-h .btn-primary { width: 50%; min-height: 44px; padding: 8px; font-size: 16px; }
+  .gym-h { align-items: center; margin-right: 0; gap: 8px; }
+  .gym-modo { display: flex; gap: 4px; flex: 1; min-width: 0; margin-left: -6px; }
+  .gym-modo button { flex: 1; min-height: 44px; padding: 0 4px; font-size: 22px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; }
+  .gym-modo .sel { color: var(--accent); border-bottom-color: var(--accent); }
+  #viewGym.hiit, #sesion.hiit { --c-gym: var(--c-perfil); --accent: var(--c-perfil); }
+  .hiit .gym-nota { text-align: center; margin-top: -4px; color: var(--muted); }
+  .hi-reloj { transition: transform .2s; }
+  .descanso .hi-reloj.final { color: var(--red); transform: scale(1.3); }
+  .espejo { transform: scaleX(-1); }
+  .hi-mini { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
+  .ses-sub.hi-lado { font-size: 18px; font-weight: 700; color: var(--c-gym); }
+  #sesion.hiit .btn-secondary.gym { background: var(--card); }
+  .gym-h .btn-primary { width: 50%; flex: none; min-height: 44px; padding: 8px; font-size: 16px; }
   .gym-otro { display: flex; gap: 8px; margin-bottom: 10px; }
   .gym-otro button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: var(--radius-md); background: var(--card); font-size: 16px; font-weight: 700; }
   .gym-foco { margin: 0 2px 10px; text-align: center; font-size: 17px; font-weight: 700; color: var(--accent); }
@@ -536,7 +548,7 @@
   .sesion .back-btn { color: var(--c-gym); }
   .ses-barra { height: 4px; background: var(--card-2); max-width: 448px; width: calc(100% - 32px); margin: 0 auto; border-radius: 2px; overflow: hidden; }
   .ses-barra i { display: block; height: 100%; background: var(--c-gym); width: 0; }
-  .ses-cuerpo { flex: 1; overflow-y: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .ses-cuerpo { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .ses-nombre { font-size: 30px; font-weight: 800; margin: 0; line-height: 1.1; }
   .ses-sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
   .ses-hechas { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -807,8 +819,8 @@
           <button class="icon-btn reload-btn" aria-label="Recargar la app"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div class="section-h gym-h"><h2>Gym</h2><button class="btn-primary" id="btnEmpezar">Empezar sesión</button></div>
-      <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir otro día"></div>
+      <div class="section-h gym-h"><div class="gym-modo" id="gymModo" role="group" aria-label="Tipo de entrenamiento"><button data-modo="gym" class="sel" aria-pressed="true">Gym</button><button data-modo="hiit" aria-pressed="false">HIIT</button></div><button class="btn-primary" id="btnEmpezar">Empezar sesión</button></div>
+      <div class="gym-otro" id="gymOtroDia" role="group" aria-label="Elegir rutina"></div>
       <p class="gym-foco" id="gymFoco" aria-live="polite"></p>
       <div class="gym-nota" id="gymNota"></div>
       <div class="card ej-list" id="gymLista"></div>
@@ -1936,7 +1948,7 @@ const EJ = {
     prep: 'De pie, una mancuerna liviana en cada mano al costado del cuerpo, rodillas apenas flexionadas.',
     claves: ['Codos apenas flexionados y fijos', 'Subí hacia los costados hasta la altura de los hombros', 'Bajá lento, en 2 o 3 segundos', 'Hombros lejos de las orejas'],
     errores: ['Balancear el cuerpo para subir', 'Subir por encima de los hombros', 'Usar demasiado peso'] },
-  plancha: { nombre: 'Plancha', musc: ['abdomen', 'oblicuos'], tipo: 'seg', equipo: 'corporal',
+  plancha: { nombre: 'Plancha', img: 'plancha', musc: ['abdomen', 'oblicuos'], tipo: 'seg', equipo: 'corporal',
     prep: 'En el piso o una colchoneta, apoyado en antebrazos y puntas de pie.',
     claves: ['Codos justo debajo de los hombros', 'Cuerpo en línea recta de la cabeza a los talones', 'Apretá abdomen y glúteos', 'Respirá normal, sin contener el aire'],
     errores: ['Cadera caída hacia el piso', 'Cola muy arriba', 'Levantar la cabeza para mirar al frente'] },
@@ -1960,7 +1972,52 @@ const EJ = {
     prep: 'Polea a la altura de la cara con la soga. Tomala con las palmas hacia abajo y da un paso atrás para tensar.',
     claves: ['Tirá la soga hacia la cara separando las manos', 'Codos altos, a la altura de los hombros', 'Juntá los omóplatos al final', 'Volvé lento'],
     errores: ['Codos bajos: se vuelve un remo', 'Tirar con el cuerpo hacia atrás', 'Usar demasiado peso'] },
-  dead_bug: { nombre: 'Dead bug', musc: ['abdomen'], tipo: 'reps', equipo: 'corporal', lado: true,
+  // HIIT en casa: con cajón, colchoneta y mochila. img: animación en la carpeta hiit. Sin saltos y sin apoyar las rodillas (rodilla derecha operada).
+  h_silla: { nombre: 'Sentadilla al cajón', img: 'sentadilla', musc: ['cuadriceps', 'gluteos'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Cajón firme detrás tuyo, a una altura en que al sentarte la rodilla quede en 90° o menos. Si es bajo, sumá un almohadón. Pies al ancho de hombros, brazos al frente.',
+    claves: ['Llevá la cadera atrás hasta rozar el cajón, sin dejarte caer', 'Rodillas en la línea de los pies', 'Subí empujando con todo el pie y apretando glúteos', 'Si la rodilla molesta, bajá menos'],
+    errores: ['Sentarte de golpe', 'Rodillas hacia adentro', 'Seguir con dolor en la rodilla'] },
+  h_flexion: { nombre: 'Flexiones en el cajón', img: 'flexion', musc: ['pecho', 'triceps', 'hombros'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Cajón contra la pared, para que no se corra. Manos en el borde, un poco más abiertas que los hombros. Pies atrás y cuerpo en línea recta.',
+    claves: ['Bajá el pecho hacia el cajón, codos a 45°', 'Apretá abdomen y glúteos', 'Empujá hasta estirar los brazos', 'Más fácil: manos en la pared. Más difícil: manos en el piso'],
+    errores: ['Hundir la cadera', 'Codos abiertos a 90°', 'Que el cajón se mueva'] },
+  h_puente: { nombre: 'Puente de glúteos', img: 'puente', musc: ['gluteos', 'isquios'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Acostado boca arriba, rodillas dobladas y pies apoyados cerca de la cola, al ancho de la cadera.',
+    claves: ['Empujá con los talones y subí la cadera', 'Arriba, apretá glúteos un segundo', 'Cuerpo en línea de hombros a rodillas', 'Bajá lento'],
+    errores: ['Arquear la zona lumbar', 'Empujar con la punta de los pies', 'Subir y bajar rápido'] },
+  h_remo: { nombre: 'Remo con mochila', img: 'remo', musc: ['dorsales', 'espalda_alta', 'biceps'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Mochila cerrada, con libros o botellas. De pie, rodillas apenas flojas, torso inclinado con la espalda recta. Tomala con las dos manos.',
+    claves: ['Llevá la mochila hacia el ombligo', 'Codos pegados al cuerpo', 'Juntá los omóplatos arriba', 'Bajá lento'],
+    errores: ['Redondear la espalda', 'Subir con impulso', 'Cargarla de más'] },
+  h_puente1: { nombre: 'Puente a una pierna', img: 'puente1', musc: ['gluteos', 'isquios'], tipo: 'hiit', equipo: 'corporal', lado: true,
+    prep: 'Como el puente de glúteos, pero con una pierna en el aire, estirada o doblada. Cambiás de pierna a la mitad.',
+    claves: ['Empujá con el talón apoyado', 'Cadera pareja, sin que caiga de un lado', 'Subí, sostené un segundo y bajá lento', 'Si la rodilla derecha molesta, hacelo con los dos pies'],
+    errores: ['Girar la cadera', 'Arquear la zona lumbar', 'Seguir con dolor en la rodilla'] },
+  h_flexlenta: { nombre: 'Flexiones lentas en el cajón', img: 'flexion', musc: ['pecho', 'triceps', 'hombros'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Igual que las flexiones en el cajón: apoyo firme contra la pared y cuerpo en línea recta.',
+    claves: ['Bajá contando hasta 3', 'Frená un segundo abajo', 'Subí normal', 'Abdomen apretado todo el tiempo'],
+    errores: ['Apurar la bajada', 'Hundir la cadera', 'Contener la respiración'] },
+  h_nado: { nombre: 'Nado boca abajo', img: 'nado', musc: ['lumbares', 'gluteos', 'espalda_alta'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Acostado boca abajo, brazos estirados adelante. Si la rodilla molesta contra el piso, poné una toalla doblada.',
+    claves: ['Subí un brazo y la pierna contraria, apenas del piso', 'Cambiá de lado sin parar', 'Mirá al piso, cuello largo', 'Movimiento corto y controlado'],
+    errores: ['Levantar la cabeza', 'Subir demasiado', 'Hacerlo a los tirones'] },
+  h_muerto: { nombre: 'Peso muerto con mochila', img: 'muerto', musc: ['isquios', 'gluteos', 'lumbares'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'Mochila cerrada, con libros o botellas. De pie, pies al ancho de la cadera, mochila colgando delante de las piernas.',
+    claves: ['Llevá la cola hacia atrás con la espalda recta', 'Rodillas apenas flojas, sin doblarlas más', 'Bajá la mochila cerca de las piernas, hasta donde la espalda siga recta', 'Subí apretando glúteos'],
+    errores: ['Redondear la espalda', 'Hacer una sentadilla', 'Alejar la mochila del cuerpo'] },
+  h_press: { nombre: 'Press de hombros con mochila', img: 'press', musc: ['hombros', 'triceps'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'De pie, pies firmes. Mochila contra el pecho, tomada de los costados con las dos manos.',
+    claves: ['Empujá la mochila hacia arriba hasta estirar los brazos', 'Apretá abdomen y glúteos', 'Bajá lento hasta el pecho', 'Soltá el aire al subir'],
+    errores: ['Arquear la zona lumbar', 'Ayudarte con las piernas', 'Cargarla de más'] },
+  h_lateral: { nombre: 'Elevación lateral de pierna', img: 'lateral', musc: ['gluteos'], tipo: 'hiit', equipo: 'corporal', lado: true,
+    prep: 'Acostado de costado, cabeza sobre el brazo, pierna de abajo doblada y la de arriba estirada. Trabaja la pierna de arriba. Cambiás de lado a la mitad.',
+    claves: ['Subí la pierna estirada sin girar la cadera', 'Punta del pie hacia adelante', 'Bajá lento, sin apoyar del todo', 'Cuerpo en línea recta'],
+    errores: ['Tirar el cuerpo hacia atrás', 'Subir con impulso', 'Girar el pie hacia el techo'] },
+  h_burpee: { nombre: 'Burpee al cajón, sin salto', img: 'burpee', musc: ['pecho', 'cuadriceps', 'gluteos', 'abdomen', 'hombros'], tipo: 'hiit', equipo: 'corporal',
+    prep: 'De pie frente al cajón, apoyado contra la pared para que no se corra. Hacelo a tu ritmo, cuidando la técnica.',
+    claves: ['Llevá la cadera atrás y apoyá las manos en el cajón', 'Un pie atrás y después el otro, hasta quedar en plancha', 'Volvé con un pie por vez', 'Parate y estirá los brazos arriba, sin saltar'],
+    errores: ['Hundir la cadera en la plancha', 'Doblar mucho las rodillas para llegar al cajón', 'Ir rápido y perder la técnica'] },
+  dead_bug: { nombre: 'Bicho muerto', img: 'bicho', musc: ['abdomen'], tipo: 'reps', equipo: 'corporal', lado: true,
     prep: 'Acostado boca arriba, brazos estirados hacia el techo y rodillas dobladas a 90°, arriba de la cadera.',
     claves: ['Espalda baja pegada al piso todo el tiempo', 'Estirá un brazo hacia atrás y la pierna contraria hacia adelante', 'Volvé al centro y cambiá de lado', 'Movete lento, soltando el aire al estirar'],
     errores: ['Arquear la zona lumbar', 'Hacerlo rápido', 'Contener la respiración'] },
@@ -2080,7 +2137,8 @@ const RUTINA = {
 };
 const ORDEN_DIAS = ['A', 'B', 'C'];
 
-const gym = { sesiones: [], series: [], dia: 'A', diaElegido: null };
+const gym = { sesiones: [], series: [], dia: 'A', diaElegido: null, hiitDia: 'H1', hiitElegido: null, modo: 'gym' };
+try { if (localStorage.getItem('gymModo') === 'hiit') gym.modo = 'hiit'; } catch (e) {}
 
 // Dosis de un ítem según la semana: series, rango de reps (o segundos/minutos) y descanso.
 function dosis(item) {
@@ -2123,7 +2181,10 @@ function sugerencia(item) {
 }
 function fmtPeso(n) { return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 }); }
 
-const siguienteRutina = d => ORDEN_DIAS.includes(d) ? ORDEN_DIAS[(ORDEN_DIAS.indexOf(d) + 1) % ORDEN_DIAS.length] : 'A';
+// Rutinas de cada tipo de entrenamiento, y la que sigue en la rotación.
+const RUTINAS = { get gym() { return RUTINA; }, get hiit() { return HIIT; } };
+const siguienteRutina = (d, tipo = 'gym') => { const o = Object.keys(RUTINAS[tipo]); return o[(o.indexOf(d) + 1) % o.length]; };
+const nombreRutina = d => (RUTINA[d] || HIIT[d] || {}).nombre || '';
 async function cargarGym() {
   const desde = sumarDias(hoyISO(), -120);
   const [s, r] = await Promise.all([
@@ -2140,10 +2201,19 @@ async function cargarGym() {
   // Si para hoy hay un gym programado con rutina elegida, manda esa.
   gym.planHoy = gym.sesiones.find(x => x.tipo === 'gym' && x.fecha === hoyISO() && x.planificada && !x.terminada) || null;
   if (gym.planHoy && ORDEN_DIAS.includes(gym.planHoy.rutina_dia)) gym.dia = gym.planHoy.rutina_dia;
+  // Lo mismo para HIIT.
+  const ultH = gym.sesiones.find(x => x.tipo === 'hiit' && x.terminada && HIIT[x.rutina_dia]);
+  gym.hiitDia = siguienteRutina(ultH && ultH.rutina_dia, 'hiit');
+  gym.hiitPlan = gym.sesiones.find(x => x.tipo === 'hiit' && x.fecha === hoyISO() && x.planificada && !x.terminada) || null;
+  if (gym.hiitPlan && HIIT[gym.hiitPlan.rutina_dia]) gym.hiitDia = gym.hiitPlan.rutina_dia;
   renderGym();
 }
 
 function renderGym() {
+  const hiit = gym.modo === 'hiit';
+  $('viewGym').classList.toggle('hiit', hiit);
+  document.querySelectorAll('#gymModo button').forEach(b => { const on = b.dataset.modo === gym.modo; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+  if (hiit) { renderHiit(); return; }
   const hoy = hoyISO(), dia = gym.diaElegido || gym.dia, r = RUTINA[dia];
   $('gymFoco').textContent = r.foco;
   $('gymLista').innerHTML = r.items.map((it, i) => {
@@ -2163,7 +2233,73 @@ $('gymLista').onclick = e => {
   if (e.target.closest('[data-elongar]')) { abrirElongacion(); return; }
   const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha);
 };
-$('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym.diaElegido = b.dataset.dia; renderGym(); } };
+$('gymOtroDia').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) { gym[gym.modo === 'hiit' ? 'hiitElegido' : 'diaElegido'] = b.dataset.dia; renderGym(); } };
+$('gymModo').onclick = e => {
+  const b = e.target.closest('[data-modo]'); if (!b) return;
+  gym.modo = b.dataset.modo;
+  try { localStorage.setItem('gymModo', gym.modo); } catch (err) {}
+  renderGym();
+};
+
+// ---------- HIIT: rutinas cortas en casa con el peso del cuerpo ----------
+const HIIT = {
+  H1: { nombre: 'Día 1', foco: 'Piernas, pecho y espalda', items: ['h_silla', 'h_flexion', 'h_puente', 'h_remo', 'h_burpee'] },
+  H2: { nombre: 'Día 2', foco: 'Glúteos, pecho y abdomen', items: ['h_puente1', 'h_flexlenta', 'h_nado', 'h_burpee', 'dead_bug'] },
+  H3: { nombre: 'Día 3', foco: 'Femorales, hombros y abdomen', items: ['h_muerto', 'h_press', 'h_lateral', 'plancha', 'h_burpee'] },
+};
+// Niveles: segundos de trabajo, segundos para cambiar y vueltas. Arranca en el 1.
+const HIIT_NIVEL = [{ t: 30, d: 30, v: 3 }, { t: 40, d: 20, v: 3 }, { t: 40, d: 20, v: 4 }, { t: 45, d: 15, v: 4 }];
+const HIIT_CALOR = [
+  { n: 'Marcha en el lugar', img: 'marcha', c: 'Caminá en el lugar moviendo los brazos, a ritmo cómodo.' },
+  { n: 'Círculos de brazos', img: 'brazos', c: 'Brazos abiertos, círculos amplios. Cambiá de sentido a la mitad.' },
+  { n: 'Giros de torso', img: 'giros', c: 'De pie, pies quietos, girá el torso de un lado al otro, suave.' },
+  { n: 'Bisagra de cadera', img: 'bisagra', c: 'Manos en la cadera. Llevá la cola hacia atrás con la espalda recta y volvé apretando glúteos.' } ];
+// Animación del ejercicio. En los de un lado, el izquierdo se ve espejado.
+const dibujoHiit = (img, n, izq) => `<img class="elong-dib grande${izq ? ' espejo' : ''}" src="hiit/${img}.webp" width="560" height="420" alt="Cómo se hace: ${n.toLowerCase()}">`;
+const miniHiit = img => `<img class="hi-mini" src="hiit/${img}_mini.webp" width="64" height="48" alt="">`;
+const HIIT_CALOR_SEG = 45, HIIT_PREP = 10, HIIT_PAUSA = 60, HIIT_ESTIRA = ['gluteos', 'femorales', 'flexor'];
+// Nivel según lo que contestó al cerrar cada sesión: Fácil sube, Difícil baja y 4 Justo seguidos suben.
+function nivelHiit() {
+  let n = 1, justos = 0;
+  gym.sesiones.filter(x => x.tipo === 'hiit' && x.terminada && x.sensacion).reverse().forEach(x => {
+    if (x.sensacion === 'justo') { if (++justos < 4) return; }
+    justos = 0;
+    n = Math.min(HIIT_NIVEL.length - 1, Math.max(0, n + (x.sensacion === 'dificil' ? -1 : 1)));
+  });
+  return HIIT_NIVEL[n];
+}
+// La sesión completa como lista de pasos con su duración.
+function pasosHiit(dia, nv) {
+  const items = HIIT[dia].items, p = HIIT_CALOR.map(x => ({ f: 'calor', t: 'Entrada en calor', seg: HIIT_CALOR_SEG, ...x }));
+  p.push({ f: 'descanso', t: 'Preparate', seg: HIIT_PREP });
+  for (let v = 1; v <= nv.v; v++) {
+    items.forEach((ej, i) => {
+      const e = EJ[ej], paso = { f: 'trabajo', t: `Vuelta ${v} de ${nv.v} · ${i + 1} de ${items.length}`, ej, v, n: e.nombre, c: e.claves[0] };
+      if (e.lado && ej !== 'dead_bug') p.push({ ...paso, seg: Math.ceil(nv.t / 2), l: 'Lado derecho' }, { ...paso, seg: Math.floor(nv.t / 2), l: 'Lado izquierdo', cambio: true });
+      else p.push({ ...paso, seg: nv.t });
+      if (i < items.length - 1) p.push({ f: 'descanso', t: 'Cambiá de ejercicio', seg: nv.d });
+    });
+    if (v < nv.v) p.push({ f: 'descanso', t: `Vuelta ${v} lista · Descanso`, seg: HIIT_PAUSA });
+  }
+  ELONGACION.filter(x => HIIT_ESTIRA.includes(x.img)).forEach(x => ['Lado derecho', 'Lado izquierdo'].forEach(l =>
+    p.push({ f: 'estira', t: 'Estiramiento', seg: ELONG_SEG, n: x.n, c: x.c, img: x.img, l })));
+  return p;
+}
+const minHiit = pasos => Math.round(pasos.reduce((a, x) => a + x.seg, 0) / 60);
+
+function renderHiit() {
+  const dia = gym.hiitElegido || gym.hiitDia, r = HIIT[dia], nv = nivelHiit();
+  $('gymFoco').textContent = r.foco;
+  const fila = (n, b, s) => `<div class="ej-row">${n}<span class="t"><b>${b}</b><span>${s}</span></span></div>`;
+  $('gymLista').innerHTML = fila(miniHiit('marcha'), 'Entrada en calor', `${HIIT_CALOR.length} movimientos · ${Math.round(HIIT_CALOR.length * HIIT_CALOR_SEG / 60)} min`) +
+    r.items.map((ej, i) => `<button class="ej-row" data-ficha="${ej}">${miniHiit(EJ[ej].img)}
+      <span class="t"><b>${EJ[ej].nombre}</b><span>${nv.v} × ${nv.t} s</span></span><i data-lucide="chevron-right"></i></button>`).join('') +
+    fila('<img class="hi-mini" src="elongacion/gluteos.webp" width="64" height="48" alt="">', 'Estiramiento', `Glúteos, femorales y cadera · ${Math.round(HIIT_ESTIRA.length * 2 * ELONG_SEG / 60)} min`);
+  $('gymNota').textContent = `${nv.v} vueltas · a tu ritmo · unos ${minHiit(pasosHiit(dia, nv))} min`;
+  $('gymOtroDia').innerHTML = Object.keys(HIIT).map(d => `<button data-dia="${d}" class="${d === dia ? 'sel' : ''}" aria-pressed="${d === dia}">${HIIT[d].nombre}</button>`).join('');
+  lucide.createIcons();
+}
+
 
 // ---------- Ficha del ejercicio ----------
 // Mapa de músculos simple: frente (izquierda) y espalda (derecha).
@@ -2207,14 +2343,14 @@ function abrirFicha(id) {
   const e = EJ[id];
   $('fichaNombre').textContent = e.nombre;
   const video = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.nombre.replace(/^.*?: /, '') + ' técnica correcta');
-  $('fichaCuerpo').innerHTML = `
+  $('fichaCuerpo').innerHTML = `${e.img ? dibujoHiit(e.img, e.nombre) : ''}
     <div class="ficha-musc">${svgCuerpo(e.musc)}<p><b>Trabaja</b>${e.musc.map(m => MUSC_NOMBRE[m]).join(', ')}</p></div>
     ${htmlTecnica(id)}
     <div class="ficha-acc">
       <button class="chip-btn" data-leer="${id}"><i data-lucide="volume-2"></i>Escuchar técnica</button>
       <a class="chip-btn" href="${video}" target="_blank" rel="noopener"><i data-lucide="play-circle"></i>Ver videos</a>
     </div>
-    <label class="voz-auto"><input type="checkbox" data-vozauto="${id}" ${vozAuto(id) ? 'checked' : ''}>Leerla en voz al empezar este ejercicio</label>`;
+    ${e.tipo === 'hiit' || gym.modo === 'hiit' ? '' : `<label class="voz-auto"><input type="checkbox" data-vozauto="${id}" ${vozAuto(id) ? 'checked' : ''}>Leerla en voz al empezar este ejercicio</label>`}`;
   $('fichaBg').classList.remove('hidden');
   lucide.createIcons();
 }
@@ -2241,6 +2377,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('btnEmpezar').onclick = async () => {
+  if (gym.modo === 'hiit') { empezarHiit(gym.hiitElegido, gym.hiitPlan && gym.hiitPlan.id); return; }
   prepararAudio(); mantenerPantalla();
   const dia = gym.diaElegido || gym.dia;
   $('btnEmpezar').disabled = true;
@@ -2312,7 +2449,7 @@ function leerSteppers() {
 }
 
 $('sesCuerpo').addEventListener('click', async e => {
-  if (clickBici(e) || clickElongacion(e) || ses.elongando || ses.suelta) return;
+  if (clickHiit(e) || clickBici(e) || clickElongacion(e) || ses.elongando || ses.suelta) return;
   const it = ses.items[ses.idx], ej = EJ[it.ej], d = dosis(it);
   const leer = e.target.closest('[data-leer]'); if (leer) { leerTecnica(leer.dataset.leer); return; }
   const fic = e.target.closest('[data-ficha]'); if (fic) { abrirFicha(fic.dataset.ficha); return; }
@@ -2384,12 +2521,15 @@ function mostrarDescanso(segundos) {
   iniciarTimer(segundos, 'sesReloj', () => { sonar(); renderEjercicio(); });
 }
 
-function iniciarTimer(segundos, idReloj, alTerminar) {
+// cadaSeg (opcional): se llama una vez por segundo con lo que falta.
+function iniciarTimer(segundos, idReloj, alTerminar, cadaSeg) {
   pararTimer();
+  let ultimo = null;
   ses.fin = Date.now() + segundos * 1000;
   const tick = () => {
     const resta = Math.max(0, Math.round((ses.fin - Date.now()) / 1000));
     const el = $(idReloj); if (el) el.textContent = Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0');
+    if (cadaSeg && resta > 0 && resta !== ultimo) { ultimo = resta; cadaSeg(resta); }
     if (resta <= 0) { pararTimer(); alTerminar(); }
   };
   tick();
@@ -2417,6 +2557,17 @@ function sonar(largo) {
       o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
     });
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (e) {}
+}
+
+// Tic corto de la cuenta regresiva.
+function tic() {
+  try {
+    prepararAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 620; g.gain.value = 0.2;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.06);
   } catch (e) {}
 }
 
@@ -2493,8 +2644,8 @@ function abrirElongacion() {
 function cerrarSesion() {
   pararTimer();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  ses.elongando = false;
-  $('sesion').classList.add('hidden');
+  ses.elongando = false; ses.hi = null;
+  $('sesion').classList.add('hidden'); $('sesion').classList.remove('hiit');
   soltarPantalla();
 }
 function inicioElongacion() {
@@ -2538,11 +2689,12 @@ function avanzarElongacion() {
   anunciar(el.pasos[el.i]);
   correrElongacion(ELONG_PREP);
 }
-function anunciar(x) {
+function anunciar(x) { decir(`${x.n}. ${x.l}`); }
+function decir(texto, numero) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(`${x.n}. ${x.l}`);
-  u.lang = 'es-AR';
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-AR'; if (numero) u.rate = 1.3;
   const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('es')); if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
@@ -2563,6 +2715,114 @@ function clickElongacion(e) {
     return true;
   }
   return false;
+}
+
+// ---------- Sesión guiada de HIIT ----------
+// Se guarda al final (o al salir, si ya hizo algo de trabajo). Con una programada para hoy usa ese registro.
+const vozHiit = () => { try { return localStorage.getItem('hiitVoz') !== '0'; } catch (e) { return true; } };
+function empezarHiit(dia, idPlan) {
+  prepararAudio(); mantenerPantalla();
+  const d = dia || gym.hiitDia;
+  Object.assign(ses, { id: null, suelta: false, elongando: false, inicio: Date.now(), sensacion: 'justo',
+    hi: { dia: d, id: idPlan || crypto.randomUUID(), fecha: hoyISO(), pasos: pasosHiit(d, nivelHiit()), i: -1, hecho: 0, resta: null, cierre: false } });
+  $('sesion').classList.add('hiit'); $('sesion').classList.remove('hidden');
+  $('sesPaso').textContent = 'HIIT · ' + HIIT[d].nombre;
+  avanzarHiit();
+}
+function avanzarHiit() {
+  const h = ses.hi;
+  pararTimer(); h.hecho += segPasoHiit(); h.i++; h.resta = null;
+  const x = h.pasos[h.i], sig = h.pasos[h.i + 1];
+  if (!x) { cierreHiit(); return; }
+  if (vozHiit()) decir(x.f === 'descanso' ? `${x.t.replace(' · ', '. ')}. Sigue ${sig.n}${sig.l ? ', ' + sig.l : ''}` : x.cambio ? 'Cambiá de lado' : x.f === 'trabajo' ? 'Dale' : `${x.n}${x.l ? '. ' + x.l : ''}`);
+  correrHiit(x.seg);
+}
+function correrHiit(seg) {
+  pasoHiit();
+  iniciarTimer(seg, 'hiReloj', () => { sonar(ses.hi.pasos[ses.hi.i].f === 'trabajo'); avanzarHiit(); }, cuentaHiit);
+}
+// Cuenta regresiva de los últimos 10 segundos: en grande, con un tic por segundo y la voz en 3, 2, 1.
+// En los pasos cortos arranca en 5. En el estiramiento no va.
+function cuentaHiit(resta) {
+  const x = ses.hi.pasos[ses.hi.i];
+  if (x.f === 'estira' || resta > (x.seg <= HIIT_PREP ? 5 : 10)) return;
+  $('hiReloj').classList.add('final');
+  resta <= 3 && vozHiit() ? decir(String(resta), true) : tic();
+}
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function pasoHiit() {
+  const h = ses.hi, x = h.pasos[h.i], sig = h.pasos[h.i + 1], desc = x.f === 'descanso', pausa = h.resta != null;
+  // En el descanso se muestra el ejercicio que viene, para ir acomodándose.
+  const m = desc ? sig : x;
+  $('sesBarra').style.width = (h.i / h.pasos.length * 100) + '%';
+  $('sesCuerpo').innerHTML = `<div><div class="lbl-s">${x.t}</div><h2 class="ses-nombre">${desc ? 'Sigue: ' : ''}${m.n}</h2>${m.l ? `<div class="ses-sub hi-lado">${m.l}</div>` : ''}</div>
+    ${x.f === 'estira' ? dibujoElong(x, true) : dibujoHiit(m.ej ? EJ[m.ej].img : m.img, m.n, m.l === 'Lado izquierdo')}
+    <div class="descanso"><div class="reloj hi-reloj${desc || pausa ? ' prep' : ''}" id="hiReloj">${mmss(pausa ? h.resta : x.seg)}</div><p>${esc(desc ? EJ[m.ej] ? EJ[m.ej].prep : m.c : m.c)}</p></div>
+    <div class="elong-btns"><button class="btn-secondary gym" id="hiPausa"><i data-lucide="${pausa ? 'play' : 'pause'}"></i>${pausa ? 'Seguir' : 'Pausa'}</button>
+      <button class="btn-secondary gym" id="hiSaltar"><i data-lucide="skip-forward"></i>Siguiente</button></div>
+    <div class="elong-btns"><button class="btn-secondary gym" id="hiVoz"><i data-lucide="${vozHiit() ? 'volume-2' : 'volume-x'}"></i>${vozHiit() ? 'Voz sí' : 'Voz no'}</button>
+      ${m.ej ? `<button class="btn-secondary gym" data-ficha="${m.ej}"><i data-lucide="info"></i>Técnica</button>` : ''}</div>`;
+  lucide.createIcons();
+}
+function pausarHiit() {
+  const h = ses.hi;
+  if (h.resta != null || h.cierre) return;
+  h.resta = Math.max(1, Math.round((ses.fin - Date.now()) / 1000)); pararTimer(); pasoHiit();
+}
+function seguirHiit() { const r = ses.hi.resta; ses.hi.resta = null; correrHiit(r); }
+// Segundos hechos del paso en curso. Las pausas y lo salteado con Siguiente no cuentan.
+function segPasoHiit() {
+  const h = ses.hi, x = h.pasos[h.i];
+  return x ? Math.max(0, x.seg - (h.resta != null ? h.resta : Math.max(0, (ses.fin - Date.now()) / 1000))) : 0;
+}
+function cierreHiit() {
+  const h = ses.hi, completa = !h.pasos[h.i];
+  pararTimer();
+  h.cierre = true; h.min = Math.max(1, Math.round((h.hecho + segPasoHiit()) / 60)); ses.sensacion = 'justo';
+  if (completa) { $('sesBarra').style.width = '100%'; if (vozHiit()) decir('Terminaste. Bien ahí.'); }
+  $('sesCuerpo').innerHTML = `<div><h2 class="ses-nombre">${completa ? '¡Bien ahí!' : '¿Terminás acá?'}</h2><div class="ses-sub">${HIIT[h.dia].nombre} · ${h.min} min${completa ? '' : ' hechos'}</div></div>
+    <div><div class="lbl-s">¿Cómo te resultó?</div>
+    <div class="sensaciones"><button data-sens="facil">Fácil</button><button data-sens="justo" class="sel">Justo</button><button data-sens="dificil">Difícil</button></div>
+    <p class="hint" style="margin-top:8px">La próxima sesión se ajusta según tu respuesta.</p></div>
+    <button class="btn-gym" id="hiGuardar">Guardar sesión</button>
+    ${completa ? '' : '<button class="btn-secondary gym" id="hiSeguir">Seguir entrenando</button>'}
+    <button class="btn-secondary gym" id="hiDescartar">Salir sin guardar</button>`;
+}
+async function guardarHiit() {
+  const h = ses.hi, b = $('hiGuardar');
+  b.disabled = true;
+  const { error } = await sb.from('sesiones').upsert({ id: h.id, fecha: h.fecha, tipo: 'hiit', rutina_dia: h.dia, duracion_min: h.min,
+    sensacion: ses.sensacion, terminada: true, planificada: false });
+  if (error) { b.disabled = false; toast('Error al guardar: ' + error.message); return; }
+  cerrarSesion(); gym.hiitElegido = null;
+  toast('Sesión guardada');
+  await refrescarActividades();
+}
+function salirHiit() {
+  const h = ses.hi;
+  if (h.cierre) { if (confirm('¿Salir sin guardar la sesión?')) cerrarSesion(); return; }
+  pausarHiit();
+  // Sin trabajo hecho no hay nada que guardar.
+  if (!h.pasos.slice(0, h.i).some(x => x.f === 'trabajo')) { if (confirm('¿Salir de la sesión?')) cerrarSesion(); return; }
+  cierreHiit();
+}
+// Devuelve true si hay una sesión de HIIT en curso: el toque es suyo.
+function clickHiit(e) {
+  const h = ses.hi, toco = s => e.target.closest(s);
+  if (!h) return false;
+  if (toco('#hiPausa')) { prepararAudio(); h.resta != null ? seguirHiit() : pausarHiit(); }
+  else if (toco('#hiSaltar')) { prepararAudio(); avanzarHiit(); }
+  else if (toco('#hiVoz')) {
+    try { localStorage.setItem('hiitVoz', vozHiit() ? '0' : '1'); } catch (err) {}
+    if (!vozHiit() && 'speechSynthesis' in window) speechSynthesis.cancel();
+    $('hiVoz').innerHTML = `<i data-lucide="${vozHiit() ? 'volume-2' : 'volume-x'}"></i>${vozHiit() ? 'Voz sí' : 'Voz no'}`; lucide.createIcons();
+  }
+  else if (toco('[data-ficha]')) { pausarHiit(); abrirFicha(toco('[data-ficha]').dataset.ficha); }
+  else if (toco('[data-sens]')) { ses.sensacion = toco('[data-sens]').dataset.sens; document.querySelectorAll('.sensaciones button').forEach(b => b.classList.toggle('sel', b.dataset.sens === ses.sensacion)); }
+  else if (toco('#hiGuardar')) guardarHiit();
+  else if (toco('#hiSeguir')) { h.cierre = false; seguirHiit(); }
+  else if (toco('#hiDescartar')) cerrarSesion();
+  return true;
 }
 
 function finSesion() {
@@ -2593,6 +2853,7 @@ async function terminarSesion() {
 }
 
 $('sesSalir').onclick = async () => {
+  if (ses.hi) { salirHiit(); return; }
   if (bici && bici.guardando) return;
   if (bici) { if (confirm('¿Salir sin registrar la bici?')) salirBici(); return; }
   if ($('sesPaso').textContent === 'Bici fija') { cerrarSesion(); return; }
@@ -2647,9 +2908,10 @@ function porcionesDia(comidas, enCurso, aviso) {
   return filas + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
 }
 
-// ---------- Calendario mensual de actividades: gym, bici fija y caminata ----------
+// ---------- Calendario mensual de actividades: gym, HIIT, bici fija y caminata ----------
 const ACT = {
   gym:      { nombre: 'Gym',       corto: 'Gym',  color: 'var(--c-gym)',      icono: 'dumbbell' },
+  hiit:     { nombre: 'HIIT',      corto: 'HIIT', color: 'var(--c-perfil)',   icono: 'timer' },
   bici:     { nombre: 'Bici fija', corto: 'Bici', color: 'var(--t-merienda)', icono: 'bike' },
   caminata: { nombre: 'Caminata',  corto: 'Cam',  color: 'var(--c-nutri)',    icono: 'footprints' },
 };
@@ -2730,8 +2992,8 @@ function renderCalendario() {
       <b>${titulo.charAt(0).toUpperCase() + titulo.slice(1)}</b>
       <div class="cal-h-r"><button class="cal-anio${cal.anio ? ' on' : ''}" data-calanio aria-pressed="${cal.anio}">Año</button>
       <button class="icon-btn" data-calmes="1" aria-label="Mes siguiente"><i data-lucide="chevron-right"></i></button></div></div>
-    <div class="cal-tots" aria-label="Hecho en ${cal.anio ? 'el año ' + y : 'el mes'}">${tots.map(x => `<div class="cal-tot" style="--ev:${x.a.color}"><span class="n"><i data-lucide="${x.a.icono}"></i>${x.a.nombre}</span>
-      <b>${x.n}</b><small>${x.min ? fmtMin(x.min) : x.n === 1 ? 'vez' : 'veces'}${cal.anio ? ' en ' + y : ''}</small></div>`).join('')}</div>
+    <div class="cal-tots" aria-label="Hecho en ${cal.anio ? 'el año ' + y : 'el mes'}">${tots.map(x => `<div class="cal-tot" style="--ev:${x.a.color}"><span class="n">${x.a.nombre}</span>
+      <b>${x.n}<i data-lucide="${x.a.icono}"></i></b><small>${x.min ? fmtMin(x.min) : x.n === 1 ? 'vez' : 'veces'}${cal.anio ? ' en ' + y : ''}</small></div>`).join('')}</div>
     <div class="cal-g">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, k) => `<div class="cal-dow"${k === 6 ? ' style="color:var(--red)"' : ''}>${d}</div>`).join('')}${celdas}</div></div>`;
   lucide.createIcons();
 }
@@ -2759,11 +3021,11 @@ function renderDiaAct() {
   const acts = cal.ses.filter(x => x.fecha === cal.dia && ACT[x.tipo]);
   if (cal.edit && !acts.some(x => x.id === cal.edit)) cal.edit = null;
   const puedeHacer = cal.dia <= hoyISO(), ed = !!cal.edit;
-  // Bici de hoy sin hacer: lleva Iniciar, y los minutos van debajo del nombre para que entre todo.
-  const ini = a => !a.terminada && a.tipo === 'bici' && a.fecha === hoyISO();
+  // Bici o HIIT de hoy sin hacer: lleva Iniciar, y los minutos van debajo del nombre para que entre todo.
+  const ini = a => !a.terminada && ['bici', 'hiit'].includes(a.tipo) && a.fecha === hoyISO();
   $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
       <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
-        <span>${ACT[a.tipo].nombre}${a.rutina_dia && RUTINA[a.rutina_dia] ? ' · ' + esc(RUTINA[a.rutina_dia].nombre) : ''}${a.terminada ? '' : `<small>${ini(a) && a.duracion_min ? fmtMin(a.duracion_min) : 'Programada'}</small>`}</span>
+        <span>${ACT[a.tipo].nombre}${!ini(a) && nombreRutina(a.rutina_dia) ? ' · ' + nombreRutina(a.rutina_dia) : ''}${a.terminada ? '' : `<small>${ini(a) ? [nombreRutina(a.rutina_dia), a.duracion_min && fmtMin(a.duracion_min)].filter(Boolean).join('<br>') : 'Programada'}</small>`}</span>
         ${ini(a) ? `<span class="act-hecha act-ini" role="button" data-actini="${a.id}">Iniciar</span>` : ''}${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}${ini(a) ? '' : `<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span>`}<i class="lapiz" data-lucide="pencil"></i></button>
       <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
     : '';
@@ -2775,10 +3037,11 @@ function renderDiaAct() {
   $('actTipos').innerHTML = Object.entries(ACT).map(([t, a]) =>
     `<button class="tipo-chip act-tipo${cal.tipo === t ? ' sel' : ''}" style="--ev:${a.color}" data-acttipo="${t}">${a.nombre}</button>`).join('') +
     (ed ? '' : `<button class="tipo-chip act-rep${cal.repetir ? ' sel' : ''}" data-actrep aria-pressed="${cal.repetir}" aria-label="Repetir cada semana hasta fin de mes"><i data-lucide="repeat"></i>Repetir</button>`);
-  // Rutina del gym: sin elegir, es la que toque en la rotación.
-  $('actRutinaFila').classList.toggle('hidden', cal.tipo !== 'gym');
-  $('actRutina').innerHTML = [[null, puedeHacer && cal.dia < hoyISO() ? 'Sin indicar' : 'La que toque'], ...ORDEN_DIAS.map(d => [d, RUTINA[d].nombre])].map(([d, n]) =>
-    `<button class="tipo-chip act-tipo${cal.rutina === d ? ' sel' : ''}" style="--ev:var(--c-gym)" data-actrutina="${d || ''}" aria-pressed="${cal.rutina === d}">${n}</button>`).join('');
+  // Rutina de gym o HIIT: sin elegir, es la que toque en la rotación.
+  const ruts = RUTINAS[cal.tipo];
+  $('actRutinaFila').classList.toggle('hidden', !ruts);
+  $('actRutina').innerHTML = [[null, puedeHacer && cal.dia < hoyISO() ? 'Sin indicar' : 'La que toque'], ...Object.keys(ruts || {}).map(d => [d, ruts[d].nombre])].map(([d, n]) =>
+    `<button class="tipo-chip act-tipo${cal.rutina === d ? ' sel' : ''}" style="--ev:${ACT[cal.tipo].color}" data-actrutina="${d || ''}" aria-pressed="${cal.rutina === d}">${n}</button>`).join('');
   pintarBtnReloj();
   lucide.createIcons();
 }
@@ -2791,10 +3054,10 @@ async function refrescarActividades() {
   if (!$('viewGym').classList.contains('hidden')) { gym.diaElegido = null; await cargarGym(); }
 }
 // Rutina que tocaba en una fecha: la siguiente a la última hecha hasta ese día.
-async function rutinaQueToca(fecha) {
-  const { data } = await sb.from('sesiones').select('rutina_dia').eq('tipo', 'gym').eq('terminada', true).in('rutina_dia', ORDEN_DIAS)
+async function rutinaQueToca(fecha, tipo) {
+  const { data } = await sb.from('sesiones').select('rutina_dia').eq('tipo', tipo).eq('terminada', true).in('rutina_dia', Object.keys(RUTINAS[tipo]))
     .lte('fecha', fecha).order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(1).maybeSingle();
-  return siguienteRutina(data && data.rutina_dia);
+  return siguienteRutina(data && data.rutina_dia, tipo);
 }
 async function guardarActividad() {
   const min = Number(String($('actMin').value).trim());
@@ -2807,7 +3070,7 @@ async function guardarActividad() {
     // Editar: cambia tipo, minutos y fecha. Si una hecha pasa a un día futuro, queda programada.
     const a = cal.ses.find(x => x.id === cal.edit), fecha = $('actFecha').value;
     if (!fecha) { $('actAgregar').disabled = false; $('actError').textContent = 'Elegí la fecha.'; return; }
-    const cambios = { tipo: cal.tipo, duracion_min: min, fecha, rutina_dia: cal.tipo === 'gym' ? cal.rutina : null };
+    const cambios = { tipo: cal.tipo, duracion_min: min, fecha, rutina_dia: RUTINAS[cal.tipo] ? cal.rutina : null };
     if (a.terminada && fecha > hoy) Object.assign(cambios, { terminada: false, planificada: true });
     ({ error } = await sb.from('sesiones').update(cambios).eq('id', cal.edit));
     msg = fecha !== a.fecha ? `${ACT[cal.tipo].nombre} movida al ${fechaCorta(fecha)}${esFeriado(fecha) ? ' (es feriado)' : ''}` : 'Cambios guardados';
@@ -2816,7 +3079,7 @@ async function guardarActividad() {
     const fechas = [cal.dia];
     if (cal.repetir) for (let f = sumarDias(cal.dia, 7); f.slice(0, 7) === cal.dia.slice(0, 7); f = sumarDias(f, 7)) fechas.push(f);
     // Hoy o un día futuro: queda programada (en claro) hasta tocar Hecha. Días pasados: queda hecha.
-    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, rutina_dia: cal.tipo === 'gym' ? cal.rutina : null, terminada: f < hoy, planificada: f >= hoy }));
+    const filas = fechas.map(f => ({ fecha: f, tipo: cal.tipo, duracion_min: min, rutina_dia: RUTINAS[cal.tipo] ? cal.rutina : null, terminada: f < hoy, planificada: f >= hoy }));
     ({ error } = await sb.from('sesiones').insert(filas));
     const fer = fechas.filter(esFeriado).map(f => deISO(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }));
     msg = (fechas.length > 1 ? `${ACT[cal.tipo].nombre}: ${fechas.length} cargadas` : ACT[cal.tipo].nombre + (filas[0].planificada ? ' programada' : ' cargada'))
@@ -2841,7 +3104,7 @@ $('resEntreno').onclick = e => {
   if (d) abrirDiaAct(d.dataset.caldia);
 };
 $('actTipos').onclick = e => {
-  const b = e.target.closest('[data-acttipo]'); if (b) { cal.tipo = b.dataset.acttipo; renderDiaAct(); return; }
+  const b = e.target.closest('[data-acttipo]'); if (b) { if (cal.tipo !== b.dataset.acttipo) cal.rutina = null; cal.tipo = b.dataset.acttipo; renderDiaAct(); return; }
   if (e.target.closest('[data-actrep]')) { cal.repetir = !cal.repetir; renderDiaAct(); }
 };
 $('actRutina').onclick = e => { const b = e.target.closest('[data-actrutina]'); if (b) { cal.rutina = b.dataset.actrutina || null; renderDiaAct(); } };
@@ -2981,17 +3244,21 @@ $('actBg').onclick = e => { if (e.target === $('actBg')) cerrarDiaAct(); };
 // Borrar en dos toques (confirm() no anda en todos lados).
 $('actLista').onclick = async e => {
   const ini = e.target.closest('[data-actini]');
-  if (ini) { const a = cal.ses.find(x => x.id === ini.dataset.actini); if (a) empezarBici(a.id, Number(a.duracion_min) || BICI_MIN); return; }
+  if (ini) { const a = cal.ses.find(x => x.id === ini.dataset.actini); if (!a) return;
+    if (a.tipo === 'bici') { empezarBici(a.id, Number(a.duracion_min) || BICI_MIN); return; }
+    cerrarDiaAct(); prepararAudio(); if (vozHiit()) decir(' ');   // el iPhone pide que la voz arranque con el toque
+    // El nivel y la rutina que toca salen del historial, que carga Entrenamiento.
+    await cargarGym(); empezarHiit(HIIT[a.rutina_dia] ? a.rutina_dia : gym.hiitDia, a.id); return; }
   // Hecha va dentro de la fila (a la izquierda de los minutos): se mira antes que editar.
   const h = e.target.closest('[data-acthecha]');
   if (h) {
     if (h.dataset.enviando) return; h.dataset.enviando = '1';
     const a = cal.ses.find(x => x.id === h.dataset.acthecha), cambios = { terminada: true, planificada: false };
     // Un gym programado como "La que toque" toma la rutina que seguía, así la rotación avanza.
-    if (a && a.tipo === 'gym' && !a.rutina_dia) cambios.rutina_dia = await rutinaQueToca(a.fecha);
+    if (a && RUTINAS[a.tipo] && !a.rutina_dia) cambios.rutina_dia = await rutinaQueToca(a.fecha, a.tipo);
     const { error } = await sb.from('sesiones').update(cambios).eq('id', h.dataset.acthecha);
     if (error) { toast('Error: ' + error.message); delete h.dataset.enviando; return; }
-    toast('¡Hecha!' + (cambios.rutina_dia ? ' · ' + RUTINA[cambios.rutina_dia].nombre : ''));
+    toast('¡Hecha!' + (cambios.rutina_dia ? ' · ' + nombreRutina(cambios.rutina_dia) : ''));
     await refrescarActividades(); return;
   }
   const ed = e.target.closest('[data-actedit]');

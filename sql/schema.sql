@@ -149,7 +149,7 @@ create table if not exists salud.sesiones (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users(id) on delete cascade,
   fecha         date not null,
-  tipo          text not null check (tipo in ('gym','bici','caminata')),
+  tipo          text not null check (tipo in ('gym','bici','caminata','hiit')),
   rutina_dia    text,                          -- ej.: 'A', 'B', 'C' (solo gym)
   duracion_min  smallint check (duracion_min between 0 and 600),
   sensacion     text check (sensacion in ('facil','justo','dificil')),  -- ajusta la sesión siguiente
@@ -158,9 +158,9 @@ create table if not exists salud.sesiones (
   creado_en     timestamptz not null default now()
 );
 create index if not exists sesiones_user_fecha_idx on salud.sesiones (user_id, fecha);
--- Bases ya creadas: suma 'caminata' al tipo.
+-- Bases ya creadas: suma 'caminata' y 'hiit' al tipo.
 alter table salud.sesiones drop constraint if exists sesiones_tipo_check;
-alter table salud.sesiones add constraint sesiones_tipo_check check (tipo in ('gym','bici','caminata'));
+alter table salud.sesiones add constraint sesiones_tipo_check check (tipo in ('gym','bici','caminata','hiit'));
 -- Actividad programada a futuro desde el calendario (terminada = false hasta que se marca hecha).
 alter table salud.sesiones add column if not exists planificada boolean not null default false;
 
