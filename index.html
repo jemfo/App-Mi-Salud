@@ -393,13 +393,22 @@
   /* ---------- Resumen ---------- */
 
   /* Porciones del día contra el plan (hoy vs plan) */
-  .porc-fila { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; }
+  .porc-fila { display: grid; grid-template-columns: 82px 1fr 78px; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
   .porc-fila .n { color: var(--muted); font-weight: 600; }
-  .porc-barra { position: relative; height: 8px; border-radius: 4px; background: var(--card-2); }
-  .porc-barra .zona { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--c-nutri) 22%, transparent); }
-  .porc-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--st); }
-  .porc-fila .v { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--st); text-align: right; min-width: 56px; }
-  .porc-fila.pend { --st: var(--muted); }
+  .porc-cel { display: flex; gap: 4px; }
+  .porc-cel i { flex: 1 1 0; max-width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--muted); }
+  .porc-cel i.opc { border-style: dashed; opacity: .55; }
+  .porc-cel i.si { border-color: var(--c-nutri); }
+  .porc-cel i.mas { border-color: var(--red); }
+  .porc-fila .v { font-weight: 700; text-align: right; white-space: nowrap; }
+  .porc-fila .v.ok { color: var(--c-nutri); }
+  .porc-fila .v.poco { color: var(--t-desayuno); }
+  .porc-fila .v.pend { color: var(--muted); }
+  .porc-fila .v.mas { color: var(--red); }
+  .porc-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .porc-ley span { display: inline-flex; align-items: center; gap: 5px; }
+  .porc-ley i { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid var(--muted); }
+  .porc-ley i.opc { border-style: dashed; }
   .porc-frase { font-size: 14px; line-height: 1.4; margin-top: 8px; }
   .porc-frase small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .res-porc { margin: 6px 0 2px 28px; }
@@ -802,7 +811,7 @@
 
         <a class="btn-secondary" id="btnClaude" target="_blank" rel="noopener" style="text-decoration:none"><i data-lucide="sparkles"></i><span id="btnClaudeTxt">Analizar en Claude</span></a>
         <div id="porcWrap" class="hidden">
-          <div class="section-h"><h2>Plan del día</h2><span>porciones</span></div>
+          <div class="section-h"><h2>Plan del día</h2><span>1 cuadro = 1 porción</span></div>
           <div class="card" id="porcCard"></div>
         </div>
 
@@ -3164,8 +3173,19 @@ async function cargarResumen() {
 // Cada comida analizada trae porciones por grupo (las carga Claude al analizar la foto)
 // y cada grupo tiene su meta diaria (meta_min a meta_max). Si el día está en curso,
 // lo que falta se muestra en gris: todavía hay tiempo de completarlo.
+// Cada casillero es una porción: verde lo comido, vacío lo que falta, punteado lo opcional y rojo lo que sobra.
 const NOMBRE_CORTO = { lacteos: 'Lácteos', grasas: 'Grasas' };
 const fmtPorc = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+// Las porciones son estimadas: las diferencias van de a media, y menos de un cuarto cuenta como bien.
+const enPorc = n => { const x = Math.round(n * 2) / 2, e = Math.floor(x); return x > e ? (e || '') + '½' : String(e); };
+function casillerosPorc(t, mn, mx) {
+  const tope = mx ?? Infinity, n = Math.max(Math.ceil(mx ?? mn), Math.ceil(t - .01));
+  return Array.from({ length: n }, (_, i) => {
+    const parte = x => Math.round(Math.min(1, Math.max(0, x - i)) * 100), verde = parte(Math.min(t, tope)), lleno = parte(t);
+    const fondo = lleno ? ` style="background:linear-gradient(90deg,var(--c-nutri) ${verde}%,var(--red) ${verde}% ${lleno}%,transparent ${lleno}%)"` : '';
+    return `<i class="${lleno > verde ? 'mas' : lleno ? 'si' : i >= mn ? 'opc' : ''}"${fondo}></i>`;
+  }).join('');
+}
 function porcionesDia(comidas, enCurso, aviso) {
   const contadas = comidas.filter(c => c.analizada_en && c.porciones);
   if (!contadas.length) return '';
@@ -3176,25 +3196,24 @@ function porcionesDia(comidas, enCurso, aviso) {
     const t = tot[g.id] || 0, mn = Number(g.meta_min), mx = g.meta_max == null ? null : Number(g.meta_max);
     if (g.id === 'ocasionales' && !t) return '';
     const nom = NOMBRE_CORTO[g.id] || g.nombre;
-    let st = 'ok';
-    if (mx != null && t > mx) { st = t - mx <= 0.5 ? 'limite' : 'fuera'; sobran.push(`${nom.toLowerCase()} ${fmtPorc(t - mx)}`); }
-    else if (t < mn) { st = enCurso ? 'pend' : (mn - t <= 0.5 ? 'limite' : 'fuera'); faltan.push(`${nom.toLowerCase()} ${fmtPorc(mn - t)}`); }
-    else if (g.id === 'ocasionales') st = 'limite'; // permitido, pero no todos los días
-    const meta = mx == null ? `${fmtPorc(mn)}+` : mn === mx ? fmtPorc(mn) : `${fmtPorc(mn)}-${fmtPorc(mx)}`;
-    const escala = Math.max(mx ?? mn * 1.5, t, 1);
-    const zonaIni = mn / escala * 100, zonaFin = (mx ?? escala) / escala * 100;
-    return `<div class="porc-fila ${st}"><span class="n">${esc(nom)}</span>
-      <div class="porc-barra"><span class="zona" style="left:${zonaIni}%;width:${zonaFin - zonaIni}%"></span><i style="width:${Math.min(100, t / escala * 100)}%"></i></div>
-      <span class="v">${fmtPorc(t)} / ${meta}</span></div>`;
+    let st = 'ok', txt = 'Bien';
+    if (mx != null && t - mx >= .25) { st = 'mas'; txt = enPorc(t - mx) + ' de más'; sobran.push([nom.toLowerCase(), t - mx]); }
+    else if (mn - t >= .25) { st = enCurso ? 'pend' : 'poco'; txt = 'Falta ' + enPorc(mn - t); faltan.push([nom.toLowerCase(), mn - t]); }
+    const meta = mx == null ? `${fmtPorc(mn)} o más` : mn === mx ? fmtPorc(mn) : `de ${fmtPorc(mn)} a ${fmtPorc(mx)}`;
+    return `<div class="porc-fila"><span class="n">${esc(nom)}</span>
+      <div class="porc-cel" role="img" aria-label="${fmtPorc(t)} porciones, meta ${meta}">${casillerosPorc(t, mn, mx)}</div>
+      <span class="v ${st}">${txt}</span></div>`;
   }).join('');
   const partes = [];
-  if (sobran.length) partes.push(`<b>Sobró:</b> ${sobran.join(', ')}.`);
-  if (faltan.length) partes.push(`<b>${enCurso ? 'Faltan' : 'Faltó'}:</b> ${faltan.join(', ')}.`);
+  const mayor = xs => xs.reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  if (faltan.length) partes.push(`<b>Lo que más ${enCurso ? 'falta' : 'faltó'}:</b> ${mayor(faltan)}.`);
+  if (sobran.length) partes.push(`<b>Lo que más sobró:</b> ${mayor(sobran)}.`);
   if (!partes.length) partes.push('<b>Todo dentro del plan.</b>');
   const sinContar = comidas.length - contadas.length;
   const nota = (sinContar ? `<small>${sinContar} ${sinContar === 1 ? 'comida sin contar' : 'comidas sin contar'} (falta analizarla${sinContar === 1 ? '' : 's'}).</small>` : '')
     + (aviso ? `<small>${aviso}. Los totales son parciales.</small>` : '');
-  return filas + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
+  const ley = `<div class="porc-ley"><span><i style="background:var(--c-nutri);border-color:var(--c-nutri)"></i>Comiste</span><span><i></i>Falta</span><span><i class="opc"></i>Opcional</span>${sobran.length ? '<span><i style="background:var(--red);border-color:var(--red)"></i>De más</span>' : ''}</div>`;
+  return filas + ley + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
 }
 
 // ---------- Calendario mensual de actividades: gym, HIIT, bici fija y caminata ----------
