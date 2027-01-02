@@ -239,9 +239,7 @@
   .hist-day .hd-date { flex: 1; }
   .hist-day .hd-date b { display: block; font-size: 16px; }
   .hist-day .hd-date span { color: var(--muted); font-size: 13px; }
-  .hist-day .chips { display: flex; gap: 4px; }
-  .hist-day .chip { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-  .hist-day .hd-kcal { font-weight: 800; font-size: 18px; color: var(--accent); min-width: 62px; text-align: right; }
+  .hist-day .hd-kcal { font-size: 17px; line-height: 1.6; border-radius: 7px; min-width: 62px; padding: 0 7px; text-align: center; }
 
   /* Galería: todas las comidas agrupadas por día */
   .gal-barra { display: grid; grid-template-columns: repeat(6, auto); gap: 5px; margin-bottom: 4px; }
@@ -269,9 +267,22 @@
   .ver-pasos { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-weight: 700; }
   .ver-pasos button { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 20px; }
   .ver-pasos button:disabled { opacity: .35; }
-  .viewer .ver-info { position: absolute; left: 0; right: 0; bottom: 0; max-height: 45%; overflow-y: auto; padding: 36px 18px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.85) 30px); color: #fff; font-size: 15px; line-height: 1.4; }
-  .viewer .ver-info b { display: block; font-size: 17px; }
+  .viewer .ver-info { position: absolute; left: 0; right: 0; bottom: 0; max-height: 56%; overflow-y: auto; padding: 36px 18px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.85) 30px); color: #fff; font-size: 15px; line-height: 1.4; }
   .viewer .ver-info p { margin: 6px 0 0; }
+  .ver-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 700; }
+  .ver-tit span { white-space: nowrap; }
+  .ver-tit .corto { display: none; }
+  @media (max-width: 430px) { .ver-tit { font-size: 16px; } .ver-tit .largo { display: none; } .ver-tit .corto { display: inline; } }
+  .viewer .ver-info .ver-dato { color: #C7C7CC; }
+  /* Alimentos en dos columnas: nombre a la izquierda y cantidad a la derecha */
+  .ver-al { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; font-size: 14px; line-height: 1.3; max-width: 640px; }
+  .ver-al > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .viewer .ver-al > div { border-top-color: rgba(255,255,255,.18); }
+  .ver-gr { margin: 9px 0 3px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  .ver-al b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ver-al small { display: block; color: var(--muted); font-size: 12px; }
+  .viewer .ver-al small { color: #C7C7CC; }
+  .viewer .ver-gr { color: #8E8E93; }
 
   /* Barra de pestañas: 5 pestañas, cada una con su color */
   .tabbar {
@@ -408,12 +419,13 @@
   .porc-fila .v.pend { color: var(--muted); }
   .porc-fila .v.mas { color: var(--red); }
   /* Calorías del día: a la izquierda el objetivo, a la derecha lo consumido con el color del resultado */
-  .kcal-dos { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 10px; }
+  .kcal-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .kcal-t { border-radius: var(--radius-sm); padding: 7px 10px; background: var(--card-2); color: var(--text); display: flex; justify-content: space-between; gap: 6px; }
   .kcal-t div + div { text-align: right; }
   .kcal-t span { display: block; font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
   .kcal-t b { display: block; font-size: 18px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .kcal-t b.pal { font-size: 13px; line-height: 22.5px; }
+  @media (max-width: 400px) { .kcal-t { padding: 7px 8px; gap: 4px; } .kcal-t span { font-size: 11px; letter-spacing: -.01em; } }
   .kcal-t.meta { background: #000; color: #fff; }
   .kcal-t.ok { background: var(--c-nutri); color: var(--on-accent); }
   .kcal-t.cerca { background: #FFD60A; color: #000; }
@@ -739,6 +751,9 @@
   textarea.field { resize: none; min-height: 70px; }
   #fAnalisis { padding: 14px 12px; border-radius: var(--radius-md); background: var(--card); }
   #fAnalisisDesc { margin: 0 0 12px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+  #fAnalisisDesc p { margin: 0; }
+  #fAnalisisDesc .ver-al { font-weight: 400; max-width: none; }
+  #fAnalisisDesc .ver-gr:first-child { margin-top: 0; }
   .analisis { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 6px; text-align: center; }
   .analisis b { display: block; font-size: 27px; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .analisis span { font-size: 13px; color: var(--muted); }
@@ -1019,7 +1034,7 @@
       <div class="tipos" id="fTipos"></div>
     </div>
     <div id="fAnalisis" class="hidden">
-      <p id="fAnalisisDesc"></p>
+      <div id="fAnalisisDesc"></div>
       <div class="analisis">
         <div><b class="t-cena" id="aKcal"></b><span>kcal</span></div>
         <div><b class="t-almuerzo" id="aProt"></b><span>prot. g</span></div>
@@ -1103,7 +1118,6 @@
 
 <div class="viewer hidden" id="viewer">
   <div id="viewerFotos" class="ver-fotos"></div>
-  <div id="viewerDibujo" class="hidden"></div>
   <div id="viewerInfo" class="ver-info hidden"></div>
   <button class="icon-btn" id="viewerClose"><i data-lucide="x"></i></button>
 </div>
@@ -1940,11 +1954,10 @@ async function cargarHistorial() {
   if (!porDia.size) { $('histList').innerHTML = `<div class="empty"><i data-lucide="calendar"></i><div>Todavía no hay comidas.</div></div>`; lucide.createIcons(); return; }
   $('histList').innerHTML = [...porDia].sort((a, b) => b[0].localeCompare(a[0])).map(([f, todas]) => {
     const rs = reales(todas), aviso = avisoDia(f, todas);
-    const an = rs.filter(r => r.analizada_en), kcal = an.reduce((a, r) => a + Number(r.kcal || 0), 0);
-    const chips = TIPOS.filter(t => rs.some(r => r.tipo === t.id)).map(t => `<span class="chip t-${t.id}"></span>`).join('');
+    const an = rs.filter(r => r.analizada_en), res = resultadoKcal(f, todas, nutri.metaKcal);   // mismos colores que el calendario
     return `<button class="card hist-day" data-fecha="${f}">
       <div class="hd-date"><b>${fechaLarga(f)}</b><span>${rs.length} comida${rs.length === 1 ? '' : 's'} · ${an.length} analizada${an.length === 1 ? '' : 's'}</span>${aviso ? `<span class="hd-falta">${aviso}</span>` : ''}</div>
-      <div class="chips">${chips}</div><div class="hd-kcal">${an.length ? fmtNum(kcal) : '—'}</div></button>`;
+      <div class="hd-kcal cal-kcal ${an.length ? res.st : ''}"${an.length && res.desc ? ` aria-label="${fmtNum(res.kcal)} calorías, ${res.desc}"` : ''}>${an.length ? fmtNum(res.kcal) : '—'}</div></button>`;
   }).join('');
 }
 $('histList').onclick = e => { const b = e.target.closest('.hist-day'); if (b) { cambiarVista('nutricion'); elegirDia(b.dataset.fecha); } };
@@ -4257,37 +4270,88 @@ function cargarConImg(file) {
   });
 }
 
-// Fotos de una comida: se pasan deslizando. Abajo van el dato de la foto que se ve y el análisis.
-const visor = { fotos: [], i: 0, comida: null };
+// Fotos del día: se pasan deslizando, de una comida a la otra en orden de hora. La comida sin foto va con su dibujo.
+// Abajo van la comida, el dato de la foto que se ve y el análisis.
+const visor = { fotos: [], i: 0 };
+let pedidoVisor = 0;
+async function comidasDelDia(comida) {
+  const delDia = cs => cs.some(c => c.id === comida.id) ? cs : null;
+  const enMemoria = delDia(state.comidasDia) || delDia((state.dias.get(comida.fecha) || { comidas: [] }).comidas);
+  if (enMemoria) return enMemoria;
+  const { data, error } = await sb.from('comidas').select('*').eq('fecha', comida.fecha).order('hora');
+  return (!error && delDia(data)) || [comida];   // sin conexión queda la comida que se tocó
+}
 async function abrirVisor(comida) {
-  await firmarUrls([comida]);
-  const fotos = fotosDe(comida).map(x => ({ url: state.urls.get(x.path), nota: x.nota })).filter(x => x.url);
-  Object.assign(visor, { fotos, i: 0, comida });
-  $('viewerFotos').classList.toggle('hidden', !fotos.length);
-  $('viewerFotos').innerHTML = fotos.map((x, i) => `<div><img src="${esc(x.url)}" alt="${esc(x.nota || `Foto ${i + 1}`)}"></div>`).join('');
-  $('viewerDibujo').classList.toggle('hidden', !!fotos.length);
-  $('viewerDibujo').innerHTML = fotos.length ? '' : dibujoHtml(comida);
-  pintarVisor();
+  const pedido = ++pedidoVisor, dia = reales(await comidasDelDia(comida)).sort((a, b) => a.hora.localeCompare(b.hora));
+  await firmarUrls(dia);
+  if (pedido !== pedidoVisor) return;   // mientras cargaba se tocó otra
+  const fotos = dia.flatMap(c => {
+    const fs = fotosDe(c).map(x => ({ comida: c, url: state.urls.get(x.path), nota: x.nota })).filter(x => x.url);
+    return fs.length ? fs.map(x => ({ ...x, de: fs.length })) : [{ comida: c, url: null, nota: null, de: 0 }];
+  });
+  Object.assign(visor, { fotos, i: fotos.findIndex(x => x.comida.id === comida.id) });
+  $('viewerFotos').innerHTML = fotos.map(x => `<div>${x.url ? `<img src="${esc(x.url)}" alt="${esc(x.nota || TIPO[x.comida.tipo].nombre)}">` : dibujoHtml(x.comida)}</div>`).join('');
   $('viewer').classList.remove('hidden');
-  $('viewerFotos').scrollLeft = 0;
+  $('viewerFotos').scrollLeft = visor.i * $('viewerFotos').clientWidth;
+  pintarVisor();
+}
+// "Arroz (200 g), pan (80 g)" pasa a lista de alimentos. Si alguno no trae la cantidad entre paréntesis, queda el texto como está.
+function alimentosDe(texto) {
+  const partes = texto.split(/,\s*(?![^()]*\))/).map(t => t.trim().replace(/^y /, '').match(/^([^()]+?)\s*\(([^()]+)\)\.?$/));
+  if (partes.length < 2 || partes.some(p => !p)) return null;
+  return partes.map(([, nombre, cant]) => {
+    const m = cant.match(/^(?:unos )?([\d.,]+ ?(?:g|kg|ml|l))\b,?\s*(.*)$/i);
+    return { nombre: mayus(nombre), cant: m ? m[1] : '', extra: m ? m[2] : cant };
+  });
+}
+// Grupo de cada alimento, por su nombre. Manda la primera palabra que se reconoce ("zanahoria del guiso de carne" es vegetal).
+// DULCES va antes que todo ("pan dulce" no es pan). Lo que no se reconoce va a Grasas y otros.
+const DULCES = /\b(pan dulce|dulces?|chocolate|turron|confite|garrapinada|budin|torta|pastafrola|brownie|alfajor|helado|postre|flan|factura|medialuna|bizcocho|hojaldr\w*|caramelo|golosina|pepitos?|mermelada|mani|almendra|nuez|nueces|castana|avellana|pistacho)(es|s)?\b/;
+const GRUPOS_AL = [
+  ['Proteínas', /\b(pollo|pavo|pechuga|carne|bife|churrasco|asado|lomo|vacio|matambre|bondiola|cerdo|marucha|nalga|peceto|cuadril|costilla|milanesa|hamburguesa|albondiga|chorizo|morcilla|salchicha|jamon|salame|fiambre|panceta|cordero|higado|mila|huevo|clara|omelette|revuelto|atun|pescado|merluza|salmon|trucha|sardina|caballa|camaron|marisco|langostino|tofu|soja|queso|yogur|yogurt|leche|ricota|ricotta|whey|proteina)(es|s)?\b/],
+  ['Hidratos', /\b(arroz|fideo|pasta|tallarin|raviol|noqui|spaghetti|lasagna|canelon|polenta|pan|bollo|tostada|galleta|galletita|cracker|tortilla|rapidita|taco|wrap|pizza|empanada|tarta|sandwich|sanguche|papa|pure|batata|mandioca|choclo|maiz|pochoclo|avena|cereal|granola|quinoa|cuscus|lenteja|garbanzo|poroto|arveja|harina|premezcla|panqueque)(es|s)?\b/],
+  ['Vegetales y frutas', /\b(ensalada|verdura|vegetal|tomate|lechuga|zanahoria|cebolla|morron|pimiento|aji|zapallo|zapallito|calabaza|zucchini|berenjena|brocoli|coliflor|repollo|espinaca|acelga|rucula|pepino|remolacha|apio|radicheta|champinon|hongo|chaucha|esparrago|palmito|ajo|fruta|banana|manzana|naranja|mandarina|pera|uva|frutilla|cereza|durazno|ciruela|anana|melon|sandia|kiwi|mango|pomelo|limon|arandano|frambuesa|damasco|pelon)(es|s)?\b/],
+];
+const OTROS_AL = 'Grasas y otros';
+function grupoAl(nombre) {
+  const t = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bsin azucar\b/g, '');
+  if (DULCES.test(t)) return OTROS_AL;
+  const hay = GRUPOS_AL.map(([g, re]) => [g, t.search(re)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  return hay.length ? hay[0][0] : OTROS_AL;
+}
+function alimentosHtml(texto) {
+  const xs = alimentosDe(texto);
+  if (!xs) return `<p>${esc(texto)}</p>`;
+  return [...GRUPOS_AL.map(g => g[0]), OTROS_AL].map(g => [g, xs.filter(x => grupoAl(x.nombre) === g)]).filter(g => g[1].length).map(([g, ys]) =>
+    `<div class="ver-gr">${g}</div><div class="ver-al">${ys.map(x => `<div><span>${esc(x.nombre)}${x.extra ? `<small>${esc(x.extra)}</small>` : ''}</span><b>${esc(x.cant)}</b></div>`).join('')}</div>`).join('');
 }
 function pintarVisor() {
-  const { fotos, i, comida } = visor, an = comida.analizada_en, n = fotos.length;
-  const nota = n > 1 ? fotos[i].nota : comida.nota, texto = [an && comida.descripcion, n > 1 || !an || !comida.descripcion ? nota : ''].filter(Boolean);
+  const { fotos, i } = visor, { comida, nota: dato, de } = fotos[i], an = comida.analizada_en, n = fotos.length;
+  const nota = de > 1 ? dato : !an || !comida.descripcion ? comida.nota : '';
+  const corta = deISO(comida.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
   $('viewerInfo').classList.remove('hidden');
-  $('viewerInfo').innerHTML = `${n > 1 ? `<div class="ver-pasos"><button data-vp="-1" aria-label="Foto anterior" ${i ? '' : 'disabled'}>‹</button><span>Foto ${i + 1} de ${n}</span><button data-vp="1" aria-label="Foto siguiente" ${i < n - 1 ? '' : 'disabled'}>›</button></div>` : ''}
-    <b>${TIPO[comida.tipo].nombre} · ${fechaLarga(comida.fecha)}, ${comida.hora.slice(0, 5)}</b>
-    <div>${an ? (comida.kcal != null ? fmtNum(comida.kcal) + ' kcal' : '') : 'Sin analizar'}</div>
-    ${(n > 1 ? texto.reverse() : texto).map(t => `<p>${esc(t)}</p>`).join('')}${an && comida.comentario ? `<p>${esc(comida.comentario)}</p>` : ''}`;
+  $('viewerInfo').innerHTML = `${n > 1 ? `<div class="ver-pasos"><button data-vp="-1" aria-label="Anterior" ${i ? '' : 'disabled'}>‹</button><span>${i + 1} de ${n}</span><button data-vp="1" aria-label="Siguiente" ${i < n - 1 ? '' : 'disabled'}>›</button></div>` : ''}
+    <div class="ver-tit"><span>${TIPO[comida.tipo].nombre} · <span class="largo">${fechaLarga(comida.fecha)}</span><span class="corto">${corta}</span>, ${comida.hora.slice(0, 5)}</span><span>${!an ? 'Sin analizar' : comida.kcal != null ? fmtNum(comida.kcal) + ' kcal' : ''}</span></div>
+    ${an && comida.comentario ? `<p>${esc(comida.comentario)}</p>` : ''}${nota ? `<p class="ver-dato">${esc(nota)}</p>` : ''}${an && comida.descripcion ? alimentosHtml(comida.descripcion) : ''}`;
+  $('viewerInfo').scrollTop = 0;
 }
 $('viewerFotos').onscroll = () => {
   const c = $('viewerFotos'), i = Math.round(c.scrollLeft / (c.clientWidth || 1));
   if (i !== visor.i && visor.fotos[i]) { visor.i = i; pintarVisor(); }
 };
-$('viewerInfo').onclick = e => {
-  const b = e.target.closest('[data-vp]'); if (!b) return;
-  $('viewerFotos').scrollTo({ left: (visor.i + Number(b.dataset.vp)) * $('viewerFotos').clientWidth, behavior: 'smooth' });
-};
+function pasarFoto(d) {
+  const k = visor.i + d; if (!visor.fotos[k]) return;
+  $('viewerFotos').scrollTo({ left: k * $('viewerFotos').clientWidth, behavior: 'smooth' });
+}
+$('viewerInfo').onclick = e => { const b = e.target.closest('[data-vp]'); if (b) pasarFoto(Number(b.dataset.vp)); };
+// El texto tapa la parte de abajo de la foto: deslizar el dedo sobre él también pasa de foto.
+let dedoVisor = null;
+$('viewerInfo').addEventListener('touchstart', e => { dedoVisor = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('viewerInfo').addEventListener('touchend', e => {
+  if (!dedoVisor) return;
+  const dx = e.changedTouches[0].clientX - dedoVisor[0], dy = e.changedTouches[0].clientY - dedoVisor[1]; dedoVisor = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) pasarFoto(dx < 0 ? 1 : -1);
+}, { passive: true });
 $('viewerClose').onclick = () => $('viewer').classList.add('hidden');
 
 // ---------- Hoja alta / edición ----------
@@ -4320,7 +4384,7 @@ function abrirHoja(comida, previo) {
   const an = comida && comida.analizada_en && !comida.estado;
   $('fAnalisis').classList.toggle('hidden', !an);
   if (an) {
-    $('fAnalisisDesc').textContent = comida.descripcion || 'Estimación';
+    $('fAnalisisDesc').innerHTML = alimentosHtml(comida.descripcion || 'Estimación');
     $('aKcal').textContent = fmtNum(comida.kcal);
     $('aProt').textContent = fmtNum(comida.proteinas_g);
     $('aCarb').textContent = fmtNum(comida.carbohidratos_g);
