@@ -35,6 +35,7 @@
     --c-resumen: #007AFF;
     --c-nutri: #1E8E3E;
     --c-gym: #C25E00;
+    --desafio: #30D158;   /* días del desafío, igual en claro y oscuro */
     --c-perfil: #8944AB;
     --c-stret: #00766C;
     --c-anal: #D70015;
@@ -440,17 +441,15 @@
   .cal-kcal { font-size: 14px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
   .cal-kcal.ok { background: color-mix(in srgb, var(--c-nutri) 18%, transparent); color: var(--c-nutri); }
   .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
-  .desafio { margin-bottom: 14px; }
-  .des-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
-  .des-h span, .desafio p { color: var(--muted); font-size: 14px; }
-  .desafio p { margin: 10px 0 0; }
-  .des-n { font-size: 15px; margin: 2px 0 8px; }
-  .des-n b { font-size: 26px; }
-  .des-g { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
-  .des-g i { aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; background: var(--card-2); color: var(--muted); font-style: normal; font-size: 10px; font-weight: 700; }
-  .des-g i.no { opacity: .45; }
-  .des-g i.si { background: var(--ev); color: #000; }
-  .des-g i.hoy { box-shadow: 0 0 0 2px var(--text); }
+  .desafio { margin: 0 -8px 14px; padding: 12px 16px; }   /* mismo ancho que el calendario */
+  .des-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+  .des-h i { width: 14px; height: 14px; border-radius: 50%; background: var(--desafio); flex: none; }
+  .des-h span { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .des-h span b { font-size: 20px; color: var(--text); }
+  .desafio p { margin: 2px 0 0 22px; color: var(--muted); font-size: 14px; }
+  /* Día que sumó para el desafío. Si es hoy, conserva el borde azul. */
+  .cal-d.des > b { background: var(--desafio); color: #000; opacity: 1; }
+  .cal-d.des.hoy > b { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c-resumen); }
   .des-fin { margin-top: 8px; }
   .des-btns .btn-secondary { margin: 0; background: var(--card-2); }
   .des-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
@@ -482,6 +481,8 @@
   .act-fila > .nom { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 46px; }
   .act-fila > .nom svg { width: 20px; height: 20px; color: var(--ev); flex: none; }
   .act-fila.plan > .nom svg { opacity: .5; }
+  .act-fila .act-lapiz { display: grid; place-items: center; min-width: 28px; min-height: 44px; margin: 0 -6px; }
+  .act-fila .nom .act-hecha { padding: 11px 10px; }
   .act-fila .lapiz { width: 15px !important; height: 15px !important; color: var(--muted) !important; opacity: 1 !important; }
   .act-fila.edit { background: color-mix(in srgb, var(--c-resumen) 14%, transparent); margin: 0 -14px; padding: 0 14px; }
   .act-form-h { display: flex; justify-content: space-between; align-items: baseline; }
@@ -978,14 +979,15 @@
       <button class="icon-btn" id="actClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
     </div>
     <div class="card" id="actLista" style="padding:4px 14px"></div>
-    <div>
+    <button class="btn-secondary hidden" id="actOtra"><i data-lucide="plus"></i>Agregar otra actividad</button>
+    <div id="actForm">
       <div class="act-form-h"><span class="lbl-s" id="actFormT">Agregar actividad</span><button class="hidden" id="actCancelar">Cancelar</button></div>
       <div class="tipos" id="actTipos"></div>
       <div class="hidden" id="actRutinaFila" style="margin-top:12px"><span class="lbl-s">Rutina</span><div class="tipos" id="actRutina" style="margin-top:6px"></div></div>
       <label class="act-fecha hidden" id="actFechaFila"><span>Fecha</span><input id="actFecha" class="field" type="date"></label>
     </div>
     <button class="btn-primary hidden" id="actReloj"><i data-lucide="timer"></i><span id="actRelojTxt"></span></button>
-    <div class="act-add">
+    <div class="act-add" id="actAdd">
       <input id="actMin" class="field" type="text" inputmode="numeric" placeholder="Minutos" aria-label="Minutos">
       <button class="btn-add" id="actAgregar">Agregar</button>
     </div>
@@ -3248,7 +3250,7 @@ function feriados(y) {
 function esFeriado(f) { return feriados(Number(f.slice(0, 4))).has(f); }
 function fmtMin(m) { return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
 
-// ---------- Desafío de 30 días: constancia, no velocidad ----------
+// ---------- Desafío de 30 días: constancia, no velocidad. Los días cumplidos se ven en el calendario ----------
 // Suma un día con cualquier actividad hecha de 15 minutos o más (o sin minutos cargados). Se arma solo con lo registrado.
 const DESAFIO_DIAS = 30, DESAFIO_MIN = 15;
 let desafio = { desde: '2027-01-01', meta: 15 }, desSes = null;
@@ -3259,6 +3261,13 @@ async function cargarDesafio() {
   if (error) { toast('Error al cargar el desafío: ' + error.message); return; }
   desSes = data.filter(x => ACT[x.tipo]);
   renderDesafio();
+  if (cal.desde) renderCalendario();   // marca los días cumplidos
+}
+// Las actividades que suman, por fecha.
+function diasDesafio() {
+  const por = {};
+  (desSes || []).forEach(x => { if (x.duracion_min == null || Number(x.duracion_min) >= DESAFIO_MIN) (por[x.fecha] = por[x.fecha] || []).push(x); });
+  return por;
 }
 // Una línea con cómo viene. c: días activos, n: día del desafío, quedan: días que todavía pueden sumar.
 function ritmoDesafio(c, n, quedan) {
@@ -3272,16 +3281,10 @@ function ritmoDesafio(c, n, quedan) {
 }
 function renderDesafio() {
   const hoy = hoyISO(), { desde, meta } = desafio, hasta = sumarDias(desde, DESAFIO_DIAS - 1);
-  const por = {};
-  desSes.forEach(x => { if (x.duracion_min == null || Number(x.duracion_min) >= DESAFIO_MIN) (por[x.fecha] = por[x.fecha] || []).push(x); });
+  const por = diasDesafio();
   const fechas = Array.from({ length: DESAFIO_DIAS }, (_, i) => sumarDias(desde, i)), c = Object.keys(por).length;
   const n = Math.min(DESAFIO_DIAS, fechas.filter(f => f <= hoy).length), fin = hoy > hasta;
   const quedan = fechas.filter(f => f > hoy || (f === hoy && !por[f])).length;
-  // Cada casillero toma el color de la actividad más larga del día.
-  const celda = (f, i) => {
-    const x = (por[f] || []).slice().sort((a, b) => (b.duracion_min || 0) - (a.duracion_min || 0))[0];
-    return `<i class="${x ? 'si' : f < hoy ? 'no' : ''}${f === hoy ? ' hoy' : ''}"${x ? ` style="--ev:${ACT[x.tipo].color}"` : ''}>${i + 1}</i>`;
-  };
   let cierre = '';
   if (fin) {
     const sem = [0, 7, 14, 21].map(k => fechas.slice(k, k + 7).filter(f => por[f]).length);
@@ -3290,10 +3293,9 @@ function renderDesafio() {
       <div class="hi-fila"><span>Tu mejor semana</span><b>${Math.max(...sem)} de 7 días</b></div></div>
       <div class="des-btns"><button class="btn-secondary" data-desnuevo="${meta}">Repetir ${meta} días</button><button class="btn-secondary" data-desnuevo="${meta + 5}">Subir a ${meta + 5}</button></div>`;
   }
-  $('resDesafio').innerHTML = `<div class="card desafio"><div class="des-h"><b>Desafío 30 días</b><span>${fin ? 'Terminado' : `Día ${n} de ${DESAFIO_DIAS}`}</span></div>
-    <div class="des-n"><b>${c}</b> de ${meta} días activos</div>
-    <div class="des-g" role="img" aria-label="${c} días activos de ${n} que pasaron">${fechas.map(celda).join('')}</div>
-    <p>${fin ? c >= meta + 5 ? '⭐ ¡Estrella! Superaste la meta.' : c >= meta ? '¡Desafío cumplido!' : `Sumaste ${c} días activos. Es la base para el próximo.` : ritmoDesafio(c, n, quedan)}</p>${cierre}</div>`;
+  const frase = fin ? c >= meta + 5 ? '⭐ ¡Estrella! Superaste la meta.' : c >= meta ? '¡Desafío cumplido!' : `Sumaste ${c} día${c === 1 ? "" : "s"}. Es la base para el próximo.` : ritmoDesafio(c, n, quedan);
+  $('resDesafio').innerHTML = `<div class="card desafio"><div class="des-h"><i></i>Desafío 30 días<span><b>${c}</b> de ${meta} días</span></div>
+    <p>${fin ? 'Terminado' : 'Día ' + n}. ${frase}</p>${cierre}</div>`;
 }
 $('resDesafio').onclick = async e => {
   const b = e.target.closest('[data-desnuevo]'); if (!b) return;
@@ -3337,13 +3339,14 @@ function renderCalendario() {
   const titulo = new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
   const chip = a => `<span class="cal-ev${a.terminada ? '' : ' plan'}" style="--ev:${ACT[a.tipo].color}">${ACT[a.tipo].corto}${a.duracion_min ? ' ' + a.duracion_min + "'" : ''}</span>`;
   let celdas = '';
+  const des = diasDesafio();
   for (let f = cal.desde; f <= cal.hasta; f = sumarDias(f, 1)) {
     const acts = cal.ses.filter(x => x.fecha === f && ACT[x.tipo]);
     const fer = esFeriado(f), dom = deISO(f).getDay() === 0;
     const n = nutriDia(f, cal.comidas.filter(x => x.fecha === f));
     const desc = [n.desc, ...acts.map(a => ACT[a.tipo].nombre + (a.duracion_min ? ' ' + a.duracion_min + ' min' : '') + (a.terminada ? '' : ' (programada)'))].filter(Boolean).join(', ');
-    celdas += `<button class="cal-d${f.slice(0, 7) !== cal.mes ? ' fuera' : ''}${f === hoy ? ' hoy' : ''}${fer ? ' fer' : dom ? ' dom' : ''}" data-caldia="${f}"
-      aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}${fer ? ', feriado' : ''}${desc ? ': ' + desc : ''}"><b>${Number(f.slice(8))}</b>${n.pend ? `<span class="pn">${n.pend}</span>` : ''}${n.kcal ? `<span class="cal-kcal ${n.st}">${fmtNum(n.kcal)}</span>` : ''}${acts.map(chip).join('')}</button>`;
+    celdas += `<button class="cal-d${f.slice(0, 7) !== cal.mes ? ' fuera' : ''}${f === hoy ? ' hoy' : ''}${des[f] ? ' des' : ''}${fer ? ' fer' : dom ? ' dom' : ''}" data-caldia="${f}"
+      aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}${fer ? ', feriado' : ''}${des[f] ? ', suma para el desafío' : ''}${desc ? ': ' + desc : ''}"><b>${Number(f.slice(8))}</b>${n.pend ? `<span class="pn">${n.pend}</span>` : ''}${n.kcal ? `<span class="cal-kcal ${n.st}">${fmtNum(n.kcal)}</span>` : ''}${acts.map(chip).join('')}</button>`;
   }
   // Totales del mes (o del año con el botón Año): solo lo hecho.
   const delMes = cal.anio ? cal.sesAnio : cal.ses.filter(x => x.fecha.slice(0, 7) === cal.mes);
@@ -3371,7 +3374,7 @@ function abrirDiaAct(f) {
 }
 // El mismo formulario sirve para agregar y para editar (tipo, minutos y fecha).
 function modoAgregar() {
-  cal.edit = null; cal.repetir = false; cal.rutina = null;
+  cal.edit = null; cal.repetir = false; cal.rutina = null; cal.otra = false;
   $('actMin').value = ''; $('actError').textContent = '';
   renderDiaAct();
 }
@@ -3386,12 +3389,15 @@ function renderDiaAct() {
   const acts = cal.ses.filter(x => x.fecha === cal.dia && ACT[x.tipo]);
   if (cal.edit && !acts.some(x => x.id === cal.edit)) cal.edit = null;
   const puedeHacer = cal.dia <= hoyISO(), ed = !!cal.edit;
+  // Si el día ya tiene actividades, el formulario queda cerrado: abierto y vacío parecía pedir de nuevo los minutos de lo ya cargado.
+  const form = ed || !acts.length || !!cal.otra;
+  $('actForm').classList.toggle('hidden', !form); $('actAdd').classList.toggle('hidden', !form); $('actOtra').classList.toggle('hidden', form);
   // Bici o HIIT de hoy sin hacer: lleva Iniciar, y los minutos van debajo del nombre para que entre todo.
   const ini = a => !a.terminada && ['bici', 'hiit', 'stret'].includes(a.tipo) && a.fecha === hoyISO();
   $('actLista').innerHTML = acts.length ? acts.map(a => `<div class="act-fila${a.terminada ? '' : ' plan'}${cal.edit === a.id ? ' edit' : ''}" style="--ev:${ACT[a.tipo].color}">
-      <button class="nom" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
+      <button class="nom${ini(a) ? ' ini' : ''}" data-actedit="${a.id}" aria-label="Editar ${ACT[a.tipo].nombre}"><i data-lucide="${ACT[a.tipo].icono}"></i>
         <span>${ACT[a.tipo].nombre}${!ini(a) && nombreRutina(a.rutina_dia) ? ' · ' + nombreRutina(a.rutina_dia) : ''}${a.terminada ? '' : `<small>${ini(a) ? [nombreRutina(a.rutina_dia), a.duracion_min && fmtMin(a.duracion_min)].filter(Boolean).join('<br>') : 'Programada'}</small>`}</span>
-        ${ini(a) ? `<span class="act-hecha act-ini" role="button" data-actini="${a.id}">Iniciar</span>` : ''}${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}${ini(a) ? '' : `<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span>`}<i class="lapiz" data-lucide="pencil"></i></button>
+        ${ini(a) ? `<span class="act-hecha act-ini" role="button" data-actini="${a.id}">Iniciar</span>` : ''}${!a.terminada && puedeHacer ? `<span class="act-hecha" role="button" data-acthecha="${a.id}">Hecha</span>` : ''}${ini(a) ? '' : `<span class="v">${a.duracion_min ? fmtMin(a.duracion_min) : ''}</span>`}<span class="act-lapiz"><i class="lapiz" data-lucide="pencil"></i></span></button>
       <button class="alim-del" data-actdel="${a.id}" aria-label="Borrar"><i data-lucide="trash-2"></i></button></div>`).join('')
     : '';
   $('actLista').classList.toggle('hidden', !acts.length);
@@ -3489,7 +3495,7 @@ function minutosBici() {
 }
 // Con una bici programada para hoy se empieza desde su fila (Iniciar), no desde el botón grande.
 function pintarBtnReloj() {
-  $('actReloj').classList.toggle('hidden', !!cal.edit || cal.tipo !== 'bici' || cal.dia !== hoyISO() || !!biciProgramada());
+  $('actReloj').classList.toggle('hidden', $('actForm').classList.contains('hidden') || !!cal.edit || cal.tipo !== 'bici' || cal.dia !== hoyISO() || !!biciProgramada());
   const m = minutosBici();
   $('actRelojTxt').textContent = 'Empezar temporizador' + (Number.isInteger(m) && m > 0 ? ` · ${m} min` : '');
 }
@@ -3603,6 +3609,12 @@ function retomarBici() {
   mostrarBici();
 }
 $('actCancelar').onclick = modoAgregar;
+$('actOtra').onclick = () => {
+  // Propone un tipo que ese día todavía no tenga.
+  const hay = cal.ses.filter(x => x.fecha === cal.dia).map(x => x.tipo);
+  if (hay.includes(cal.tipo)) { cal.tipo = Object.keys(ACT).find(t => !hay.includes(t)) || cal.tipo; cal.rutina = null; }
+  cal.otra = true; renderDiaAct();
+};
 $('actMin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarActividad(); } });
 $('actClose').onclick = cerrarDiaAct;
 $('actBg').onclick = e => { if (e.target === $('actBg')) cerrarDiaAct(); };
@@ -3628,6 +3640,8 @@ $('actLista').onclick = async e => {
     await refrescarActividades(); return;
   }
   const ed = e.target.closest('[data-actedit]');
+  // Con Iniciar en la fila se edita solo desde el lápiz: errarle al botón abría la edición con los minutos.
+  if (ed && ed.classList.contains('ini') && e.detail && !e.target.closest('.act-lapiz')) return;
   if (ed) { cal.edit === ed.dataset.actedit ? modoAgregar() : modoEditar(ed.dataset.actedit); return; }
   const b = e.target.closest('[data-actdel]'); if (!b) return;
   if (!b.classList.contains('confirmar')) {
