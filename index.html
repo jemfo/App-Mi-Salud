@@ -462,6 +462,8 @@
   .cal-d { position: relative; }
   .cal-d .pn { top: 0; right: 0; }
   .cal-kcal { font-size: 14px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
+  /* Norma: primer renglón, calorías; debajo, actividades. Sin calorías, el renglón queda libre. */
+  .cal-kcal.vac { background: none; }
   .cal-kcal.ok { background: color-mix(in srgb, var(--c-nutri) 18%, transparent); color: var(--c-nutri); }
   .cal-kcal.cerca { background: #FFD60A; color: #000; }
   .cal-kcal.mucho { background: var(--red); color: #fff; }
@@ -3456,7 +3458,7 @@ function renderCalendario() {
     const n = nutriDia(f, cal.comidas.filter(x => x.fecha === f));
     const desc = [n.desc, ...acts.map(a => ACT[a.tipo].nombre + (a.duracion_min ? ' ' + a.duracion_min + ' min' : '') + (a.terminada ? '' : ' (programada)'))].filter(Boolean).join(', ');
     celdas += `<button class="cal-d${f.slice(0, 7) !== cal.mes ? ' fuera' : ''}${f === hoy ? ' hoy' : ''}${des[f] ? ' des' : ''}${fer ? ' fer' : dom ? ' dom' : ''}" data-caldia="${f}"
-      aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}${fer ? ', feriado' : ''}${des[f] ? ', suma para el desafío' : ''}${desc ? ': ' + desc : ''}"><b>${Number(f.slice(8))}</b>${n.pend ? `<span class="pn">${n.pend}</span>` : ''}${n.kcal ? `<span class="cal-kcal ${n.st}">${fmtNum(n.kcal)}</span>` : ''}${acts.map(chip).join('')}</button>`;
+      aria-label="${deISO(f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}${fer ? ', feriado' : ''}${des[f] ? ', suma para el desafío' : ''}${desc ? ': ' + desc : ''}"><b>${Number(f.slice(8))}</b>${n.pend ? `<span class="pn">${n.pend}</span>` : ''}${n.kcal ? `<span class="cal-kcal ${n.st}">${fmtNum(n.kcal)}</span>` : acts.length ? '<span class="cal-kcal vac" aria-hidden="true">&nbsp;</span>' : ''}${acts.map(chip).join('')}</button>`;
   }
   // Totales del mes (o del año con el botón Año): solo lo hecho.
   const delMes = cal.anio ? cal.sesAnio : cal.ses.filter(x => x.fecha.slice(0, 7) === cal.mes);
