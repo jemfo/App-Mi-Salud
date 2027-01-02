@@ -45,7 +45,7 @@
     --t-desayuno: #A05A00;
     --t-almuerzo: #1E8E3E;
     --t-merienda: #0071A4;
-    --t-cena: #D70015;
+    --t-cena: #3F46D6;
     --t-colacion: #8944AB;
 
     --accent: var(--c-resumen);
@@ -80,7 +80,7 @@
     --t-desayuno: #FFD60A;
     --t-almuerzo: #B4FF39;
     --t-merienda: #1EEAEF;
-    --t-cena: #FA114F;
+    --t-cena: #7C86FF;
     --t-colacion: #BF5AF2;
   }
   /* El acento cambia según la pestaña abierta. */
@@ -256,9 +256,7 @@
   /* Franja negra pareja en los dos modos, así el texto se lee sobre cualquier foto */
   .gal-f .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 5px 4px; display: grid; grid-template-columns: 1fr auto; column-gap: 2px; background: rgba(0,0,0,.78); color: #fff; font-size: 12px; line-height: 1.25; text-align: left; font-variant-numeric: tabular-nums; }
   .gal-f .pie span { font-size: 11px; font-weight: 600; }
-  .gt-desayuno { color: #FFD60A; } .gt-almuerzo { color: #B4FF39; } .gt-merienda { color: #1EEAEF; } .gt-cena { color: #FF6B8B; } .gt-colacion { color: #DA8FFF; }
-  .gal-f .ev { position: absolute; top: 5px; right: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #8E8E93; }
-  .gal-f .ev.bien { background: #30D158; } .gal-f .ev.regular { background: #FFCC00; } .gal-f .ev.mal { background: #FF3B30; }
+  .gt-desayuno { color: #FFD60A; } .gt-almuerzo { color: #B4FF39; } .gt-merienda { color: #1EEAEF; } .gt-cena { color: #9AA2FF; } .gt-colacion { color: #DA8FFF; }
   .gal-mas { width: 100%; min-height: 46px; margin-top: 16px; border-radius: var(--radius-md); background: var(--card); color: var(--accent); font-weight: 700; }
   /* Dibujo de una comida cargada solo con texto */
   .dibujo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; line-height: 1.05; }
@@ -393,10 +391,6 @@
   .prep-idea:last-child { border-bottom: 0; }
   .prep-idea b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
   .prep-idea span { color: var(--muted); font-size: 13px; }
-  .eval { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: inline-block; }
-  .eval.bien { color: var(--c-nutri); background: color-mix(in srgb, var(--c-nutri) 15%, transparent); }
-  .eval.regular { color: var(--t-desayuno); background: color-mix(in srgb, var(--t-desayuno) 15%, transparent); }
-  .eval.mal { color: var(--red); background: color-mix(in srgb, var(--red) 15%, transparent); }
 
   /* ---------- Resumen ---------- */
 
@@ -731,6 +725,8 @@
   .f-ren .f-sacar { position: absolute; top: -8px; right: -8px; width: 36px; height: 36px; display: grid; place-items: center; }
   .f-ren .f-sacar span { width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; display: grid; place-items: center; }
   .f-ren .f-sacar svg { width: 14px; height: 14px; }
+  .f-ren .f-sacar.segura { width: auto; right: -2px; }
+  .f-ren .f-sacar.segura span { width: auto; height: 26px; padding: 0 9px; border-radius: 999px; background: var(--red); font-size: 12px; font-weight: 700; }
   .f-ren textarea.field { height: 84px; min-height: 84px; padding: 10px 12px; }
   .mas-f { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 700; }
   .btn-galeria { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-sm); background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; }
@@ -1573,10 +1569,8 @@ function renderHoy() {
       const t = TIPO[c.tipo], url = c.foto_path && state.urls.get(c.foto_path);
       const thumb = url ? `<div class="thumb" style="background-image:url('${url}')" data-ver="${c.id}">${masFotos(c)}</div>`
                         : `<div class="thumb" data-ver="${c.id}">${dibujoHtml(c)}</div>`;
-      const EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' };
       const right = !c.analizada_en ? `<span class="badge">Sin analizar</span>`
-        : (c.evaluacion ? `<span class="eval ${c.evaluacion}">${EVAL[c.evaluacion]}</span>` : '')
-          + (c.kcal != null ? `<div class="kcal t-${c.tipo}">${fmtNum(c.kcal)}<small>KCAL</small></div>` : '');
+        : (c.kcal != null ? `<div class="kcal t-${c.tipo}">${fmtNum(c.kcal)}<small>KCAL</small></div>` : '');
       return `<div class="card meal" data-id="${c.id}">${thumb}
         <div class="info"><div class="tipo t-${c.tipo}">${t.corto}</div><div class="nota">${esc((c.analizada_en && c.descripcion) || c.nota || '')}</div></div>
         <div class="right">${right}<div class="hora">${c.hora.slice(0, 5)}</div></div></div>`;
@@ -1972,7 +1966,7 @@ async function cargarGaleria(desdeCero) {
   $('galTipos').innerHTML = [{ id: '', nombre: 'Todas', corto: 'Todas' }, ...TIPOS].map(t =>
     `<button class="tipo-chip ${t.id ? 't-' + t.id : ''} ${gal.tipo === t.id ? 'sel' : ''}" data-galtipo="${t.id}" aria-label="${t.nombre}">${t.corto}</button>`).join('');
   $('galOrden').textContent = gal.asc ? '↑ Más viejas' : '↓ Más nuevas';
-  let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,fotos,kcal,evaluacion,comentario,analizada_en').is('estado', null)
+  let q = sb.from('comidas').select('id,fecha,hora,tipo,nota,descripcion,foto_path,fotos,kcal,comentario,analizada_en').is('estado', null)
     .order('fecha', { ascending: gal.asc }).order('hora').order('id').range(gal.filas.length, gal.filas.length + GAL_PAGINA - 1);
   if (gal.tipo) q = q.eq('tipo', gal.tipo);
   const { data, error } = await q;
@@ -2001,7 +1995,7 @@ function renderGaleria() {
       <span>${an.length && !parcial ? fmtNum(an.reduce((t, c) => t + Number(c.kcal), 0)) + ' kcal' : ''}</span></div><div class="gal-g">` + cs.map(c => {
       const url = c.foto_path && state.urls.get(c.foto_path);
       return `<button class="gal-f" data-gal="${c.id}" ${url ? `style="background-image:url('${url}')"` : ''} aria-label="${TIPO[c.tipo].nombre} ${c.hora.slice(0, 5)}, ${esc(c.descripcion || c.nota || '')}">
-        ${url ? masFotos(c) : dibujoHtml(c)}<span class="ev ${c.analizada_en ? c.evaluacion || '' : ''}"></span>
+        ${url ? masFotos(c) : dibujoHtml(c)}
         <span class="pie"><b class="gt-${c.tipo}">${TIPO[c.tipo].corto}</b><b>${c.analizada_en && c.kcal != null ? fmtNum(c.kcal) : ''}</b><span>${c.hora.slice(0, 5)}</span></span></button>`;
     }).join('') + '</div>';
   });
@@ -4278,12 +4272,12 @@ async function abrirVisor(comida) {
   $('viewerFotos').scrollLeft = 0;
 }
 function pintarVisor() {
-  const { fotos, i, comida } = visor, EVAL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' }, an = comida.analizada_en, n = fotos.length;
+  const { fotos, i, comida } = visor, an = comida.analizada_en, n = fotos.length;
   const nota = n > 1 ? fotos[i].nota : comida.nota, texto = [an && comida.descripcion, n > 1 || !an || !comida.descripcion ? nota : ''].filter(Boolean);
   $('viewerInfo').classList.remove('hidden');
   $('viewerInfo').innerHTML = `${n > 1 ? `<div class="ver-pasos"><button data-vp="-1" aria-label="Foto anterior" ${i ? '' : 'disabled'}>‹</button><span>Foto ${i + 1} de ${n}</span><button data-vp="1" aria-label="Foto siguiente" ${i < n - 1 ? '' : 'disabled'}>›</button></div>` : ''}
     <b>${TIPO[comida.tipo].nombre} · ${fechaLarga(comida.fecha)}, ${comida.hora.slice(0, 5)}</b>
-    <div>${an ? [comida.kcal != null ? fmtNum(comida.kcal) + ' kcal' : '', EVAL[comida.evaluacion] || ''].filter(Boolean).join(' · ') : 'Sin analizar'}</div>
+    <div>${an ? (comida.kcal != null ? fmtNum(comida.kcal) + ' kcal' : '') : 'Sin analizar'}</div>
     ${(n > 1 ? texto.reverse() : texto).map(t => `<p>${esc(t)}</p>`).join('')}${an && comida.comentario ? `<p>${esc(comida.comentario)}</p>` : ''}`;
 }
 $('viewerFotos').onscroll = () => {
@@ -4377,9 +4371,27 @@ $('btnAdd').onclick = () => {
 };
 $('sheetClose').onclick = cerrarHoja;
 $('sheetBg').onclick = e => { if (e.target === $('sheetBg')) cerrarHoja(); };
+// Quitar una foto pide dos toques: el primero pregunta, el segundo la saca. Si se toca otra cosa o pasan 4 segundos, no pasa nada.
+let fotoASacar = null;
+function soltarFoto() {
+  if (!fotoASacar) return;
+  clearTimeout(fotoASacar.reloj);
+  const { ren, i } = fotoASacar; fotoASacar = null;
+  if (state.ren === ren) pintarRen(i);
+}
+document.addEventListener('pointerdown', e => { if (fotoASacar && !e.target.closest('.f-sacar.segura')) soltarFoto(); });
+function tocarSacar(b) {
+  const i = Number(b.dataset.sacar);
+  if (fotoASacar && fotoASacar.i === i && fotoASacar.ren === state.ren) { Object.assign(state.ren[i], { path: null, url: null, blob: null }); soltarFoto(); return; }
+  soltarFoto();
+  b.classList.add('segura');
+  b.setAttribute('aria-label', `Tocá de nuevo para quitar la foto ${i + 1}`);
+  b.innerHTML = '<span>¿Sacar?</span>';
+  fotoASacar = { i, ren: state.ren, reloj: setTimeout(soltarFoto, 4000) };
+}
 $('fFotos').onclick = e => {
   const q = e.target.closest('[data-sacar]'), f = e.target.closest('[data-foto]');
-  if (q) { const i = Number(q.dataset.sacar); Object.assign(state.ren[i], { path: null, url: null, blob: null }); pintarRen(i); return; }
+  if (q) { tocarSacar(q); return; }
   if (!f) return;
   state.renFoto = Number(f.dataset.foto);
   $('photoInput').click();   // siempre la cámara; la galería va por su botón
