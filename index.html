@@ -221,6 +221,13 @@
   .falta-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
   .falta-b button { min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-size: 14px; font-weight: 700; padding: 0 4px; }
   #obligTodas { margin: 0; }
+  .falta-b.dos { display: flex; }
+  .falta-b.dos button { flex: 1; }
+  .falta.agua .agua-h { padding: 0; }
+  .falta.agua .agua-h > span { color: var(--muted); font-size: 13px; }
+  .falta.agua .agua-v { color: var(--t-merienda); font-size: 15px; }
+  .agua-p { margin: 4px 0 6px; font-size: 14px; color: var(--muted); }
+  .falta.agua .falta-b button.si { background: var(--t-merienda); }
   .falta-b.cuatro { display: flex; }
   .falta-b.cuatro button { flex: 1 1 auto; font-size: 13px; white-space: nowrap; }
   .falta-b button.si { background: var(--c-nutri); color: var(--on-accent); }
@@ -406,12 +413,15 @@
   .porc-fila .v.poco { color: var(--t-desayuno); }
   .porc-fila .v.pend { color: var(--muted); }
   .porc-fila .v.mas { color: var(--red); }
-  .porc-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--muted); font-size: 12px; }
-  .porc-ley span { display: inline-flex; align-items: center; gap: 5px; }
-  .porc-ley i { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid var(--muted); }
-  .porc-ley i.opc { border-style: dashed; }
-  .porc-frase { font-size: 14px; line-height: 1.4; margin-top: 8px; }
-  .porc-frase small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  /* Calorías del día: a la izquierda el objetivo, a la derecha lo consumido con el color del resultado */
+  .kcal-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .kcal-t { border-radius: var(--radius-md); padding: 12px 8px; text-align: center; background: var(--card-2); color: var(--text); }
+  .kcal-t span { display: block; font-size: 13px; font-weight: 700; }
+  .kcal-t b { display: block; margin: 3px 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kcal-t.meta { background: #000; color: #fff; }
+  .kcal-t.ok { background: var(--c-nutri); color: var(--on-accent); }
+  .kcal-t.cerca { background: #FFD60A; color: #000; }
+  .kcal-t.mucho { background: var(--red); color: #fff; }
   .res-porc { margin: 6px 0 2px 28px; }
   /* Calendario mensual de actividades (estilo agenda: eventos debajo de cada fecha) */
   /* El calendario ocupa todo el alto libre de la pantalla y casi todo el ancho, para que los números se lean bien. */
@@ -1246,13 +1256,16 @@ function dejarPorAnalizar(lista) {
   lista.forEach(([f, tipo]) => { dejadas[f + '|' + tipo] = j; });
   try { localStorage.setItem('porAnalizar', JSON.stringify(dejadas)); } catch (e) {}
 }
+const comidasAviso = () => [...$('obligList').querySelectorAll('.falta:not(.agua)')];
+function sacarTarjetas(cards) {
+  cards.forEach(c => c.remove());
+  $('obligTodas').classList.toggle('hidden', comidasAviso().length < 2);
+  $('obligBg').classList.toggle('hidden', !$('obligList').children.length);
+}
 // Funciona sin conexión: saca las tarjetas del aviso y, si no queda ninguna, deja entrar.
 function dejarTarjetas(cards) {
   dejarPorAnalizar(cards.map(c => [c.dataset.ffecha, c.dataset.falta]));
-  cards.forEach(c => c.remove());
-  const quedan = $('obligList').children.length;
-  $('obligTodas').classList.toggle('hidden', quedan < 2);
-  $('obligBg').classList.toggle('hidden', !quedan);
+  sacarTarjetas(cards);
   toast(cards.length > 1 ? `${cards.length} comidas por analizar` : `${TIPO[cards[0].dataset.falta].nombre}: por analizar`);
   refrescarDia().catch(() => {});
 }
@@ -1294,23 +1307,84 @@ async function refrescarDia() {
   await cargarDia();
   if ($('main').dataset.view === 'resumen' || !$('main').dataset.view) await cargarResumen();
 }
-// Aviso al abrir: días anteriores sin almuerzo o cena (hasta 30 días atrás). No aparece en una sesión de gym ni sobre otra ventana.
+// ---------- Agua en el aviso ----------
+// Días anteriores: se pide si no hay nada anotado; el de ayer, también si quedó por debajo de la meta (se confirma una vez).
+// Hoy: una vez en cada tramo del día, si todavía no llegó a la meta. Anotar agua en ese tramo también cuenta como respondido.
+const AGUA_DESDE = '2027-01-01', AGUA_HORAS = [12, 16, 20];
+const tramoAgua = () => { const t = AGUA_HORAS.filter(h => new Date().getHours() >= h).pop(); return t ? hoyISO() + '|' + t : ''; };
+function aguaRespondida() { try { localStorage.setItem('aguaTramo', tramoAgua()); } catch (e) {} }
+async function aguaFaltante(hoy) {
+  const t = tramoAgua(), ayer = sumarDias(hoy, -1), tope = sumarDias(hoy, -30), desde = tope > AGUA_DESDE ? tope : AGUA_DESDE;
+  const { data, error } = await sb.from('agua').select('fecha,vasos').gte('fecha', desde).lte('fecha', hoy);
+  if (error) return [];
+  await cargarMetaAgua();
+  const v = f => (data.find(x => x.fecha === f) || { vasos: 0 }).vasos;
+  let lista = [];
+  // Ayer se reclama desde las 5, igual que la cena.
+  for (let f = desde; f <= ayer; f = sumarDias(f, 1)) if ((!v(f) || (f === ayer && v(f) < VASOS_META)) && !(f === ayer && new Date().getHours() < 5)) lista.push([f, v(f)]);
+  if (lista.length) {
+    const u = await sb.auth.getUser(); if (u.error) return [];
+    const ok = u.data.user.user_metadata.agua_ok || [];
+    lista = lista.filter(([f]) => !ok.includes(f));
+  }
+  let visto = ''; try { visto = localStorage.getItem('aguaTramo'); } catch (e) {}
+  if (t && visto !== t && v(hoy) < VASOS_META) lista.push([hoy, v(hoy)]);
+  return lista;
+}
+function aguaHtml(f, v) {
+  const hoy = f === hoyISO();
+  return `<div class="card falta agua" data-falta="agua" data-ffecha="${f}" data-vasos="${v}">
+    <div class="agua-h"><b>Agua</b><span>${hoy ? 'Hoy' : fechaLarga(f)} · <b class="agua-v">${litros(v)} / ${litros(VASOS_META)} L</b></span></div>
+    <p class="agua-p">${hoy ? '¿Cuánta llevás? Tocá los vasos de 500 ml que tomaste.' : v ? 'Quedó por debajo de la meta. ¿Te faltó anotar algún vaso?' : 'No anotaste agua. Tocá los vasos de 500 ml que tomaste.'}</p>
+    <div class="vasos">${vasosHtml(v)}</div>
+    <div class="falta-b dos">${hoy || v ? '' : '<button data-agua="sin">No me acuerdo</button>'}<button class="si" data-agua="listo">${v ? 'Está bien así' : hoy ? 'Todavía nada' : 'Listo'}</button></div></div>`;
+}
+async function tocarAgua(e) {
+  const card = e.target.closest('.falta.agua'); if (!card) return false;
+  const f = card.dataset.ffecha, hoy = f === hoyISO(), vaso = e.target.closest('[data-vaso]'), b = e.target.closest('[data-agua]');
+  if (vaso) {
+    const n = Number(vaso.dataset.vaso) * 2, v = Number(card.dataset.vasos) === n ? n - 2 : n;
+    card.dataset.vasos = v;
+    card.querySelector('.vasos').innerHTML = vasosHtml(v);
+    card.querySelector('.agua-v').textContent = `${litros(v)} / ${litros(VASOS_META)} L`;
+    card.querySelector('[data-agua="listo"]').textContent = v || !hoy ? 'Listo' : 'Todavía nada';
+    guardarVasos(f, v);
+    return true;
+  }
+  if (!b) return true;
+  const v = Number(card.dataset.vasos);
+  if (hoy) { aguaRespondida(); sacarTarjetas([card]); return true; }
+  if (b.dataset.agua === 'listo' && !v) { toast('Tocá los vasos que tomaste, o No me acuerdo'); return true; }
+  sacarTarjetas([card]);
+  // Queda en la cuenta, para no volver a preguntar por ese día en el otro teléfono.
+  if (v < VASOS_META) colaVotos = colaVotos.then(async () => {
+    const u = await sb.auth.getUser(); if (u.error) throw u.error;
+    const tope = sumarDias(hoyISO(), -31), ok = (u.data.user.user_metadata.agua_ok || []).filter(x => x > tope && x !== f);
+    const { error } = await sb.auth.updateUser({ data: { agua_ok: [...ok, f] } });
+    if (error) throw error;
+  }).catch(err => toast('No se guardó la respuesta: ' + err.message));
+  return true;
+}
+// Aviso al abrir: días anteriores sin almuerzo o cena (hasta 30 días atrás), y el agua. No aparece en una sesión de gym ni sobre otra ventana.
 async function revisarFaltantes() {
   const ocupada = () => !state.user || !$('sesion').classList.contains('hidden') || !$('viewer').classList.contains('hidden')
     || [...document.querySelectorAll('.sheet-bg:not(.hidden)')].some(x => x.id !== 'obligBg');
   if (ocupada()) return;
   const ayer = sumarDias(hoyISO(), -1), tope = sumarDias(hoyISO(), -30), desde = tope > OBLIG_DESDE ? tope : OBLIG_DESDE;
   const { data, error } = await sb.from('comidas').select('fecha,tipo').in('tipo', OBLIG.map(o => o.tipo)).gte('fecha', desde).lte('fecha', ayer);
-  if (error || ocupada()) return;
+  if (error) return;
+  const agua = await aguaFaltante(hoyISO());
+  if (ocupada()) return;
   const lista = [];
   for (let f = desde; f <= ayer; f = sumarDias(f, 1))
     sinCargar(f, data.filter(c => c.fecha === f)).filter(o => vencida(f, o.tipo) && !dejada(f, o.tipo)).forEach(o => lista.push([f, o]));
-  $('obligList').innerHTML = lista.map(([f, o]) => faltaHtml(f, o, true)).join('');
+  $('obligList').innerHTML = lista.map(([f, o]) => faltaHtml(f, o, true)).join('') + agua.map(([f, v]) => aguaHtml(f, v)).join('');
   $('obligTodas').classList.toggle('hidden', lista.length < 2);
-  $('obligBg').classList.toggle('hidden', !lista.length);
+  $('obligTitulo').textContent = !lista.length && agua.every(x => x[0] === hoyISO()) ? '¿Cómo vas con el agua?' : 'Te falta registrar';
+  $('obligBg').classList.toggle('hidden', !lista.length && !agua.length);
 }
-$('obligList').onclick = tocarFalta;
-$('obligTodas').onclick = () => dejarTarjetas([...$('obligList').children]);
+$('obligList').onclick = async e => { if (!await tocarAgua(e)) tocarFalta(e); };
+$('obligTodas').onclick = () => dejarTarjetas(comidasAviso());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !pasarAHoy()) revisarFaltantes(); });
 window.addEventListener('pageshow', e => { if (e.persisted) pasarAHoy(); });
 // El teléfono deja la app abierta de un día para el otro. Al volver en un día nuevo se recarga, así todo arranca en hoy.
@@ -1357,6 +1431,7 @@ async function cargarDia() {
       sb.from('comidas').select('fecha,tipo,estado').gte('fecha', inicioTira()).lte('fecha', hoyISO()).order('fecha', { ascending: false }),
       sb.from('comidas').select('fecha').is('analizada_en', null).order('fecha'),
       cargarMetaAgua(),
+      sb.from('perfil').select('kcal_min,kcal_max').maybeSingle().then(x => { if (!x.error) nutri.metaKcal = x.data; }),
     ]);
   } catch (err) { toast('Error al cargar: ' + (err.message || err)); return; }
   state.dias.set(f, dia);
@@ -1467,7 +1542,7 @@ function renderHoy() {
   const f = state.fechaSel, hoy = hoyISO();
 
   // Resumen
-  const cs = reales(state.comidasDia), aviso = avisoDia(f, state.comidasDia);
+  const cs = reales(state.comidasDia);
   const analizadas = cs.filter(c => c.analizada_en);
   $('hoyTitle').textContent = 'Mi nutrición ' + (f === hoy ? 'hoy' : f === sumarDias(hoy, -1) ? 'ayer' : f.slice(8) + '/' + f.slice(5, 7));
   $('statAnalizadas').textContent = cs.length ? `${analizadas.length} de ${cs.length} analizadas` : '';
@@ -1476,7 +1551,7 @@ function renderHoy() {
   pintarPendientes();
   renderIdeas();
   renderAgua();
-  const porc = porcionesDia(cs, f === hoy, aviso);
+  const porc = porcionesDia(cs, f === hoy);
   $('porcWrap').classList.toggle('hidden', !porc);
   $('porcCard').innerHTML = porc;
 
@@ -1622,19 +1697,27 @@ $('ideasList').addEventListener('click', e => {
 function renderAgua() {
   const v = nutri.vasos;
   $('aguaVal').textContent = `${litros(v)} / ${litros(VASOS_META)} L`;
-  $('vasos').innerHTML = Array.from({ length: VASOS_META / 2 }, (_, i) =>
-    `<button class="vaso ${v >= (i + 1) * 2 ? 'lleno' : v > i * 2 ? 'lleno medio' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'} de 500 ml" aria-pressed="${v >= (i + 1) * 2}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg></button>`).join('');
+  $('vasos').innerHTML = vasosHtml(v);
 }
-$('vasos').onclick = async e => {
+const vasosHtml = v => Array.from({ length: VASOS_META / 2 }, (_, i) =>
+  `<button class="vaso ${v >= (i + 1) * 2 ? 'lleno' : v > i * 2 ? 'lleno medio' : ''}" data-vaso="${i + 1}" aria-label="${i + 1} ${i ? 'vasos' : 'vaso'} de 500 ml" aria-pressed="${v >= (i + 1) * 2}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg></button>`).join('');
+// Guarda el agua de un día, de a un pedido por vez para que quede el último toque.
+let colaAgua = Promise.resolve();
+function guardarVasos(f, v) {
+  state.tocado = Date.now();
+  if (state.dias.has(f)) state.dias.get(f).vasos = v;
+  if (f === state.fechaSel) { nutri.vasos = v; renderAgua(); }
+  if (f === hoyISO()) aguaRespondida();
+  colaAgua = colaAgua.then(async () => {
+    const { error } = await sb.from('agua').upsert({ fecha: f, vasos: v }, { onConflict: 'user_id,fecha' });
+    if (error) throw error;
+  }).catch(err => toast('Error al guardar el agua: ' + (err.message || err)));
+}
+$('vasos').onclick = e => {
   const b = e.target.closest('[data-vaso]'); if (!b) return;
   const n = Number(b.dataset.vaso) * 2;
-  nutri.vasos = nutri.vasos === n ? n - 2 : n;
-  state.tocado = Date.now();
-  if (state.dias.has(state.fechaSel)) state.dias.get(state.fechaSel).vasos = nutri.vasos;
-  renderAgua();
-  const { error } = await sb.from('agua').upsert({ fecha: state.fechaSel, vasos: nutri.vasos }, { onConflict: 'user_id,fecha' });
-  if (error) toast('Error al guardar el agua: ' + error.message);
+  guardarVasos(state.fechaSel, nutri.vasos === n ? n - 2 : n);
 };
 
 // Secciones Hoy / Mis alimentos / Súper
@@ -3188,34 +3271,39 @@ function casillerosPorc(t, mn, mx) {
     return `<i class="${lleno > verde ? 'mas' : lleno ? 'si' : i >= mn ? 'opc' : ''}"${fondo}></i>`;
   }).join('');
 }
-function porcionesDia(comidas, enCurso, aviso) {
+// Resultado del día en calorías. Verde: dentro de la meta. Amarillo: hasta un 15 % afuera. Rojo: más de un 15 % por encima.
+// Muy por debajo queda neutro: el día sigue en curso o falta registrar algo.
+const KCAL_CERCA = .15;
+function resultadoKcal(kcal, mn, mx, enCurso) {
+  if (kcal > mx) return { st: kcal > mx * (1 + KCAL_CERCA) ? 'mucho' : 'cerca', txt: `Te pasaste ${fmtNum(kcal - mx)}` };
+  if (kcal >= mn) return { st: 'ok', txt: 'En el objetivo' };
+  return { st: kcal >= mn * (1 - KCAL_CERCA) ? 'cerca' : '', txt: `${enCurso ? 'Te faltan' : 'Te faltaron'} ${fmtNum(mn - kcal)}` };
+}
+function tarjetasKcal(comidas, enCurso) {
+  const { kcal_min, kcal_max } = nutri.metaKcal || {}, mn = Number(kcal_min), mx = Number(kcal_max);
+  const kcal = Math.round(comidas.reduce((t, c) => t + (c.analizada_en ? Number(c.kcal || 0) : 0), 0));
+  const res = mn && mx ? resultadoKcal(kcal, mn, mx, enCurso) : { st: '', txt: '' };
+  return `<div class="kcal-dos">${mn && mx ? `<div class="kcal-t meta"><span>Calorías óptimas</span><b>${fmtNum(mn)} a ${fmtNum(mx)}</b><span>Tu objetivo</span></div>` : ''}
+    <div class="kcal-t ${res.st}"><span>Consumidas</span><b>${fmtNum(kcal)}</b><span>${res.txt}</span></div></div>`;
+}
+function porcionesDia(comidas, enCurso) {
   const contadas = comidas.filter(c => c.analizada_en && c.porciones);
   if (!contadas.length) return '';
   const tot = {};
   contadas.forEach(c => Object.entries(c.porciones).forEach(([g, n]) => { tot[g] = (tot[g] || 0) + Number(n || 0); }));
-  const faltan = [], sobran = [];
   const filas = nutri.grupos.filter(g => g.meta_min != null).map(g => {
     const t = tot[g.id] || 0, mn = Number(g.meta_min), mx = g.meta_max == null ? null : Number(g.meta_max);
     if (g.id === 'ocasionales' && !t) return '';
     const nom = NOMBRE_CORTO[g.id] || g.nombre;
     let st = 'ok', txt = 'Bien';
-    if (mx != null && t - mx >= .25) { st = 'mas'; txt = enPorc(t - mx) + ' de más'; sobran.push([nom.toLowerCase(), t - mx]); }
-    else if (mn - t >= .25) { st = enCurso ? 'pend' : 'poco'; txt = 'Falta ' + enPorc(mn - t); faltan.push([nom.toLowerCase(), mn - t]); }
+    if (mx != null && t - mx >= .25) { st = 'mas'; txt = enPorc(t - mx) + ' de más'; }
+    else if (mn - t >= .25) { st = enCurso ? 'pend' : 'poco'; txt = 'Falta ' + enPorc(mn - t); }
     const meta = mx == null ? `${fmtPorc(mn)} o más` : mn === mx ? fmtPorc(mn) : `de ${fmtPorc(mn)} a ${fmtPorc(mx)}`;
     return `<div class="porc-fila"><span class="n">${esc(nom)}</span>
       <div class="porc-cel" role="img" aria-label="${fmtPorc(t)} porciones, meta ${meta}">${casillerosPorc(t, mn, mx)}</div>
       <span class="v ${st}">${txt}</span></div>`;
   }).join('');
-  const partes = [];
-  const mayor = xs => xs.reduce((a, b) => b[1] > a[1] ? b : a)[0];
-  if (faltan.length) partes.push(`<b>Lo que más ${enCurso ? 'falta' : 'faltó'}:</b> ${mayor(faltan)}.`);
-  if (sobran.length) partes.push(`<b>Lo que más sobró:</b> ${mayor(sobran)}.`);
-  if (!partes.length) partes.push('<b>Todo dentro del plan.</b>');
-  const sinContar = comidas.length - contadas.length;
-  const nota = (sinContar ? `<small>${sinContar} ${sinContar === 1 ? 'comida sin contar' : 'comidas sin contar'} (falta analizarla${sinContar === 1 ? '' : 's'}).</small>` : '')
-    + (aviso ? `<small>${aviso}. Los totales son parciales.</small>` : '');
-  const ley = `<div class="porc-ley"><span><i style="background:var(--c-nutri);border-color:var(--c-nutri)"></i>Comiste</span><span><i></i>Falta</span><span><i class="opc"></i>Opcional</span>${sobran.length ? '<span><i style="background:var(--red);border-color:var(--red)"></i>De más</span>' : ''}</div>`;
-  return filas + ley + `<div class="porc-frase">${partes.join(' ')}${nota}</div>`;
+  return filas + tarjetasKcal(comidas, enCurso);
 }
 
 // ---------- Calendario mensual de actividades: gym, HIIT, bici fija y caminata ----------
