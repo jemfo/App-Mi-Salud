@@ -414,10 +414,12 @@
   .porc-fila .v.pend { color: var(--muted); }
   .porc-fila .v.mas { color: var(--red); }
   /* Calorías del día: a la izquierda el objetivo, a la derecha lo consumido con el color del resultado */
-  .kcal-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  .kcal-t { border-radius: var(--radius-md); padding: 12px 8px; text-align: center; background: var(--card-2); color: var(--text); }
-  .kcal-t span { display: block; font-size: 13px; font-weight: 700; }
-  .kcal-t b { display: block; margin: 3px 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kcal-dos { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 10px; }
+  .kcal-t { border-radius: var(--radius-sm); padding: 7px 10px; background: var(--card-2); color: var(--text); display: flex; justify-content: space-between; gap: 6px; }
+  .kcal-t div + div { text-align: right; }
+  .kcal-t span { display: block; font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+  .kcal-t b { display: block; font-size: 18px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kcal-t b.pal { font-size: 13px; line-height: 22.5px; }
   .kcal-t.meta { background: #000; color: #fff; }
   .kcal-t.ok { background: var(--c-nutri); color: var(--on-accent); }
   .kcal-t.cerca { background: #FFD60A; color: #000; }
@@ -450,7 +452,8 @@
   .cal-d .pn { top: 0; right: 0; }
   .cal-kcal { font-size: 14px; letter-spacing: -.02em; font-weight: 800; line-height: 1.45; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--card-2); color: var(--text); }
   .cal-kcal.ok { background: color-mix(in srgb, var(--c-nutri) 18%, transparent); color: var(--c-nutri); }
-  .cal-kcal.fuera { background: #FFE27A; color: #4D3800; }
+  .cal-kcal.cerca { background: #FFD60A; color: #000; }
+  .cal-kcal.mucho { background: var(--red); color: #fff; }
   .desafio { margin: 0 -8px 14px; padding: 12px 16px; }   /* mismo ancho que el calendario */
   .des-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
   .des-h i { width: 14px; height: 14px; border-radius: 50%; background: var(--desafio); flex: none; }
@@ -1551,7 +1554,7 @@ function renderHoy() {
   pintarPendientes();
   renderIdeas();
   renderAgua();
-  const porc = porcionesDia(cs, f === hoy);
+  const porc = porcionesDia(cs, f === hoy, f, state.comidasDia);
   $('porcWrap').classList.toggle('hidden', !porc);
   $('porcCard').innerHTML = porc;
 
@@ -3271,22 +3274,34 @@ function casillerosPorc(t, mn, mx) {
     return `<i class="${lleno > verde ? 'mas' : lleno ? 'si' : i >= mn ? 'opc' : ''}"${fondo}></i>`;
   }).join('');
 }
-// Resultado del día en calorías. Verde: dentro de la meta. Amarillo: hasta un 15 % afuera. Rojo: más de un 15 % por encima.
-// Muy por debajo queda neutro: el día sigue en curso o falta registrar algo.
+// Resultado del día en calorías, para la tarjeta Consumidas y el calendario. cs: todas las comidas del día, también las marcas.
+// Si falta una ingesta (sin registro o sin cargar) va en gris, aunque el número dé bien. "No comí" cuenta como registrada.
+// Completo: verde dentro de la meta, amarillo hasta un 15 % afuera, rojo más de un 15 % por encima, gris si quedó muy por debajo.
+// En curso o con algo sin analizar: gris, salvo que ya se haya pasado, porque lo que falte solo puede sumar.
 const KCAL_CERCA = .15;
-function resultadoKcal(kcal, mn, mx, enCurso) {
-  if (kcal > mx) return { st: kcal > mx * (1 + KCAL_CERCA) ? 'mucho' : 'cerca', txt: `Te pasaste ${fmtNum(kcal - mx)}` };
-  if (kcal >= mn) return { st: 'ok', txt: 'En el objetivo' };
-  return { st: kcal >= mn * (1 - KCAL_CERCA) ? 'cerca' : '', txt: `${enCurso ? 'Te faltan' : 'Te faltaron'} ${fmtNum(mn - kcal)}` };
+function resultadoKcal(f, cs, meta) {
+  const { kcal_min, kcal_max } = meta || {}, mn = Number(kcal_min), mx = Number(kcal_max);
+  const kcal = Math.round(cs.reduce((t, c) => t + (c.analizada_en ? Number(c.kcal || 0) : 0), 0));
+  const gris = (txt, dif, desc) => ({ kcal, st: 'parcial', txt, dif, desc });
+  const cuales = ts => ts.length > 1 ? ts.length + ' comidas' : TIPO[ts[0]].nombre;
+  const sinReg = cs.filter(c => c.estado === 'sin_registro').map(c => c.tipo), faltan = sinCargar(f, cs).map(o => o.tipo), vencidas = faltan.filter(t => vencida(f, t));
+  const sinAna = cs.filter(c => !c.analizada_en).length, enCurso = f >= jornada();
+  if (!mn || !mx) return gris('', '', '');
+  if (sinReg.length) return gris('Sin registro', cuales(sinReg), 'día con una comida sin registro');
+  if (vencidas.length) return gris('Falta cargar', cuales(vencidas), 'día con una comida sin cargar');
+  if (kcal > mx) return kcal > mx * (1 + KCAL_CERCA) ? { kcal, st: 'mucho', txt: 'Te pasaste', dif: fmtNum(kcal - mx), desc: 'muy por encima de la meta' }
+    : { kcal, st: 'cerca', txt: 'Te pasaste', dif: fmtNum(kcal - mx), desc: 'cerca de la meta' };
+  if (enCurso || faltan.length) return kcal < mn ? gris('Te faltan', fmtNum(mn - kcal), 'día en curso') : gris('Te quedan', fmtNum(mx - kcal), 'día en curso');
+  if (sinAna) return gris('Sin analizar', sinAna === 1 ? '1 comida' : sinAna + ' comidas', 'día con comidas sin analizar');
+  if (kcal >= mn) return { kcal, st: 'ok', txt: 'Llegaste', dif: '✓', desc: 'en la meta' };
+  return { kcal, st: kcal >= mn * (1 - KCAL_CERCA) ? 'cerca' : 'bajo', txt: 'Te faltaron', dif: fmtNum(mn - kcal), desc: kcal >= mn * (1 - KCAL_CERCA) ? 'cerca de la meta' : 'muy por debajo de la meta' };
 }
-function tarjetasKcal(comidas, enCurso) {
-  const { kcal_min, kcal_max } = nutri.metaKcal || {}, mn = Number(kcal_min), mx = Number(kcal_max);
-  const kcal = Math.round(comidas.reduce((t, c) => t + (c.analizada_en ? Number(c.kcal || 0) : 0), 0));
-  const res = mn && mx ? resultadoKcal(kcal, mn, mx, enCurso) : { st: '', txt: '' };
-  return `<div class="kcal-dos">${mn && mx ? `<div class="kcal-t meta"><span>Calorías óptimas</span><b>${fmtNum(mn)} a ${fmtNum(mx)}</b><span>Tu objetivo</span></div>` : ''}
-    <div class="kcal-t ${res.st}"><span>Consumidas</span><b>${fmtNum(kcal)}</b><span>${res.txt}</span></div></div>`;
+function tarjetasKcal(f, cs) {
+  const meta = nutri.metaKcal || {}, res = resultadoKcal(f, cs, meta);
+  return `<div class="kcal-dos">${meta.kcal_min && meta.kcal_max ? `<div class="kcal-t meta"><div><span>Tu objetivo</span><b>${fmtNum(meta.kcal_min)} a ${fmtNum(meta.kcal_max)}</b></div></div>` : ''}
+    <div class="kcal-t ${res.st}"><div><span>Consumidas</span><b>${fmtNum(res.kcal)}</b></div><div><span>${res.txt}</span><b${/[a-z]/i.test(res.dif) ? ' class="pal"' : ''}>${res.dif}</b></div></div></div>`;
 }
-function porcionesDia(comidas, enCurso) {
+function porcionesDia(comidas, enCurso, f, todas) {
   const contadas = comidas.filter(c => c.analizada_en && c.porciones);
   if (!contadas.length) return '';
   const tot = {};
@@ -3303,7 +3318,7 @@ function porcionesDia(comidas, enCurso) {
       <div class="porc-cel" role="img" aria-label="${fmtPorc(t)} porciones, meta ${meta}">${casillerosPorc(t, mn, mx)}</div>
       <span class="v ${st}">${txt}</span></div>`;
   }).join('');
-  return filas + tarjetasKcal(comidas, enCurso);
+  return filas + tarjetasKcal(f, todas);
 }
 
 // ---------- Calendario mensual de actividades: gym, HIIT, bici fija y caminata ----------
@@ -3413,14 +3428,10 @@ async function cargarCalendario() {
   if (!$('actBg').classList.contains('hidden')) renderDiaAct();
 }
 
-// Nutrición de un día en el calendario: calorías analizadas con el color de la meta (perfil.kcal_min a kcal_max)
-// y cuántas comidas faltan analizar. Gris: día en curso, con algo sin analizar, sin cargar o "sin registro".
+// Nutrición de un día en el calendario: calorías con el mismo color que la tarjeta Consumidas y cuántas comidas faltan analizar.
 function nutriDia(f, cs) {
-  const pend = cs.filter(c => !c.analizada_en).length, kcal = Math.round(cs.reduce((t, c) => t + Number(c.kcal || 0), 0));
-  const parcial = f >= jornada() || pend || sinCargar(f, cs).length || cs.some(c => c.estado === 'sin_registro');
-  const { kcal_min: mn, kcal_max: mx } = cal.meta || {};
-  const st = parcial || !mn || !mx ? 'parcial' : kcal >= mn && kcal <= mx ? 'ok' : 'fuera';
-  return { pend, kcal, st, desc: [kcal && `${fmtNum(kcal)} calorías, ${{ parcial: 'día parcial', ok: 'en la meta', fuera: 'fuera de la meta' }[st]}`, pend && `${pend} sin analizar`].filter(Boolean).join(', ') };
+  const pend = cs.filter(c => !c.analizada_en).length, { kcal, st, desc } = resultadoKcal(f, cs, cal.meta);
+  return { pend, kcal, st, desc: [kcal && `${fmtNum(kcal)} calorías${desc ? ', ' + desc : ''}`, pend && `${pend} sin analizar`].filter(Boolean).join(', ') };
 }
 function renderCalendario() {
   const hoy = hoyISO(), [y, m] = cal.mes.split('-').map(Number);
